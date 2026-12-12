@@ -4,8 +4,10 @@ export const site = {
   description:
     "Satu kursi di bar, secangkir kopi hangat, dan bartender yang siap mendengarkan tanpa menghakimi.",
 
-  // Example values. Replace both before the site goes live.
-  url: "https://ceritakopi.example",
+  // The public address. Shared links use it to find their preview picture.
+  url: "https://cerita-kopi.cekop.workers.dev",
+
+  // Example number. Replace it before sharing the site with customers.
   whatsapp: "620000000000",
 
   reservation: {

@@ -54,7 +54,7 @@ The picture shown when the link is shared is `src/app/opengraph-image.png` (1200
 
 ### Before going live
 
-1. In `site.ts`, replace the example `whatsapp` and `url`. The build prints a reminder until both are real.
+1. In `site.ts`, replace the example `whatsapp`. The build prints a reminder until it is a real number.
 2. Replace the temporary logo in `apps/landing/src`:
    - `components/cup-icon.tsx`: header and footer
    - `app/icon.svg`: browser tab
@@ -83,7 +83,7 @@ The project name must match `name` in `apps/landing/wrangler.jsonc`. Cloudflare'
 
 To publish from this computer instead, run `pnpm deploy:landing`. `pnpm preview:landing` serves the finished build at http://localhost:8787 without publishing it.
 
-Cloudflare recommends a custom domain over its free `workers.dev` address for production. Add the café's domain in **Settings** > **Domains & Routes** before sharing the website with customers.
+Cloudflare recommends a custom domain over its free `workers.dev` address for production. Before sharing the website with customers, add the café's domain in **Settings** > **Domains & Routes** and set it as `url` in `site.ts`.
 
 ## Checks
 
