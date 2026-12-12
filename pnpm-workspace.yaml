@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+
+# eslint-config-next supports ESLint 10, but some of its plugins still declare 9.
+peerDependencyRules:
+  allowedVersions:
+    eslint: "10"

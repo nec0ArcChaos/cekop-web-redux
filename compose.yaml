@@ -1,0 +1,21 @@
+name: cerita-kopi
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${PGDATABASE:?copy .env.example to .env first}
+      POSTGRES_USER: ${PGUSER:?copy .env.example to .env first}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?set a database password in .env}
+    ports:
+      - "127.0.0.1:${PGPORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:

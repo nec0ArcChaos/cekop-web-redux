@@ -1,0 +1,24 @@
+{
+  "name": "cerita-kopi",
+  "private": true,
+  "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "db:start": "docker compose up -d --wait",
+    "db:stop": "docker compose stop",
+    "dev:landing": "pnpm --filter landing dev",
+    "dev:backoffice": "pnpm --filter backoffice dev",
+    "dev:pos": "pnpm --filter pos dev",
+    "dev:server": "go -C server run ./cmd/server -env ../.env",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "3.10.2"
+  }
+}
