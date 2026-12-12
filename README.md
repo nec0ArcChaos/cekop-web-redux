@@ -60,29 +60,30 @@ The picture shown when the link is shared is `src/app/opengraph-image.png` (1200
    - `app/icon.svg`: browser tab
    - `app/apple-icon.png` (180 × 180): phone home screen
 
-### Deploying
+### Publishing
 
-The website is hosted on Cloudflare Workers as static files. To publish it from this computer:
+The website is hosted on Cloudflare Workers as static files. Once this repository is connected, every push to `main` that changes the website is checked, built and published. If a check fails, nothing is published and the commit is marked as failed on GitHub.
 
-```sh
-pnpm deploy:landing
-```
+To connect it:
 
-The first time, this opens the browser to sign in to Cloudflare. A new account is also asked for a `workers.dev` name, which becomes part of the public address.
+1. In the Cloudflare dashboard, open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) and choose **Create application** > **GitHub**. Give Cloudflare access to this repository only, then select it.
+2. Enter these settings and choose **Save and Deploy**:
 
-`pnpm preview:landing` serves the same build at http://localhost:8787 without publishing it.
+   | Setting        | Value                                |
+   | -------------- | ------------------------------------ |
+   | Project name   | `cerita-kopi`                        |
+   | Root directory | `apps/landing`                       |
+   | Build command  | `pnpm run ci`                        |
+   | Deploy command | `pnpm exec wrangler deploy`          |
+   | Build variable | `SKIP_DEPENDENCY_INSTALL` set to `1` |
 
-To publish on every push to `main` instead, open the `cerita-kopi` Worker in the Cloudflare dashboard, go to **Settings** > **Builds** > **Connect**, choose this repository and use these settings:
+3. In **Settings** > **Build** > **Build watch paths**, include `apps/landing/*` and `pnpm-lock.yaml`, so that changes to the other apps do not publish the website again.
 
-| Setting           | Value                                          |
-| ----------------- | ---------------------------------------------- |
-| Root directory    | `apps/landing`                                 |
-| Build command     | `pnpm install --frozen-lockfile && pnpm build` |
-| Deploy command    | `npx wrangler deploy`                          |
-| Build variable    | `SKIP_DEPENDENCY_INSTALL` set to `1`           |
-| Build watch paths | `apps/landing/*` and `pnpm-lock.yaml`          |
+The project name must match `name` in `apps/landing/wrangler.jsonc`. Cloudflare's own install step is skipped because `pnpm run ci` installs the versions in the lockfile.
 
-Cloudflare recommends its free `workers.dev` address for testing only. Add the café's own domain under **Settings** > **Domains & Routes** before sharing the website with customers.
+To publish from this computer instead, run `pnpm deploy:landing`. `pnpm preview:landing` serves the finished build at http://localhost:8787 without publishing it.
+
+Cloudflare recommends a custom domain over its free `workers.dev` address for production. Add the café's domain in **Settings** > **Domains & Routes** before sharing the website with customers.
 
 ## Checks
 
