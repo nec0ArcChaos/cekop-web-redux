@@ -1,9 +1,12 @@
 packages:
   - apps/*
 
+# Install scripts these packages do not need in order to work.
 allowBuilds:
+  esbuild: false
   sharp: false
   unrs-resolver: false
+  workerd: false
 
 # eslint-config-next supports ESLint 10, but some of its plugins still declare 9.
 peerDependencyRules:

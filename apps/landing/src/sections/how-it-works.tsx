@@ -1,0 +1,44 @@
+import { site } from "@/config/site";
+import styles from "./how-it-works.module.css";
+
+const steps = [
+  {
+    title: "Pilih jadwal",
+    text: `Hanya ${site.reservation.maxPerDay} reservasi per hari supaya tiap cerita punya ruang.`,
+  },
+  {
+    title: "Admin pilihkan teman",
+    text: "Kami yang menentukan bartender yang paling pas untukmu.",
+  },
+  {
+    title: "Ngopi & bercerita",
+    text: "Datang sesuai jadwal, kopi dibuat, kamu tinggal bicara.",
+  },
+];
+
+export function HowItWorks() {
+  return (
+    <section className={`container ${styles.section}`} id="cara">
+      <h2>Cara kerjanya simpel</h2>
+      <p className={styles.intro}>
+        Tanpa tes, tanpa formulir panjang. Cukup datang dan duduk.
+      </p>
+      <ol className={styles.steps}>
+        {steps.map((step, index) => (
+          <li key={step.title}>
+            <span className={styles.number}>
+              <svg viewBox="0 0 72 72" aria-hidden="true">
+                <path d="M43 7C23 2 7 16 6 36c-1 19 13 31 31 30 19-1 30-15 29-32C65 18 52 7 32 8" />
+              </svg>
+              {index + 1}
+            </span>
+            <div>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

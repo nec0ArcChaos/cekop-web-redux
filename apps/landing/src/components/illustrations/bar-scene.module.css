@@ -1,0 +1,18 @@
+.scene {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .steam {
+    animation: rise 3.6s ease-in-out infinite;
+  }
+}
+
+@keyframes rise {
+  50% {
+    opacity: 0.35;
+    transform: translateY(-5px);
+  }
+}

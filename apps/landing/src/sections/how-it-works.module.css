@@ -1,0 +1,69 @@
+.section {
+  padding-bottom: clamp(4rem, 9vw, 6.5rem);
+}
+
+.intro {
+  margin-top: 0.625rem;
+  color: var(--ink-soft);
+}
+
+.steps {
+  display: grid;
+  gap: 1.875rem;
+  margin: 2.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.125rem;
+}
+
+.steps h3 {
+  padding-top: 0.25rem;
+  font-size: 1.375rem;
+}
+
+.steps p {
+  max-width: 32ch;
+  margin-top: 0.375rem;
+  color: var(--ink-soft);
+}
+
+.number {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  font:
+    600 1.75rem/1 var(--font-display),
+    sans-serif;
+}
+
+.number svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.steps li:nth-child(2) svg {
+  transform: rotate(70deg);
+}
+
+.steps li:nth-child(3) svg {
+  transform: rotate(-50deg) scaleY(-1);
+}
+
+@media (min-width: 56rem) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5rem;
+    margin-top: 3rem;
+  }
+}

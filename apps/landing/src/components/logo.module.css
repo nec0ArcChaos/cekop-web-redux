@@ -1,0 +1,10 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: inherit;
+  font:
+    600 clamp(1.25rem, 6.25vw, 1.5rem) / 1 var(--font-display),
+    sans-serif;
+  text-decoration: none;
+}
