@@ -5,8 +5,8 @@
         "additionalProperties": false,
         "properties": {
           "currentPassword": {
+            "description": "Not needed if it is temporary",
             "maxLength": 200,
-            "minLength": 1,
             "type": "string"
           },
           "newPassword": {
@@ -16,8 +16,65 @@
           }
         },
         "required": [
-          "currentPassword",
           "newPassword"
+        ],
+        "type": "object"
+      },
+      "Employee": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "description": "Whether the employee can log in",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "passwordTemporary": {
+            "description": "Whether the employee still has to choose a password",
+            "type": "boolean"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "username",
+          "role",
+          "active",
+          "passwordTemporary"
+        ],
+        "type": "object"
+      },
+      "EmployeeInput": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "roleId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "username": {
+            "maxLength": 50,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "username",
+          "roleId"
         ],
         "type": "object"
       },
@@ -85,6 +142,56 @@
         ],
         "type": "object"
       },
+      "Role": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "SetActiveInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "type": "object"
+      },
+      "TemporaryLogin": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "password": {
+            "description": "Cannot be shown again, because only its hash is stored",
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "username",
+          "password"
+        ],
+        "type": "object"
+      },
       "User": {
         "additionalProperties": false,
         "properties": {
@@ -94,6 +201,20 @@
           },
           "name": {
             "type": "string"
+          },
+          "passwordTemporary": {
+            "description": "Whether the user still has to choose a password",
+            "type": "boolean"
+          },
+          "permissions": {
+            "description": "Empty as long as the password is temporary",
+            "items": {
+              "enum": [
+                "employees"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           },
           "role": {
             "description": "Name of the role",
@@ -107,7 +228,9 @@
           "id",
           "name",
           "username",
-          "role"
+          "role",
+          "passwordTemporary",
+          "permissions"
         ],
         "type": "object"
       }
@@ -119,6 +242,196 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/employees": {
+      "get": {
+        "operationId": "list-employees",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Employee"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List all employees by name"
+      },
+      "post": {
+        "operationId": "add-employee",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemporaryLogin"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add an employee"
+      }
+    },
+    "/employees/{id}": {
+      "put": {
+        "operationId": "edit-employee",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change an employee's name, username or role"
+      }
+    },
+    "/employees/{id}/active": {
+      "put": {
+        "operationId": "set-employee-active",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetActiveInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Switch an employee's account on or off"
+      }
+    },
+    "/employees/{id}/temporary-password": {
+      "post": {
+        "operationId": "reset-employee-password",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemporaryLogin"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Replace an employee's password with a temporary one"
+      }
+    },
     "/login": {
       "post": {
         "operationId": "log-in",
@@ -235,6 +548,37 @@
           }
         },
         "summary": "Change your own password"
+      }
+    },
+    "/roles": {
+      "get": {
+        "operationId": "list-roles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Role"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the roles an employee can have"
       }
     }
   },

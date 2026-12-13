@@ -1,4 +1,6 @@
+import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { usePageTitle } from "./use-page-title.ts";
 import styles from "./page.module.css";
 
@@ -6,15 +8,28 @@ type PageProps = {
   title: string;
   /** One line under the title. */
   intro?: string;
+  /** The page that this one belongs to. */
+  parent?: { to: string; label: string };
+  /** A button next to the title. */
+  action?: ReactNode;
   children?: ReactNode;
 };
 
-export function Page({ title, intro, children }: PageProps) {
+export function Page({ title, intro, parent, action, children }: PageProps) {
   usePageTitle(title);
   return (
     <div className={styles.page}>
       <header>
-        <h1>{title}</h1>
+        {parent && (
+          <Link className={styles.parent} to={parent.to}>
+            <ArrowLeft size={18} aria-hidden="true" />
+            {parent.label}
+          </Link>
+        )}
+        <div className={styles.heading}>
+          <h1>{title}</h1>
+          {action}
+        </div>
         {intro && <p className={styles.intro}>{intro}</p>}
       </header>
       {children}

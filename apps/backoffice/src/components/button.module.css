@@ -8,6 +8,7 @@
   border: 1.5px solid transparent;
   border-radius: var(--radius);
   font: 600 1rem/1.25 var(--font-display);
+  text-decoration: none;
   cursor: pointer;
 }
 

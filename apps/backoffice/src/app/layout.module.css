@@ -117,8 +117,11 @@
   }
 
   .user p {
-    overflow-wrap: anywhere;
     line-height: 1.4;
+  }
+
+  .user button {
+    justify-self: stretch;
   }
 
   .role {

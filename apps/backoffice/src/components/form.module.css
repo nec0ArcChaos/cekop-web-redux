@@ -32,12 +32,27 @@
   font: inherit;
 }
 
+.select {
+  composes: input;
+  padding-right: 2.75rem;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+
 .input:focus-visible {
   outline-offset: 0;
 }
 
 .input[aria-invalid="true"] {
   border-color: var(--error);
+}
+
+.arrow {
+  position: absolute;
+  inset: 0 0.75rem 0 auto;
+  margin-block: auto;
+  color: var(--ink-soft);
+  pointer-events: none;
 }
 
 .input:has(+ .toggle) {

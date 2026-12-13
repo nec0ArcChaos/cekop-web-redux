@@ -53,8 +53,15 @@ body {
 }
 
 h1,
-h2 {
+h2,
+p {
   margin: 0;
+  /* A long name must not make the page wider than the screen. */
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2 {
   font-family: var(--font-display);
   font-weight: 600;
   line-height: 1.2;
@@ -70,8 +77,11 @@ h2 {
 }
 
 p {
-  margin: 0;
   text-wrap: pretty;
+}
+
+a {
+  color: var(--accent);
 }
 
 svg {

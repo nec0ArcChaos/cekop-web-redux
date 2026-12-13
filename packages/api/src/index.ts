@@ -4,6 +4,10 @@ import type { components, paths } from "./schema.ts";
 type Schemas = components["schemas"];
 
 export type User = Schemas["User"];
+export type Permission = User["permissions"][number];
+export type Employee = Schemas["Employee"];
+export type EmployeeInput = Schemas["EmployeeInput"];
+export type TemporaryLogin = Schemas["TemporaryLogin"];
 
 /** Use it through `call`, for example `call(api.GET("/me"))`. */
 export const api = createClient<paths>({ baseUrl: `${location.origin}/api` });

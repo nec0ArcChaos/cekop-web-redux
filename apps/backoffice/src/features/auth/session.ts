@@ -50,9 +50,13 @@ export function useLogout() {
   });
 }
 
+/** The current password is only needed if it is not a temporary one. */
 export function useChangePassword() {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { currentPassword: string; newPassword: string }) =>
+    mutationFn: (body: { currentPassword?: string; newPassword: string }) =>
       call(api.PUT("/me/password", { body })),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: meQuery.queryKey }),
   });
 }

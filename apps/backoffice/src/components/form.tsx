@@ -11,6 +11,8 @@ import { FormContext, type Mistakes } from "./form-context.ts";
 import { Notice } from "./notice.tsx";
 import styles from "./form.module.css";
 
+type FieldElement = HTMLInputElement | HTMLSelectElement;
+
 type FormProps<Field extends string> = {
   /**
    * Gets the fields by name once they are filled in correctly. The form shows
@@ -41,7 +43,7 @@ export function Form<Field extends string>({
 
   /** The message goes away as soon as someone starts correcting the field. */
   function handleInput(event: InputEvent<HTMLFormElement>) {
-    const { name } = event.target as HTMLInputElement;
+    const { name } = event.target as FieldElement;
     if (mistakes[name]) setMistakes({ ...mistakes, [name]: undefined });
   }
 
@@ -93,8 +95,8 @@ export function SubmitButton({ children }: { children: ReactNode }) {
   );
 }
 
-function fieldsOf(form: HTMLFormElement): HTMLInputElement[] {
-  return [...form.querySelectorAll<HTMLInputElement>("input[name]")];
+function fieldsOf(form: HTMLFormElement): FieldElement[] {
+  return [...form.querySelectorAll<FieldElement>("input[name], select[name]")];
 }
 
 /** Checks the rules in the HTML, such as `required` and `minLength`. */
@@ -103,7 +105,10 @@ function findMistakes(form: HTMLFormElement): Mistakes {
   for (const field of fieldsOf(form)) {
     if (field.required && !field.value.trim()) {
       found[field.name] = "Wajib diisi.";
-    } else if (field.value.length < field.minLength) {
+    } else if (
+      field instanceof HTMLInputElement &&
+      field.value.length < field.minLength
+    ) {
       found[field.name] = `Minimal ${field.minLength} karakter.`;
     }
   }

@@ -1,0 +1,9 @@
+/* A font in which every character is easy to tell apart. */
+.password {
+  font:
+    600 1rem/1.6 ui-monospace,
+    Consolas,
+    Menlo,
+    monospace;
+  white-space: nowrap;
+}

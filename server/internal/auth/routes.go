@@ -90,7 +90,7 @@ func (s *Service) handleMe(ctx context.Context, _ *struct{}) (*meOutput, error) 
 
 type changePasswordInput struct {
 	Body struct {
-		CurrentPassword string      `json:"currentPassword" minLength:"1" maxLength:"200"`
+		CurrentPassword string      `json:"currentPassword,omitempty" maxLength:"200" doc:"Not needed if it is temporary"`
 		NewPassword     NewPassword `json:"newPassword"`
 	}
 }

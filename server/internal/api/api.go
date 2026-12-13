@@ -10,10 +10,16 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ceritakopi/server/internal/auth"
+	"ceritakopi/server/internal/employees"
 )
 
 // Prefix is where the API starts in the address.
 const Prefix = "/api"
+
+func init() {
+	// A list without anything in it is empty, never null.
+	huma.DefaultArrayNullable = false
+}
 
 // New returns the API for the back office and the POS.
 func New(db *pgxpool.Pool) huma.API {
@@ -29,6 +35,7 @@ func New(db *pgxpool.Pool) huma.API {
 	accounts := auth.NewService(db)
 	api.UseMiddleware(accounts.CheckAccess(api))
 	accounts.Register(api)
+	employees.NewService(db, accounts).Register(api)
 
 	return api
 }

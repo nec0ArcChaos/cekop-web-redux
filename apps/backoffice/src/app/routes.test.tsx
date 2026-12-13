@@ -1,34 +1,8 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, beforeEach, expect, test } from "vitest";
-import { answer, forgetAnswers } from "../test/server.ts";
-import { createQueryClient } from "./query-client.ts";
-import { routes } from "./routes.tsx";
-
-const dika = { id: 1, name: "Dika", username: "dika", role: "Pemilik" };
-const signedOut = {
-  status: 401,
-  body: { status: 401, detail: "Sesi kamu sudah berakhir." },
-};
-
-beforeEach(() => answer("GET /api/me", signedOut));
-afterEach(() => {
-  cleanup();
-  forgetAnswers();
-});
-
-function open(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
-    <QueryClientProvider client={createQueryClient()}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-}
-
-const heading = (name: string) => screen.findByRole("heading", { name });
+import { expect, test } from "vitest";
+import { dika, heading, openPage, sari } from "../test/app.tsx";
+import { answer, refuse, sentTo } from "../test/server.ts";
 
 async function logIn() {
   await userEvent.type(await screen.findByLabelText("Username"), "dika");
@@ -37,7 +11,7 @@ async function logIn() {
 }
 
 test("opens the page that was asked for after logging in", async () => {
-  open("/akun");
+  openPage("/akun");
   await heading("Masuk ke back office");
 
   answer("POST /api/login", { body: dika });
@@ -48,8 +22,8 @@ test("opens the page that was asked for after logging in", async () => {
 
 test("shows why logging in failed and keeps the username", async () => {
   const detail = "Username atau password salah.";
-  answer("POST /api/login", { status: 401, body: { status: 401, detail } });
-  open("/");
+  refuse("POST /api/login", 401, detail);
+  openPage("/");
 
   await logIn();
   expect((await screen.findByRole("alert")).textContent).toBe(detail);
@@ -58,18 +32,47 @@ test("shows why logging in failed and keeps the username", async () => {
   );
 });
 
+test("asks for a new password after a temporary one", async () => {
+  openPage("/", { ...sari, passwordTemporary: true });
+  await heading("Halo, Sari");
+  expect(screen.queryByRole("navigation")).toBeNull();
+
+  answer("PUT /api/me/password", { status: 204 });
+  answer("GET /api/me", { body: sari });
+  await userEvent.type(
+    screen.getByLabelText("Password baru"),
+    "es kopi pandan",
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Simpan dan lanjut" }),
+  );
+
+  await heading("Hari ini");
+  expect(sentTo("PUT /api/me/password")).toEqual({
+    newPassword: "es kopi pandan",
+  });
+});
+
+test("keeps pages closed without permission", async () => {
+  openPage("/karyawan", sari);
+  await heading("Kamu belum punya akses ke halaman ini");
+  expect(screen.queryByRole("link", { name: "Karyawan" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Akun" })).toBeTruthy();
+});
+
+test("closes a page when the server says it may no longer be used", async () => {
+  openPage("/karyawan", dika);
+  refuse("GET /api/employees", 403, "Kamu tidak punya akses untuk ini.");
+  answer("GET /api/me", { body: { ...dika, permissions: [] } });
+  await heading("Kamu belum punya akses ke halaman ini");
+});
+
 test("shows a message from the server at the field it is about", async () => {
   const message = "Password saat ini salah.";
-  answer("GET /api/me", { body: dika });
-  answer("PUT /api/me/password", {
-    status: 422,
-    body: {
-      status: 422,
-      detail: message,
-      fields: [{ name: "currentPassword", message }],
-    },
-  });
-  open("/akun");
+  refuse("PUT /api/me/password", 422, message, [
+    { name: "currentPassword", message },
+  ]);
+  openPage("/akun", dika);
 
   const current = await screen.findByLabelText("Password saat ini");
   await userEvent.type(current, "salah");
@@ -85,8 +88,7 @@ test("shows a message from the server at the field it is about", async () => {
 });
 
 test("checks the fields before sending them", async () => {
-  answer("GET /api/me", { body: dika });
-  open("/akun");
+  openPage("/akun", dika);
 
   await userEvent.type(await screen.findByLabelText("Password baru"), "pendek");
   await userEvent.click(screen.getByRole("button", { name: "Ganti password" }));
@@ -96,9 +98,8 @@ test("checks the fields before sending them", async () => {
 });
 
 test("goes to the login page when the session has ended", async () => {
-  answer("GET /api/me", { body: dika });
-  answer("PUT /api/me/password", signedOut);
-  open("/akun");
+  openPage("/akun", dika);
+  refuse("PUT /api/me/password", 401, "Sesi kamu sudah berakhir.");
 
   await userEvent.type(
     await screen.findByLabelText("Password saat ini"),

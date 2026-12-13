@@ -1,14 +1,12 @@
-import { useId, type ComponentProps, type ReactNode } from "react";
-import { useMistake } from "./form-context.ts";
+import type { ComponentProps, ReactNode } from "react";
+import { Field, type FieldProps } from "./field.tsx";
 import styles from "./form.module.css";
 
-export type TextFieldProps = Omit<ComponentProps<"input">, "id"> & {
-  label: string;
-  name: string;
-  hint?: string;
-  /** A button at the end of the field. */
-  action?: ReactNode;
-};
+export type TextFieldProps = Omit<ComponentProps<"input">, "id"> &
+  FieldProps & {
+    /** A button at the end of the field. */
+    action?: ReactNode;
+  };
 
 export function TextField({
   label,
@@ -17,36 +15,14 @@ export function TextField({
   action,
   ...input
 }: TextFieldProps) {
-  const id = useId();
-  const mistake = useMistake(name);
-  const notes = [hint && `${id}-hint`, mistake && `${id}-mistake`];
-
   return (
-    <div className={styles.field}>
-      <label className={styles.label} htmlFor={id}>
-        {label}
-      </label>
-      <div className={styles.box}>
-        <input
-          className={styles.input}
-          id={id}
-          name={name}
-          aria-invalid={Boolean(mistake)}
-          aria-describedby={notes.filter(Boolean).join(" ") || undefined}
-          {...input}
-        />
-        {action}
-      </div>
-      {hint && (
-        <p className={styles.hint} id={`${id}-hint`}>
-          {hint}
-        </p>
+    <Field label={label} name={name} hint={hint}>
+      {(field) => (
+        <>
+          <input className={styles.input} {...field} {...input} />
+          {action}
+        </>
       )}
-      {mistake && (
-        <p className={styles.error} id={`${id}-mistake`}>
-          {mistake}
-        </p>
-      )}
-    </div>
+    </Field>
   );
 }

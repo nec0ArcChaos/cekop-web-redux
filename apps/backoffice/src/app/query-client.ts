@@ -4,11 +4,13 @@ import { meQuery } from "../features/auth/session.ts";
 
 export function createQueryClient(): QueryClient {
   // The session can end at any moment, for example when the owner switches the
-  // account off. RequireLogin then shows the login page.
+  // account off. RequireLogin then shows the login page. If it is only about
+  // something the user may no longer do, the menu has to change as well.
   function onError(error: Error) {
-    if (error instanceof ApiError && error.status === 401) {
-      queryClient.setQueryData(meQuery.queryKey, null);
-    }
+    if (!(error instanceof ApiError)) return;
+    if (error.status === 401) queryClient.setQueryData(meQuery.queryKey, null);
+    if (error.status === 403)
+      queryClient.invalidateQueries({ queryKey: meQuery.queryKey });
   }
 
   const queryClient = new QueryClient({

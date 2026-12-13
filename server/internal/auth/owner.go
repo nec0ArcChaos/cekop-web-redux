@@ -29,7 +29,8 @@ func (s *Service) CreateOwner(ctx context.Context, name, username, password stri
 	})
 }
 
-// ResetOwnerPassword also logs the owner out everywhere.
+// ResetOwnerPassword also logs the owner out everywhere. If another owner had
+// switched the account off, it works again.
 func (s *Service) ResetOwnerPassword(ctx context.Context, username, password string) error {
 	if err := CheckPassword(password); err != nil {
 		return err

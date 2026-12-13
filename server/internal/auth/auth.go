@@ -10,7 +10,6 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -55,16 +54,19 @@ type User struct {
 	Username string `json:"username"`
 	Role     string `json:"role" doc:"Name of the role"`
 
+	PasswordTemporary bool         `json:"passwordTemporary" doc:"Whether the user still has to choose a password"`
+	Permissions       []Permission `json:"permissions" doc:"Empty as long as the password is temporary"`
+
 	tokenHash []byte
 }
 
 // logIn returns the user and the token for the cookie. Address is where the
 // request came from.
 func (s *Service) logIn(ctx context.Context, username, password, address string) (User, string, error) {
-	username = strings.ToLower(strings.TrimSpace(username))
+	username = CleanUsername(username)
 
-	key := username + " " + address
-	if wait := s.attempts.start(key); wait > 0 {
+	from := source{username: username, address: address}
+	if wait := s.attempts.start(from); wait > 0 {
 		slog.Warn("too many failed logins", "address", address)
 		return User{}, "", tooManyAttempts(wait)
 	}
@@ -82,7 +84,7 @@ func (s *Service) logIn(ctx context.Context, username, password, address string)
 	if !matches {
 		return User{}, "", errWrongLogin
 	}
-	s.attempts.succeed(key)
+	s.attempts.succeed(from)
 
 	if err := s.queries.DeleteExpiredSessions(ctx); err != nil {
 		return User{}, "", err
@@ -120,13 +122,19 @@ func (s *Service) findUser(ctx context.Context, token string) (User, error) {
 		}
 	}
 
-	return User{
-		ID:        session.EmployeeID,
-		Name:      session.Name,
-		Username:  session.Username,
-		Role:      session.Role,
-		tokenHash: hash,
-	}, nil
+	user := User{
+		ID:                session.EmployeeID,
+		Name:              session.Name,
+		Username:          session.Username,
+		Role:              session.Role,
+		PasswordTemporary: session.PasswordTemporary,
+		Permissions:       []Permission{},
+		tokenHash:         hash,
+	}
+	if session.IsOwner && !session.PasswordTemporary {
+		user.Permissions = permissions
+	}
+	return user, nil
 }
 
 func (s *Service) logOut(ctx context.Context, user User) error {
@@ -135,24 +143,21 @@ func (s *Service) logOut(ctx context.Context, user User) error {
 
 // changePassword also logs the user out everywhere else.
 func (s *Service) changePassword(ctx context.Context, user User, current, next string) error {
-	key := fmt.Sprintf("change password %d", user.ID)
-	if wait := s.attempts.start(key); wait > 0 {
-		return tooManyAttempts(wait)
-	}
-
 	hash, err := s.queries.GetPasswordHash(ctx, user.ID)
 	if err != nil {
 		return err
 	}
-	matches, err := passwordMatches(current, hash)
+	// Someone with a temporary password has just used it to log in.
+	if !user.PasswordTemporary {
+		if err := s.confirmPassword(user, current, hash); err != nil {
+			return err
+		}
+	}
+	same, err := passwordMatches(next, hash)
 	if err != nil {
 		return err
 	}
-	if !matches {
-		return apierror.Invalid("currentPassword", "Password saat ini salah.")
-	}
-	s.attempts.succeed(key)
-	if next == current {
+	if same {
 		return apierror.Invalid("newPassword", "Password baru harus beda dari yang lama.")
 	}
 
@@ -167,6 +172,23 @@ func (s *Service) changePassword(ctx context.Context, user User, current, next s
 			TokenHash:  user.tokenHash,
 		})
 	})
+}
+
+// confirmPassword makes sure that it is really the user at the keyboard.
+func (s *Service) confirmPassword(user User, password, hash string) error {
+	from := source{username: user.Username}
+	if wait := s.attempts.start(from); wait > 0 {
+		return tooManyAttempts(wait)
+	}
+	matches, err := passwordMatches(password, hash)
+	if err != nil {
+		return err
+	}
+	if !matches {
+		return apierror.Invalid("currentPassword", "Password saat ini salah.")
+	}
+	s.attempts.succeed(from)
+	return nil
 }
 
 func hashToken(token string) []byte {

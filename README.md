@@ -67,7 +67,9 @@ http://localhost:8080/healthz shows whether the server can reach the database. S
 
 ### Accounts
 
-`pnpm owner:create` makes the first account. An owner who forgot the password can choose a new one with `pnpm owner:password`.
+`pnpm owner:create` makes the first account. An owner who can no longer log in can choose a new password with `pnpm owner:password`.
+
+Everyone else is added in the back office, on the page **Karyawan**. It shows a temporary password once, and the employee chooses their own after logging in with it. Someone who leaves is switched off instead of deleted, so their history stays.
 
 Someone is logged out after 12 hours without using the back office, and after 7 days in any case.
 
@@ -77,7 +79,17 @@ Run `pnpm generate` after changing an API route, a query or a migration, and com
 
 The server applies new migrations when it starts. To change a table, add a migration. Do not edit one that has been applied, because databases that already have it will not apply it again.
 
-Every API route says who may use it, for example `Metadata: auth.SignedIn()`. The server refuses a route that does not, and a test points it out.
+Every API route says who may use it in its `Metadata`:
+
+| Rule              | Who may use the route                                                     |
+| ----------------- | ------------------------------------------------------------------------- |
+| `auth.Public()`   | Everyone, also without logging in                                         |
+| `auth.SignedIn()` | Every employee                                                            |
+| `auth.Require(…)` | Employees with that permission, see `server/internal/auth/permissions.go` |
+
+The server refuses a route without a rule. A test points it out, and also finds routes that need no permission by mistake.
+
+Changes that someone may ask about later, such as who gave an employee another role, are recorded with `changelog.Add` in the same transaction as the change itself.
 
 ## Website
 

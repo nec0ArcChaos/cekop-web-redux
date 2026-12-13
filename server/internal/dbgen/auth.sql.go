@@ -143,7 +143,9 @@ SELECT
     e.id AS employee_id,
     e.name,
     e.username,
-    r.name AS role
+    e.password_temporary,
+    r.name AS role,
+    (r.code IS NOT DISTINCT FROM 'owner')::boolean AS is_owner
 FROM sessions s
 JOIN employees e ON e.id = s.employee_id
 JOIN roles r ON r.id = e.role_id
@@ -151,12 +153,14 @@ WHERE s.token_hash = $1 AND s.expires_at > now() AND e.active
 `
 
 type GetSessionRow struct {
-	CreatedAt  time.Time
-	ExpiresAt  time.Time
-	EmployeeID int64
-	Name       string
-	Username   string
-	Role       string
+	CreatedAt         time.Time
+	ExpiresAt         time.Time
+	EmployeeID        int64
+	Name              string
+	Username          string
+	PasswordTemporary bool
+	Role              string
+	IsOwner           bool
 }
 
 func (q *Queries) GetSession(ctx context.Context, tokenHash []byte) (GetSessionRow, error) {
@@ -168,7 +172,9 @@ func (q *Queries) GetSession(ctx context.Context, tokenHash []byte) (GetSessionR
 		&i.EmployeeID,
 		&i.Name,
 		&i.Username,
+		&i.PasswordTemporary,
 		&i.Role,
+		&i.IsOwner,
 	)
 	return i, err
 }
@@ -203,7 +209,7 @@ func (q *Queries) ListOwnerUsernames(ctx context.Context) ([]string, error) {
 
 const setOwnerPasswordHash = `-- name: SetOwnerPasswordHash :one
 UPDATE employees e
-SET password_hash = $1
+SET password_hash = $1, password_temporary = false, active = true
 FROM roles r
 WHERE r.id = e.role_id AND r.code = 'owner' AND e.username = $2
 RETURNING e.id
@@ -223,16 +229,17 @@ func (q *Queries) SetOwnerPasswordHash(ctx context.Context, arg SetOwnerPassword
 
 const setPasswordHash = `-- name: SetPasswordHash :exec
 UPDATE employees
-SET password_hash = $2
+SET password_hash = $2, password_temporary = $3
 WHERE id = $1
 `
 
 type SetPasswordHashParams struct {
-	ID           int64
-	PasswordHash string
+	ID                int64
+	PasswordHash      string
+	PasswordTemporary bool
 }
 
 func (q *Queries) SetPasswordHash(ctx context.Context, arg SetPasswordHashParams) error {
-	_, err := q.db.Exec(ctx, setPasswordHash, arg.ID, arg.PasswordHash)
+	_, err := q.db.Exec(ctx, setPasswordHash, arg.ID, arg.PasswordHash, arg.PasswordTemporary)
 	return err
 }

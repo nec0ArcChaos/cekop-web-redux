@@ -1,0 +1,137 @@
+// Package apitest runs the whole API with a database of its own, so that tests
+// can use it the way the apps do.
+package apitest
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"ceritakopi/server/internal/api"
+	"ceritakopi/server/internal/auth"
+	"ceritakopi/server/internal/platform/database/dbtest"
+)
+
+// Dika is the owner, and has the only account to start with.
+const (
+	Username = "dika"
+	Password = "kopi susu gula aren"
+)
+
+type App struct {
+	DB *pgxpool.Pool
+
+	t   *testing.T
+	url string
+}
+
+func Start(t *testing.T) App {
+	t.Helper()
+	db := dbtest.New(t)
+	if err := auth.NewService(db).CreateOwner(t.Context(), "Dika", Username, Password); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(api.New(db).Adapter())
+	t.Cleanup(server.Close)
+	return App{DB: db, t: t, url: server.URL + api.Prefix}
+}
+
+// Exec changes the database without the API.
+func (a App) Exec(sql string) {
+	a.t.Helper()
+	if _, err := a.DB.Exec(a.t.Context(), sql); err != nil {
+		a.t.Fatal(err)
+	}
+}
+
+// Device is one browser with its own cookies.
+type Device struct {
+	client http.Client
+	t      *testing.T
+	url    string
+}
+
+func (a App) Device() Device {
+	a.t.Helper()
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	return Device{client: http.Client{Jar: jar}, t: a.t, url: a.url}
+}
+
+// LoggedIn returns a device on which someone has logged in.
+func (a App) LoggedIn(username, password string) Device {
+	a.t.Helper()
+	device := a.Device()
+	Expect(a.t, device.LogIn(username, password), http.StatusOK, "")
+	return device
+}
+
+type Response struct {
+	Status int
+	Body   string
+	Header http.Header
+}
+
+// Send makes a request. The body is sent as JSON, unless it is nil.
+func (d Device) Send(method, path string, body any) Response {
+	d.t.Helper()
+	var content []byte
+	if body != nil {
+		var err error
+		if content, err = json.Marshal(body); err != nil {
+			d.t.Fatal(err)
+		}
+	}
+	request, err := http.NewRequestWithContext(context.Background(), method, d.url+path, bytes.NewReader(content))
+	if err != nil {
+		d.t.Fatal(err)
+	}
+	answer, err := d.client.Do(request)
+	if err != nil {
+		d.t.Fatal(err)
+	}
+	defer answer.Body.Close()
+	var text bytes.Buffer
+	if _, err := text.ReadFrom(answer.Body); err != nil {
+		d.t.Fatal(err)
+	}
+	return Response{Status: answer.StatusCode, Body: text.String(), Header: answer.Header}
+}
+
+func (d Device) LogIn(username, password string) Response {
+	d.t.Helper()
+	return d.Send(http.MethodPost, "/login", map[string]string{"username": username, "password": password})
+}
+
+// ExpectMe checks whether someone is logged in on this device.
+func (d Device) ExpectMe(status int, text string) {
+	d.t.Helper()
+	Expect(d.t, d.Send(http.MethodGet, "/me", nil), status, text)
+}
+
+// Expect checks a response: its status, and some text that has to be in it.
+func Expect(t *testing.T, got Response, status int, text string) {
+	t.Helper()
+	if got.Status != status || !strings.Contains(got.Body, text) {
+		t.Errorf("got %d %s, want %d with %q", got.Status, got.Body, status, text)
+	}
+}
+
+// Read returns what is in the body of a response.
+func Read[T any](t *testing.T, response Response) T {
+	t.Helper()
+	var body T
+	if err := json.Unmarshal([]byte(response.Body), &body); err != nil {
+		t.Fatalf("read %q: %v", response.Body, err)
+	}
+	return body
+}

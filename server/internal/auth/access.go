@@ -4,27 +4,32 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 
 	"github.com/danielgtaylor/huma/v2"
 
 	"ceritakopi/server/internal/platform/apierror"
 )
 
-type access int
-
-const (
-	public access = iota + 1
-	signedIn
-)
+// access says who may use a route.
+type access struct {
+	public     bool
+	permission Permission // empty if every employee may use it
+}
 
 const accessKey = "access"
 
 // Public is for routes that work without logging in. Every route sets one of
 // these rules as its Metadata, and a route without a rule is refused.
-func Public() map[string]any { return map[string]any{accessKey: public} }
+func Public() map[string]any { return map[string]any{accessKey: access{public: true}} }
 
 // SignedIn is for routes that every employee may use.
-func SignedIn() map[string]any { return map[string]any{accessKey: signedIn} }
+func SignedIn() map[string]any { return map[string]any{accessKey: access{}} }
+
+// Require is for routes that need a permission.
+func Require(permission Permission) map[string]any {
+	return map[string]any{accessKey: access{permission: permission}}
+}
 
 // HasAccessRule reports whether a route says who may use it.
 func HasAccessRule(route *huma.Operation) bool {
@@ -43,11 +48,12 @@ func CurrentUser(ctx context.Context) User {
 // CheckAccess runs before every route and applies its access rule.
 func (s *Service) CheckAccess(api huma.API) func(huma.Context, func(huma.Context)) {
 	return func(ctx huma.Context, next func(huma.Context)) {
-		if !HasAccessRule(ctx.Operation()) {
+		rule, ok := ctx.Operation().Metadata[accessKey].(access)
+		if !ok {
 			huma.WriteErr(api, ctx, http.StatusInternalServerError, "", errors.New("route has no access rule"))
 			return
 		}
-		if ctx.Operation().Metadata[accessKey] == public {
+		if rule.public {
 			next(ctx)
 			return
 		}
@@ -59,6 +65,10 @@ func (s *Service) CheckAccess(api huma.API) func(huma.Context, func(huma.Context
 		}
 		if err != nil {
 			huma.WriteErr(api, ctx, http.StatusInternalServerError, "", err)
+			return
+		}
+		if rule.permission != "" && !slices.Contains(user.Permissions, rule.permission) {
+			huma.WriteErr(api, ctx, http.StatusForbidden, "Kamu tidak punya akses untuk ini.")
 			return
 		}
 		next(huma.WithValue(ctx, userKey{}, user))

@@ -10,7 +10,7 @@ WHERE id = $1;
 
 -- name: SetPasswordHash :exec
 UPDATE employees
-SET password_hash = $2
+SET password_hash = $2, password_temporary = $3
 WHERE id = $1;
 
 -- name: CreateSession :exec
@@ -24,7 +24,9 @@ SELECT
     e.id AS employee_id,
     e.name,
     e.username,
-    r.name AS role
+    e.password_temporary,
+    r.name AS role,
+    (r.code IS NOT DISTINCT FROM 'owner')::boolean AS is_owner
 FROM sessions s
 JOIN employees e ON e.id = s.employee_id
 JOIN roles r ON r.id = e.role_id
@@ -66,7 +68,7 @@ WHERE code = 'owner';
 
 -- name: SetOwnerPasswordHash :one
 UPDATE employees e
-SET password_hash = @password_hash
+SET password_hash = @password_hash, password_temporary = false, active = true
 FROM roles r
 WHERE r.id = e.role_id AND r.code = 'owner' AND e.username = @username
 RETURNING e.id;

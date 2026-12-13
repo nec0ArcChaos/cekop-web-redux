@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -31,6 +32,11 @@ func CheckPassword(password string) error {
 		return fmt.Errorf("a password has %d to %d characters", passwordMinLength, passwordMaxLength)
 	}
 	return nil
+}
+
+// CleanUsername removes what phones like to add: a capital letter or a space.
+func CleanUsername(username string) string {
+	return strings.ToLower(strings.TrimSpace(username))
 }
 
 func CheckUsername(username string) error {

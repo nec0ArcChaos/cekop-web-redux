@@ -15,7 +15,7 @@ import (
 type Error struct {
 	Status int          `json:"status" doc:"HTTP status code"`
 	Detail string       `json:"detail" doc:"What went wrong, ready to show to the user"`
-	Fields []FieldError `json:"fields,omitempty" nullable:"false" doc:"Fields of the form that need another look"`
+	Fields []FieldError `json:"fields,omitempty" doc:"Fields of the form that need another look"`
 }
 
 type FieldError struct {

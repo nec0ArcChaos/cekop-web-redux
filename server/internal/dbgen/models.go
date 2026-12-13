@@ -8,14 +8,24 @@ import (
 	"time"
 )
 
+type ChangeLog struct {
+	ID         int64
+	EmployeeID int64
+	Action     string
+	SubjectID  int64
+	Details    []byte
+	CreatedAt  time.Time
+}
+
 type Employee struct {
-	ID           int64
-	Name         string
-	Username     string
-	PasswordHash string
-	RoleID       int64
-	Active       bool
-	CreatedAt    time.Time
+	ID                int64
+	Name              string
+	Username          string
+	PasswordHash      string
+	RoleID            int64
+	Active            bool
+	CreatedAt         time.Time
+	PasswordTemporary bool
 }
 
 type Role struct {

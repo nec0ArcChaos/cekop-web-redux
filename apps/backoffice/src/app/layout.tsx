@@ -8,6 +8,9 @@ import styles from "./layout.module.css";
 /** The menu is at the side on a computer and at the bottom on a phone. */
 export function Layout() {
   const user = useUser();
+  const items = navigation.filter(
+    ({ permission }) => !permission || user.permissions.includes(permission),
+  );
 
   return (
     <div className={styles.layout}>
@@ -16,7 +19,7 @@ export function Layout() {
           <Logo />
         </div>
         <ul className={styles.links}>
-          {navigation.map(({ to, label, icon: Icon }) => (
+          {items.map(({ to, label, icon: Icon }) => (
             <li key={to}>
               <NavLink className={styles.link} to={to} end={to === "/"}>
                 <Icon size={22} aria-hidden="true" />
