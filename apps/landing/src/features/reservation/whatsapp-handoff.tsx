@@ -31,8 +31,8 @@ export function WhatsappHandoff({
       </p>
       <p className={styles.schedule}>{schedule}</p>
       <p className={styles.hint}>
-        Setelah itu admin akan menentukan bartender dan mengirim konfirmasi
-        lewat WhatsApp.
+        Setelah itu kami siapkan menu dan bartendernya, lalu admin mengirim
+        konfirmasi lewat WhatsApp.
       </p>
       <div className={styles.actions}>
         <a

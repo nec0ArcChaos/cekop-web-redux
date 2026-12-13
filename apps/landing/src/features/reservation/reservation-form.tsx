@@ -13,7 +13,8 @@ import { WhatsappHandoff } from "./whatsapp-handoff";
 import styles from "./reservation-form.module.css";
 
 const { times, daysAhead, maxPerDay } = site.reservation;
-const requiredFields = ["date", "time", "name"] as const;
+const requiredFields = ["date", "time", "name", "mood"] as const;
+const moodLimit = 500;
 
 type Errors = Partial<Record<(typeof requiredFields)[number], string>>;
 
@@ -24,11 +25,12 @@ function describeSchedule(date: string, time: string): string {
   return "Pilih tanggal dan jam dulu ya.";
 }
 
-function findErrors({ date, time, name }: Reservation): Errors {
+function findErrors({ date, time, name, mood }: Reservation): Errors {
   const errors: Errors = {};
   if (!date) errors.date = "Pilih tanggalnya dulu ya.";
   if (!time) errors.time = "Pilih jamnya dulu ya.";
   if (name.length < 2) errors.name = "Nama minimal 2 huruf.";
+  if (!mood) errors.mood = "Cerita sedikit dulu ya, satu kata juga boleh.";
   return errors;
 }
 
@@ -38,7 +40,7 @@ export function ReservationForm() {
     date: "",
     time: "",
     name: "",
-    note: "",
+    mood: "",
   });
   const [errors, setErrors] = useState<Errors>({});
   const [sentLink, setSentLink] = useState<string | null>(null);
@@ -61,7 +63,7 @@ export function ReservationForm() {
       date,
       time,
       name: draft.name.trim(),
-      note: draft.note.trim(),
+      mood: draft.mood.trim(),
     };
 
     const found = findErrors(reservation);
@@ -69,7 +71,7 @@ export function ReservationForm() {
     const firstInvalid = requiredFields.find((field) => found[field]);
     if (firstInvalid) {
       event.currentTarget
-        .querySelector<HTMLInputElement>(`[name="${firstInvalid}"]:enabled`)
+        .querySelector<HTMLElement>(`[name="${firstInvalid}"]:enabled`)
         ?.focus();
       return;
     }
@@ -141,22 +143,34 @@ export function ReservationForm() {
         </div>
 
         <div>
-          <label className={styles.label} htmlFor="note">
-            Catatan (opsional)
+          <label className={styles.label} htmlFor="mood">
+            Gimana perasaan kamu hari ini?
           </label>
-          <p className={styles.hint} id="note-hint">
-            Misal: lagi capek kuliah.
+          <p className={styles.hint} id="mood-hint">
+            Satu kata juga boleh, misal: capek. Menumu kami siapkan dari
+            ceritamu.
           </p>
           <textarea
             className={styles.input}
-            id="note"
-            name="note"
-            rows={2}
-            maxLength={120}
-            value={draft.note}
-            onChange={(event) => update("note", event.target.value)}
-            aria-describedby="note-hint"
+            id="mood"
+            name="mood"
+            rows={4}
+            maxLength={moodLimit}
+            value={draft.mood}
+            onChange={(event) => update("mood", event.target.value)}
+            aria-invalid={Boolean(errors.mood)}
+            aria-describedby={
+              errors.mood ? "mood-hint mood-error" : "mood-hint"
+            }
           />
+          <p className={styles.count}>
+            {draft.mood.length}/{moodLimit}
+          </p>
+          {errors.mood && (
+            <p className={styles.error} id="mood-error">
+              {errors.mood}
+            </p>
+          )}
         </div>
 
         <div className={styles.submit}>

@@ -4,5 +4,6 @@ export type Reservation = {
   /** WIB time, for example "13:00". */
   time: string;
   name: string;
-  note: string;
+  /** How the customer feels, in their own words. The menu is based on it. */
+  mood: string;
 };

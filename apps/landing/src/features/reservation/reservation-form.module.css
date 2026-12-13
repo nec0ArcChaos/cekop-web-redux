@@ -40,6 +40,14 @@
   line-height: 1.5;
 }
 
+.count {
+  margin-top: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: right;
+}
+
 .weekdays,
 .dates,
 .times {

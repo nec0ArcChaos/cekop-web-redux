@@ -3,12 +3,12 @@ import styles from "./how-it-works.module.css";
 
 const steps = [
   {
-    title: "Pilih jadwal",
-    text: `Hanya ${site.reservation.maxPerDay} reservasi per hari supaya tiap cerita punya ruang.`,
+    title: "Cerita sedikit",
+    text: `Pilih jadwal dan tulis perasaanmu. Hanya ${site.reservation.maxPerDay} reservasi per hari supaya tiap cerita punya ruang.`,
   },
   {
-    title: "Admin pilihkan teman",
-    text: "Kami yang menentukan bartender yang paling pas untukmu.",
+    title: "Kami racik menunya",
+    text: "Menu dan bartender kami pilihkan sesuai ceritamu.",
   },
   {
     title: "Ngopi & bercerita",
@@ -21,7 +21,8 @@ export function HowItWorks() {
     <section className={`container ${styles.section}`} id="cara">
       <h2>Cara kerjanya simpel</h2>
       <p className={styles.intro}>
-        Tanpa tes, tanpa formulir panjang. Cukup datang dan duduk.
+        Tanpa tes, tanpa formulir panjang. Cukup cerita sedikit, lalu datang dan
+        duduk.
       </p>
       <ol className={styles.steps}>
         {steps.map((step, index) => (
