@@ -1,5 +1,5 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   base: "/office/",
@@ -8,7 +8,16 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      "/api": "http://localhost:8080",
+      "/api": {
+        target: "http://127.0.0.1:8080",
+        // The server compares the host with the page's address to refuse
+        // requests from other websites.
+        changeOrigin: false,
+      },
     },
+  },
+  test: {
+    environment: "jsdom",
+    setupFiles: "src/test/setup.ts",
   },
 });

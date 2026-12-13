@@ -1,0 +1,25 @@
+.page {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+}
+
+.intro {
+  margin-top: 0.25rem;
+  color: var(--ink-soft);
+}
+
+.section {
+  display: grid;
+  gap: 1rem;
+  max-width: 34rem;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+@media (min-width: 48rem) {
+  .section {
+    padding: 1.5rem;
+  }
+}

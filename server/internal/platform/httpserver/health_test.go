@@ -35,7 +35,7 @@ func TestHealth(t *testing.T) {
 			db := pingFunc(func(context.Context) error { return tt.pingErr })
 			rec := httptest.NewRecorder()
 
-			New(db).Handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+			New(db, "/api", http.NotFoundHandler()).Handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 
 			if rec.Code != tt.wantStatus {
 				t.Errorf("status = %d, want %d", rec.Code, tt.wantStatus)

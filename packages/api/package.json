@@ -1,0 +1,18 @@
+{
+  "name": "@cerita-kopi/api",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "generate": "openapi-typescript openapi.json --output src/schema.ts",
+    "typecheck": "tsc",
+    "test": "openapi-typescript openapi.json --output src/schema.ts --check"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "^5"
+  }
+}

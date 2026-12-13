@@ -1,2 +1,6 @@
 pnpm-lock.yaml
 ex-resource/
+
+# Written by "pnpm generate"
+packages/api/openapi.json
+packages/api/src/schema.ts

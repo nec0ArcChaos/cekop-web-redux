@@ -1,0 +1,24 @@
+.notice {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--radius);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.notice svg {
+  margin-top: 0.125rem;
+}
+
+.error {
+  composes: notice;
+  background: var(--error-tint);
+  color: var(--error);
+  font-weight: 600;
+}
+
+.success {
+  composes: notice;
+  background: var(--tint);
+}

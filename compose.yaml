@@ -17,5 +17,14 @@ services:
       timeout: 3s
       retries: 10
 
+  # Writes server/internal/dbgen. Only runs as part of "pnpm generate".
+  sqlc:
+    image: sqlc/sqlc:1.31.1
+    profiles: [tools]
+    command: generate
+    working_dir: /server
+    volumes:
+      - ./server:/server
+
 volumes:
   db-data:

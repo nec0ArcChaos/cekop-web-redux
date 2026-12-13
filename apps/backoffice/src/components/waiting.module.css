@@ -1,0 +1,12 @@
+.waiting {
+  padding: 2rem 1.25rem;
+  color: var(--ink-soft);
+  text-align: center;
+  animation: appear 0s 0.5s both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}

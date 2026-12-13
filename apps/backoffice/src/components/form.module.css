@@ -1,0 +1,74 @@
+.form {
+  display: grid;
+  gap: 1.125rem;
+}
+
+.form > button {
+  justify-self: start;
+}
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.box {
+  position: relative;
+}
+
+.input {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.input:focus-visible {
+  outline-offset: 0;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.input:has(+ .toggle) {
+  padding-right: 3rem;
+}
+
+.toggle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.hint,
+.error {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.hint {
+  color: var(--ink-soft);
+}
+
+.error {
+  color: var(--error);
+  font-weight: 600;
+}

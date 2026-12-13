@@ -1,0 +1,6 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: 600 1.25rem/1 var(--font-display);
+}

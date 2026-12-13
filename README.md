@@ -8,6 +8,7 @@ The public website, back office and point of sale for Cerita Kopi. The back offi
 | `apps/backoffice` | Back office (React, Vite)                             | http://localhost:5173/office/ |
 | `apps/pos`        | Point of sale, installed on a tablet (React, Vite)    | http://localhost:5174/pos/    |
 | `server`          | API, and the only program that connects to PostgreSQL | http://localhost:8080         |
+| `packages/api`    | API client for the back office and the POS            |                               |
 
 ## Requirements
 
@@ -24,6 +25,13 @@ The public website, back office and point of sale for Cerita Kopi. The back offi
    ```
 
 2. Copy `.env.example` to `.env` and set `PGPASSWORD`.
+
+3. Start Docker Desktop and the database, then make the owner's account:
+
+   ```sh
+   pnpm db:start
+   pnpm owner:create
+   ```
 
 ## Running
 
@@ -46,6 +54,31 @@ http://localhost:8080/healthz shows whether the server can reach the database. S
 
 `PGPASSWORD` is applied only when the database is first created. Changing it in `.env` later does not change the password of an existing database.
 
+## Back office and server
+
+| Folder                         | What is in it                                   |
+| ------------------------------ | ----------------------------------------------- |
+| `apps/backoffice/src/features` | Pages and forms, by feature                     |
+| `apps/backoffice/src/app`      | Routes, menu and layout                         |
+| `server/internal`              | Rules and API routes, by feature                |
+| `server/internal/platform`     | What all features use: settings, database, HTTP |
+| `server/db/migrations`         | The database's tables, one file per change      |
+| `server/db/queries`            | SQL queries, one file per feature               |
+
+### Accounts
+
+`pnpm owner:create` makes the first account. An owner who forgot the password can choose a new one with `pnpm owner:password`.
+
+Someone is logged out after 12 hours without using the back office, and after 7 days in any case.
+
+### Changing the API or the database
+
+Run `pnpm generate` after changing an API route, a query or a migration, and commit what it writes. It updates `server/internal/dbgen` and `packages/api`, so the type check shows every place that has to change too.
+
+The server applies new migrations when it starts. To change a table, add a migration. Do not edit one that has been applied, because databases that already have it will not apply it again.
+
+Every API route says who may use it, for example `Metadata: auth.SignedIn()`. The server refuses a route that does not, and a test points it out.
+
 ## Website
 
 The café's details, WhatsApp number, reservation times and booking window are in `apps/landing/src/config/site.ts`. Each section of the page has its own file in `apps/landing/src/sections`.
@@ -59,6 +92,8 @@ The current logo is temporary. Replace it in these files in `apps/landing/src`:
 - `components/cup-icon.tsx`: header and footer
 - `app/icon.svg`: browser tab
 - `app/apple-icon.png` (180 × 180): phone home screen
+
+The back office has its own copies in `apps/backoffice`: `src/components/cup-icon.tsx` and `public/favicon.svg`.
 
 ### Publishing
 
@@ -91,13 +126,9 @@ Cloudflare recommends a custom domain over its free `workers.dev` address for pr
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm test:server
 pnpm build
 pnpm format:check
 ```
 
-For the server, from the `server` folder:
-
-```sh
-go vet ./...
-go test ./...
-```
+`pnpm test:server` needs the database to be running. Each test makes a temporary database of its own and removes it afterwards. To skip those tests, run `go test -short ./...` in the `server` folder.

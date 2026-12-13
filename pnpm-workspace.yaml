@@ -1,5 +1,6 @@
 packages:
   - apps/*
+  - packages/*
 
 # Install scripts these packages do not need in order to work.
 allowBuilds:

@@ -9,9 +9,11 @@ import (
 	"time"
 )
 
-func New(db Pinger) *http.Server {
+// New serves the API under prefix.
+func New(db Pinger, prefix string, api http.Handler) *http.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", health(db))
+	mux.Handle(prefix+"/", protect(api))
 
 	return &http.Server{
 		Handler:           mux,
@@ -20,6 +22,17 @@ func New(db Pinger) *http.Server {
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       time.Minute,
 	}
+}
+
+// protect refuses changes sent from other websites, and keeps responses out of
+// caches because they contain personal data.
+func protect(api http.Handler) http.Handler {
+	private := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		api.ServeHTTP(w, r)
+	})
+	return http.NewCrossOriginProtection().Handler(private)
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {

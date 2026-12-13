@@ -1,7 +1,14 @@
+// The server behind the back office and the POS.
+//
+//	server                       serve the API
+//	server create-owner          make the first account
+//	server reset-owner-password  for an owner who forgot it
+//	server openapi <file>        write the description of the API
 package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -11,6 +18,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"ceritakopi/server/internal/api"
 	"ceritakopi/server/internal/platform/config"
 	"ceritakopi/server/internal/platform/database"
 	"ceritakopi/server/internal/platform/httpserver"
@@ -22,13 +32,35 @@ func main() {
 	envFile := flag.String("env", "", "file to read settings from during development")
 	flag.Parse()
 
-	if err := run(*envFile); err != nil {
-		slog.Error("server stopped", "error", err)
+	if err := run(*envFile, flag.Args()); err != nil {
+		slog.Error(err.Error())
 		os.Exit(1)
 	}
 }
 
-func run(envFile string) error {
+func run(envFile string, args []string) error {
+	if len(args) == 0 {
+		return serve(envFile)
+	}
+	switch args[0] {
+	case "create-owner":
+		return withDatabase(envFile, createOwner)
+	case "reset-owner-password":
+		return withDatabase(envFile, resetOwnerPassword)
+	case "openapi":
+		if len(args) != 2 {
+			return errors.New("name the file to write the description to")
+		}
+		description, err := api.Description()
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(args[1], description, 0o644)
+	}
+	return fmt.Errorf("unknown command %q", args[0])
+}
+
+func serve(envFile string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -36,8 +68,7 @@ func run(envFile string) error {
 	if err != nil {
 		return err
 	}
-
-	db, err := database.Open(ctx)
+	db, err := openDatabase(ctx)
 	if err != nil {
 		return err
 	}
@@ -49,7 +80,7 @@ func run(envFile string) error {
 	}
 	slog.Info("server ready", "address", listener.Addr())
 
-	srv := httpserver.New(db)
+	srv := httpserver.New(db, api.Prefix, api.New(db).Adapter())
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(listener) }()
 
@@ -63,4 +94,30 @@ func run(envFile string) error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
+}
+
+// withDatabase runs a command that needs the database but not the server.
+func withDatabase(envFile string, command func(context.Context, *pgxpool.Pool) error) error {
+	if _, err := config.Load(envFile); err != nil {
+		return err
+	}
+	ctx := context.Background()
+	db, err := openDatabase(ctx)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	return command(ctx, db)
+}
+
+func openDatabase(ctx context.Context) (*pgxpool.Pool, error) {
+	db, err := database.Open(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := database.Migrate(ctx, db); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return db, nil
 }

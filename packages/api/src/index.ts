@@ -1,0 +1,47 @@
+import createClient from "openapi-fetch";
+import type { components, paths } from "./schema.ts";
+
+type Schemas = components["schemas"];
+
+export type User = Schemas["User"];
+
+/** Use it through `call`, for example `call(api.GET("/me"))`. */
+export const api = createClient<paths>({ baseUrl: `${location.origin}/api` });
+
+/** The message is in Indonesian and can be shown as it is. */
+export class ApiError extends Error {
+  /** The HTTP status, or 0 if the server did not answer. */
+  readonly status: number;
+  /** Messages for fields of the form, by field name. */
+  readonly fields: Record<string, string>;
+
+  constructor(status: number, problem?: Schemas["Error"]) {
+    super(
+      problem?.detail ??
+        "Server tidak bisa dihubungi. Cek koneksinya, lalu coba lagi.",
+    );
+    this.name = "ApiError";
+    this.status = status;
+    this.fields = Object.fromEntries(
+      (problem?.fields ?? []).map(({ name, message }) => [name, message]),
+    );
+  }
+}
+
+type Result = { data?: unknown; error?: unknown; response: Response };
+type Data<R> = R extends { data: infer T } ? T : never;
+
+/** Returns what the server sent, or throws an `ApiError`. */
+export async function call<R extends Result>(
+  request: Promise<R>,
+): Promise<Data<R>> {
+  const { data, error, response } = await request.catch(() => {
+    throw new ApiError(0);
+  });
+  if (response.ok) return data as Data<R>;
+  throw new ApiError(response.status, isProblem(error) ? error : undefined);
+}
+
+function isProblem(error: unknown): error is Schemas["Error"] {
+  return typeof error === "object" && error !== null && "detail" in error;
+}
