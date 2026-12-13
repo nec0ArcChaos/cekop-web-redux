@@ -29,10 +29,11 @@ type Employee struct {
 }
 
 type Role struct {
-	ID        int64
-	Code      *string
-	Name      string
-	CreatedAt time.Time
+	ID          int64
+	Code        *string
+	Name        string
+	CreatedAt   time.Time
+	Permissions []string
 }
 
 type Session struct {

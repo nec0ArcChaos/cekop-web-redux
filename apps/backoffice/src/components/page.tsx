@@ -10,12 +10,12 @@ type PageProps = {
   intro?: string;
   /** The page that this one belongs to. */
   parent?: { to: string; label: string };
-  /** A button next to the title. */
-  action?: ReactNode;
+  /** Buttons next to the title. */
+  actions?: ReactNode;
   children?: ReactNode;
 };
 
-export function Page({ title, intro, parent, action, children }: PageProps) {
+export function Page({ title, intro, parent, actions, children }: PageProps) {
   usePageTitle(title);
   return (
     <div className={styles.page}>
@@ -28,7 +28,7 @@ export function Page({ title, intro, parent, action, children }: PageProps) {
         )}
         <div className={styles.heading}>
           <h1>{title}</h1>
-          {action}
+          {actions && <div className={styles.actions}>{actions}</div>}
         </div>
         {intro && <p className={styles.intro}>{intro}</p>}
       </header>

@@ -51,14 +51,6 @@ func (s *Service) Register(api huma.API) {
 		Summary:     "Replace an employee's password with a temporary one",
 		Metadata:    auth.Require(auth.ManageEmployees),
 	}, s.handleResetPassword)
-
-	huma.Register(api, huma.Operation{
-		OperationID: "list-roles",
-		Method:      http.MethodGet,
-		Path:        "/roles",
-		Summary:     "List the roles an employee can have",
-		Metadata:    auth.Require(auth.ManageEmployees),
-	}, s.handleListRoles)
 }
 
 type listOutput struct {
@@ -66,7 +58,7 @@ type listOutput struct {
 }
 
 func (s *Service) handleList(ctx context.Context, _ *struct{}) (*listOutput, error) {
-	employees, err := s.list(ctx)
+	employees, err := s.list(ctx, auth.CurrentUser(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -115,16 +107,4 @@ func (s *Service) handleResetPassword(ctx context.Context, input *resetPasswordI
 		return nil, err
 	}
 	return &loginOutput{Body: login}, nil
-}
-
-type rolesOutput struct {
-	Body []Role
-}
-
-func (s *Service) handleListRoles(ctx context.Context, _ *struct{}) (*rolesOutput, error) {
-	roles, err := s.listRoles(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return &rolesOutput{Body: roles}, nil
 }

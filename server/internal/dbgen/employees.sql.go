@@ -57,19 +57,6 @@ func (q *Queries) EditEmployee(ctx context.Context, arg EditEmployeeParams) erro
 	return err
 }
 
-const getRoleName = `-- name: GetRoleName :one
-SELECT name
-FROM roles
-WHERE id = $1
-`
-
-func (q *Queries) GetRoleName(ctx context.Context, id int64) (string, error) {
-	row := q.db.QueryRow(ctx, getRoleName, id)
-	var name string
-	err := row.Scan(&name)
-	return name, err
-}
-
 const listEmployees = `-- name: ListEmployees :many
 SELECT
     e.id,
@@ -122,55 +109,17 @@ func (q *Queries) ListEmployees(ctx context.Context) ([]ListEmployeesRow, error)
 	return items, nil
 }
 
-const listRoles = `-- name: ListRoles :many
-SELECT id, name
-FROM roles
-ORDER BY id
-`
-
-type ListRolesRow struct {
-	ID   int64
-	Name string
-}
-
-func (q *Queries) ListRoles(ctx context.Context) ([]ListRolesRow, error) {
-	rows, err := q.db.Query(ctx, listRoles)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListRolesRow{}
-	for rows.Next() {
-		var i ListRolesRow
-		if err := rows.Scan(&i.ID, &i.Name); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const lockEmployee = `-- name: LockEmployee :one
-SELECT
-    e.name,
-    e.username,
-    e.role_id,
-    r.name AS role,
-    e.active
-FROM employees e
-JOIN roles r ON r.id = e.role_id
-WHERE e.id = $1
-FOR NO KEY UPDATE OF e
+SELECT name, username, role_id, active
+FROM employees
+WHERE id = $1
+FOR NO KEY UPDATE
 `
 
 type LockEmployeeRow struct {
 	Name     string
 	Username string
 	RoleID   int64
-	Role     string
 	Active   bool
 }
 
@@ -181,7 +130,6 @@ func (q *Queries) LockEmployee(ctx context.Context, id int64) (LockEmployeeRow, 
 		&i.Name,
 		&i.Username,
 		&i.RoleID,
-		&i.Role,
 		&i.Active,
 	)
 	return i, err

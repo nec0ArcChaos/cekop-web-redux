@@ -4,6 +4,8 @@ package changelog
 import (
 	"context"
 	"encoding/json"
+	"maps"
+	"reflect"
 
 	"ceritakopi/server/internal/dbgen"
 )
@@ -19,6 +21,13 @@ type Entry struct {
 type Change struct {
 	From any `json:"from"`
 	To   any `json:"to"`
+}
+
+// Changed leaves out the fields that kept their value, so it is empty if an edit
+// changed nothing.
+func Changed(fields map[string]Change) map[string]Change {
+	maps.DeleteFunc(fields, func(_ string, field Change) bool { return reflect.DeepEqual(field.From, field.To) })
+	return fields
 }
 
 // Add saves an entry. Its queries have to belong to the transaction that makes

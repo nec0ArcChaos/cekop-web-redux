@@ -65,8 +65,10 @@ export function Form<Field extends string>({
       if (message) setSuccess(message);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
-      showMistakes(form, error.fields);
-      if (Object.keys(error.fields).length === 0) setProblem(error.message);
+      const { fields, message } = error;
+      showMistakes(form, fields);
+      // It can also be about something that has no field here.
+      if (!fieldsOf(form).some(({ name }) => fields[name])) setProblem(message);
     } finally {
       setBusy(false);
     }

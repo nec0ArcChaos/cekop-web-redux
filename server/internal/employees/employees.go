@@ -4,7 +4,6 @@ package employees
 import (
 	"context"
 	"errors"
-	"maps"
 	"net/http"
 	"strings"
 
@@ -16,10 +15,13 @@ import (
 	"ceritakopi/server/internal/changelog"
 	"ceritakopi/server/internal/dbgen"
 	"ceritakopi/server/internal/platform/apierror"
+	"ceritakopi/server/internal/roles"
 )
 
 var (
 	errNotFound      = apierror.New(http.StatusNotFound, "Karyawan ini tidak ditemukan.")
+	errMayDoMore     = apierror.New(http.StatusForbidden, "Karyawan ini punya akses yang tidak kamu punya, jadi kamu tidak bisa mengubah akunnya.")
+	errWrongRole     = apierror.Invalid("roleId", "Peran ini tidak bisa dipilih lagi. Pilih yang lain.")
 	errOwnPassword   = apierror.New(http.StatusConflict, "Ganti passwordmu sendiri di halaman Akun.")
 	errSwitchOffSelf = apierror.New(http.StatusConflict, "Kamu tidak bisa menonaktifkan akunmu sendiri.")
 )
@@ -34,18 +36,15 @@ func NewService(db *pgxpool.Pool, accounts *auth.Service) *Service {
 	return &Service{db: db, queries: dbgen.New(db), accounts: accounts}
 }
 
-type Role struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
-}
-
 type Employee struct {
 	ID                int64  `json:"id"`
 	Name              string `json:"name"`
 	Username          string `json:"username"`
-	Role              Role   `json:"role"`
+	RoleID            int64  `json:"roleId"`
+	Role              string `json:"role" doc:"Name of the role"`
 	Active            bool   `json:"active" doc:"Whether the employee can log in"`
 	PasswordTemporary bool   `json:"passwordTemporary" doc:"Whether the employee still has to choose a password"`
+	Editable          bool   `json:"editable" doc:"False if the employee may do more than the user, who cannot change the account then"`
 }
 
 // EmployeeInput is what someone fills in about an employee.
@@ -75,35 +74,30 @@ type TemporaryLogin struct {
 	Password string `json:"password" doc:"Cannot be shown again, because only its hash is stored"`
 }
 
-func (s *Service) list(ctx context.Context) ([]Employee, error) {
+func (s *Service) list(ctx context.Context, user auth.User) ([]Employee, error) {
 	rows, err := s.queries.ListEmployees(ctx)
+	if err != nil {
+		return nil, err
+	}
+	roleNames, err := findRoleNames(ctx, s.queries, user)
 	if err != nil {
 		return nil, err
 	}
 	employees := make([]Employee, len(rows))
 	for i, row := range rows {
+		_, editable := roleNames[row.RoleID]
 		employees[i] = Employee{
 			ID:                row.ID,
 			Name:              row.Name,
 			Username:          row.Username,
-			Role:              Role{ID: row.RoleID, Name: row.Role},
+			RoleID:            row.RoleID,
+			Role:              row.Role,
 			Active:            row.Active,
 			PasswordTemporary: row.PasswordTemporary,
+			Editable:          editable,
 		}
 	}
 	return employees, nil
-}
-
-func (s *Service) listRoles(ctx context.Context) ([]Role, error) {
-	rows, err := s.queries.ListRoles(ctx)
-	if err != nil {
-		return nil, err
-	}
-	roles := make([]Role, len(rows))
-	for i, row := range rows {
-		roles[i] = Role(row)
-	}
-	return roles, nil
 }
 
 func (s *Service) add(ctx context.Context, by auth.User, input EmployeeInput) (TemporaryLogin, error) {
@@ -115,9 +109,13 @@ func (s *Service) add(ctx context.Context, by auth.User, input EmployeeInput) (T
 
 	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		queries := s.queries.WithTx(tx)
-		role, err := findRole(ctx, queries, input.RoleID)
+		roleNames, err := findRoleNames(ctx, queries, by)
 		if err != nil {
 			return err
+		}
+		role, ok := roleNames[input.RoleID]
+		if !ok {
+			return errWrongRole
 		}
 		id, err := queries.AddEmployee(ctx, dbgen.AddEmployeeParams{
 			Name:         input.Name,
@@ -146,14 +144,18 @@ func (s *Service) edit(ctx context.Context, by auth.User, id int64, input Employ
 	if err != nil {
 		return err
 	}
-	return s.change(ctx, id, func(queries *dbgen.Queries, before dbgen.LockEmployeeRow) error {
+	return s.change(ctx, by, id, func(queries *dbgen.Queries, before dbgen.LockEmployeeRow) error {
 		// Otherwise the only owner could give up the role by accident.
 		if id == by.ID && input.RoleID != before.RoleID {
 			return apierror.Invalid("roleId", "Kamu tidak bisa mengubah peranmu sendiri.")
 		}
-		role, err := findRole(ctx, queries, input.RoleID)
+		roleNames, err := findRoleNames(ctx, queries, by)
 		if err != nil {
 			return err
+		}
+		role, ok := roleNames[input.RoleID]
+		if !ok {
+			return errWrongRole
 		}
 		err = queries.EditEmployee(ctx, dbgen.EditEmployeeParams{
 			ID:       id,
@@ -165,12 +167,11 @@ func (s *Service) edit(ctx context.Context, by auth.User, id int64, input Employ
 			return usernameTaken(err)
 		}
 
-		changes := map[string]changelog.Change{
+		changes := changelog.Changed(map[string]changelog.Change{
 			"name":     {From: before.Name, To: input.Name},
 			"username": {From: before.Username, To: input.Username},
-			"role":     {From: before.Role, To: role},
-		}
-		maps.DeleteFunc(changes, func(_ string, change changelog.Change) bool { return change.From == change.To })
+			"role":     {From: roleNames[before.RoleID], To: role},
+		})
 		if len(changes) == 0 {
 			return nil
 		}
@@ -189,7 +190,7 @@ func (s *Service) setActive(ctx context.Context, by auth.User, id int64, active 
 	if id == by.ID && !active {
 		return errSwitchOffSelf
 	}
-	return s.change(ctx, id, func(queries *dbgen.Queries, before dbgen.LockEmployeeRow) error {
+	return s.change(ctx, by, id, func(queries *dbgen.Queries, before dbgen.LockEmployeeRow) error {
 		if before.Active == active {
 			return nil
 		}
@@ -219,7 +220,7 @@ func (s *Service) resetPassword(ctx context.Context, by auth.User, id int64) (Te
 		return TemporaryLogin{}, errOwnPassword
 	}
 	var login TemporaryLogin
-	err := s.change(ctx, id, func(queries *dbgen.Queries, before dbgen.LockEmployeeRow) error {
+	err := s.change(ctx, by, id, func(queries *dbgen.Queries, before dbgen.LockEmployeeRow) error {
 		password, err := s.accounts.ResetPassword(ctx, queries, id, before.Username)
 		if err != nil {
 			return err
@@ -236,8 +237,9 @@ func (s *Service) resetPassword(ctx context.Context, by auth.User, id int64) (Te
 }
 
 // change runs a transaction that gets the employee as it was before. Nobody
-// else can change the employee until it is done.
-func (s *Service) change(ctx context.Context, id int64, run func(*dbgen.Queries, dbgen.LockEmployeeRow) error) error {
+// else can change the employee until it is done. It refuses to touch the account
+// of someone who may do more than the user.
+func (s *Service) change(ctx context.Context, by auth.User, id int64, run func(*dbgen.Queries, dbgen.LockEmployeeRow) error) error {
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		queries := s.queries.WithTx(tx)
 		before, err := queries.LockEmployee(ctx, id)
@@ -247,17 +249,28 @@ func (s *Service) change(ctx context.Context, id int64, run func(*dbgen.Queries,
 		if err != nil {
 			return err
 		}
+		roleNames, err := findRoleNames(ctx, queries, by)
+		if err != nil {
+			return err
+		}
+		if _, ok := roleNames[before.RoleID]; !ok {
+			return errMayDoMore
+		}
 		return run(queries, before)
 	})
 }
 
-// findRole returns the name of a role.
-func findRole(ctx context.Context, queries *dbgen.Queries, id int64) (string, error) {
-	name, err := queries.GetRoleName(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", apierror.Invalid("roleId", "Peran ini tidak ada lagi. Pilih yang lain.")
+// findRoleNames returns the roles that the user can give to employees, by id.
+func findRoleNames(ctx context.Context, queries *dbgen.Queries, user auth.User) (map[int64]string, error) {
+	list, err := roles.List(ctx, queries, user)
+	if err != nil {
+		return nil, err
 	}
-	return name, err
+	names := make(map[int64]string, len(list))
+	for _, role := range list {
+		names[role.ID] = role.Name
+	}
+	return names, nil
 }
 
 // usernameTaken explains the one mistake that only the database can notice.

@@ -14,7 +14,15 @@ import (
 // access says who may use a route.
 type access struct {
 	public     bool
-	permission Permission // empty if every employee may use it
+	ownerOnly  bool
+	permission Permission // empty if the route needs none
+}
+
+func (a access) allows(user User) bool {
+	if a.ownerOnly {
+		return user.Owner
+	}
+	return a.permission == "" || slices.Contains(user.Permissions, a.permission)
 }
 
 const accessKey = "access"
@@ -30,6 +38,10 @@ func SignedIn() map[string]any { return map[string]any{accessKey: access{}} }
 func Require(permission Permission) map[string]any {
 	return map[string]any{accessKey: access{permission: permission}}
 }
+
+// OwnerOnly is for routes that cannot be opened up to another role, because
+// whoever may use them could do everything else as well.
+func OwnerOnly() map[string]any { return map[string]any{accessKey: access{ownerOnly: true}} }
 
 // HasAccessRule reports whether a route says who may use it.
 func HasAccessRule(route *huma.Operation) bool {
@@ -67,7 +79,7 @@ func (s *Service) CheckAccess(api huma.API) func(huma.Context, func(huma.Context
 			huma.WriteErr(api, ctx, http.StatusInternalServerError, "", err)
 			return
 		}
-		if rule.permission != "" && !slices.Contains(user.Permissions, rule.permission) {
+		if !rule.allows(user) {
 			huma.WriteErr(api, ctx, http.StatusForbidden, "Kamu tidak punya akses untuk ini.")
 			return
 		}

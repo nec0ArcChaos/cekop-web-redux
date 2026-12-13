@@ -1,16 +1,14 @@
 package employees_test
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
 	"testing"
 
-	"github.com/jackc/pgx/v5"
-
 	"ceritakopi/server/internal/api/apitest"
 	"ceritakopi/server/internal/employees"
+	"ceritakopi/server/internal/roles"
 )
 
 const ownPassword = "es kopi pandan wangi"
@@ -27,7 +25,7 @@ func open(t *testing.T) office {
 	t.Helper()
 	app := apitest.Start(t)
 	o := office{App: app, t: t, owner: app.LoggedIn(apitest.Username, apitest.Password), roles: map[string]int64{}}
-	for _, role := range apitest.Read[[]employees.Role](t, o.owner.Send(http.MethodGet, "/roles", nil)) {
+	for _, role := range apitest.Read[[]roles.Role](t, o.owner.Send(http.MethodGet, "/roles", nil)) {
 		o.roles[role.Name] = role.ID
 	}
 	return o
@@ -79,9 +77,11 @@ func TestAddEmployee(t *testing.T) {
 		ID:                sari.ID,
 		Name:              "Sari Dewi",
 		Username:          "sari",
-		Role:              employees.Role{ID: office.roles["Bartender"], Name: "Bartender"},
+		RoleID:            office.roles["Bartender"],
+		Role:              "Bartender",
 		Active:            true,
 		PasswordTemporary: true,
+		Editable:          true,
 	}
 	if sari != want {
 		t.Errorf("got %+v, want %+v", sari, want)
@@ -90,7 +90,7 @@ func TestAddEmployee(t *testing.T) {
 	// The temporary password is only good for choosing another one.
 	temporary := apitest.Read[employees.TemporaryLogin](t, answer).Password
 	phone := office.LoggedIn("sari", temporary)
-	phone.ExpectMe(http.StatusOK, `"passwordTemporary":true,"permissions":[]`)
+	phone.ExpectMe(http.StatusOK, `"passwordTemporary":true,"owner":false,"permissions":[]`)
 	apitest.Expect(t, choosePassword(phone, temporary), http.StatusUnprocessableEntity, `"name":"newPassword"`)
 	apitest.Expect(t, choosePassword(phone, ownPassword), http.StatusNoContent, "")
 	phone.ExpectMe(http.StatusOK, `"passwordTemporary":false`)
@@ -134,7 +134,7 @@ func TestEditEmployee(t *testing.T) {
 
 	edit := input("Sari Dewi", "sari.dewi", office.roles["Pemilik"])
 	apitest.Expect(t, office.owner.Send(http.MethodPut, path(id, ""), edit), http.StatusNoContent, "")
-	phone.ExpectMe(http.StatusOK, `"name":"Sari Dewi","username":"sari.dewi","role":"Pemilik","passwordTemporary":false,"permissions":["employees"]`)
+	phone.ExpectMe(http.StatusOK, `"name":"Sari Dewi","username":"sari.dewi","role":"Pemilik","passwordTemporary":false,"owner":true`)
 
 	apitest.Expect(t, office.owner.Send(http.MethodPut, path(999, ""), edit), http.StatusNotFound, "tidak ditemukan")
 }
@@ -191,9 +191,48 @@ func TestOwnAccountIsProtected(t *testing.T) {
 	demote := input("Dika", apitest.Username, office.roles["Kasir"])
 	apitest.Expect(t, office.owner.Send(http.MethodPut, path(dika.ID, ""), demote), http.StatusUnprocessableEntity, `"name":"roleId"`)
 
-	rename := input("Dika Pratama", "dika.p", dika.Role.ID)
+	rename := input("Dika Pratama", "dika.p", dika.RoleID)
 	apitest.Expect(t, office.owner.Send(http.MethodPut, path(dika.ID, ""), rename), http.StatusNoContent, "")
 	office.owner.ExpectMe(http.StatusOK, `"name":"Dika Pratama","username":"dika.p"`)
+}
+
+// Otherwise people who manage employees could get more access themselves: with
+// another role, or with the password of someone who has it.
+func TestNobodyManagesPeopleWhoMayDoMore(t *testing.T) {
+	t.Parallel()
+	office := open(t)
+	office.Exec("UPDATE roles SET permissions = '{}'")
+	office.Exec("UPDATE roles SET permissions = '{employees}' WHERE name = 'Admin'")
+	admin := office.AddEmployee("Rina", "Admin")
+	sari, _ := office.addSari()
+	dika, rina := office.find(apitest.Username), office.find("rina")
+
+	for _, employee := range apitest.Read[[]employees.Employee](t, admin.Send(http.MethodGet, "/employees", nil)) {
+		if want := employee.ID != dika.ID; employee.Editable != want {
+			t.Errorf("%s: editable = %v", employee.Name, employee.Editable)
+		}
+	}
+	for _, change := range []struct {
+		method, path string
+		body         any
+	}{
+		{http.MethodPut, path(dika.ID, ""), input("Dika", "dika", office.roles["Kasir"])},
+		{http.MethodPut, path(dika.ID, "/active"), map[string]bool{"active": false}},
+		{http.MethodPost, path(dika.ID, "/temporary-password"), nil},
+	} {
+		apitest.Expect(t, admin.Send(change.method, change.path, change.body), http.StatusForbidden, "akses yang tidak kamu punya")
+	}
+
+	owner := office.roles["Pemilik"]
+	apitest.Expect(t, admin.Send(http.MethodPost, "/employees", input("Budi", "budi", owner)), http.StatusUnprocessableEntity, `"name":"roleId"`)
+	apitest.Expect(t, admin.Send(http.MethodPut, path(sari, ""), input("Sari", "sari", owner)), http.StatusUnprocessableEntity, `"name":"roleId"`)
+	apitest.Expect(t, admin.Send(http.MethodPut, path(rina.ID, ""), input("Rina", "rina", owner)), http.StatusUnprocessableEntity, `"name":"roleId"`)
+
+	// Everything else works as it does for an owner.
+	apitest.Expect(t, admin.Send(http.MethodPost, "/employees", input("Budi", "budi", office.roles["Admin"])), http.StatusCreated, "budi")
+	apitest.Expect(t, admin.Send(http.MethodPut, path(sari, ""), input("Sari", "sari", office.roles["Kasir"])), http.StatusNoContent, "")
+	apitest.Expect(t, admin.Send(http.MethodPost, path(sari, "/temporary-password"), nil), http.StatusOK, "sari")
+	apitest.Expect(t, admin.Send(http.MethodPut, path(sari, "/active"), map[string]bool{"active": false}), http.StatusNoContent, "")
 }
 
 func TestChangesAreLogged(t *testing.T) {
@@ -219,33 +258,14 @@ func TestChangesAreLogged(t *testing.T) {
 	// A change that is refused leaves nothing behind.
 	apitest.Expect(t, office.add("Sari Lain", "sari", "Kasir"), http.StatusUnprocessableEntity, "sudah dipakai")
 
-	rows, err := office.DB.Query(t.Context(), `
-		SELECT action, details FROM change_log
-		JOIN employees ON employees.id = change_log.employee_id AND employees.username = 'dika'
-		WHERE subject_id = $1 ORDER BY change_log.id`, id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (string, error) {
-		var action string
-		var details map[string]any
-		if err := row.Scan(&action, &details); err != nil {
-			return "", err
-		}
-		text, err := json.Marshal(details)
-		return action + " " + string(text), err
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
 	want := []string{
-		`employee.added {"name":"Sari","role":"Bartender","username":"sari"}`,
-		`employee.edited {"changes":{"role":{"from":"Bartender","to":"Kasir"}},"name":"Sari"}`,
-		`employee.password_reset {"name":"Sari"}`,
-		`employee.switched_off {"name":"Sari"}`,
-		`employee.switched_on {"name":"Sari"}`,
+		`dika employee.added {"name": "Sari", "role": "Bartender", "username": "sari"}`,
+		`dika employee.edited {"name": "Sari", "changes": {"role": {"to": "Kasir", "from": "Bartender"}}}`,
+		`dika employee.password_reset {"name": "Sari"}`,
+		`dika employee.switched_off {"name": "Sari"}`,
+		`dika employee.switched_on {"name": "Sari"}`,
 	}
-	if !slices.Equal(got, want) {
+	if got := office.ChangeLog("employee", id); !slices.Equal(got, want) {
 		t.Errorf("log:\n%q\nwant:\n%q", got, want)
 	}
 }

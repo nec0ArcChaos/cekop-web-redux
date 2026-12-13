@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ceritakopi/server/internal/api"
@@ -44,11 +45,31 @@ func Start(t *testing.T) App {
 }
 
 // Exec changes the database without the API.
-func (a App) Exec(sql string) {
+func (a App) Exec(sql string, args ...any) {
 	a.t.Helper()
-	if _, err := a.DB.Exec(a.t.Context(), sql); err != nil {
+	if _, err := a.DB.Exec(a.t.Context(), sql, args...); err != nil {
 		a.t.Fatal(err)
 	}
+}
+
+// ChangeLog returns what was recorded about a subject of some kind, such as
+// "role". Each entry says who did what, with the details as JSON.
+func (a App) ChangeLog(kind string, id int64) []string {
+	a.t.Helper()
+	rows, err := a.DB.Query(a.t.Context(), `
+		SELECT concat_ws(' ', e.username, c.action, c.details)
+		FROM change_log c
+		JOIN employees e ON e.id = c.employee_id
+		WHERE c.action LIKE $1 || '.%' AND c.subject_id = $2
+		ORDER BY c.id`, kind, id)
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	entries, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	return entries
 }
 
 // Device is one browser with its own cookies.
@@ -73,6 +94,18 @@ func (a App) LoggedIn(username, password string) Device {
 	device := a.Device()
 	Expect(a.t, device.LogIn(username, password), http.StatusOK, "")
 	return device
+}
+
+// AddEmployee returns a device on which someone with this role has logged in.
+// The username is the name in lower case, the password is the same as Dika's.
+func (a App) AddEmployee(name, role string) Device {
+	a.t.Helper()
+	username := strings.ToLower(name)
+	a.Exec(`
+		INSERT INTO employees (name, username, password_hash, role_id)
+		SELECT $1, $2, password_hash, (SELECT id FROM roles WHERE name = $3)
+		FROM employees WHERE username = 'dika'`, name, username, role)
+	return a.LoggedIn(username, Password)
 }
 
 type Response struct {

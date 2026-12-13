@@ -27,6 +27,10 @@
             "description": "Whether the employee can log in",
             "type": "boolean"
           },
+          "editable": {
+            "description": "False if the employee may do more than the user, who cannot change the account then",
+            "type": "boolean"
+          },
           "id": {
             "format": "int64",
             "type": "integer"
@@ -39,7 +43,12 @@
             "type": "boolean"
           },
           "role": {
-            "$ref": "#/components/schemas/Role"
+            "description": "Name of the role",
+            "type": "string"
+          },
+          "roleId": {
+            "format": "int64",
+            "type": "integer"
           },
           "username": {
             "type": "string"
@@ -49,9 +58,11 @@
           "id",
           "name",
           "username",
+          "roleId",
           "role",
           "active",
-          "passwordTemporary"
+          "passwordTemporary",
+          "editable"
         ],
         "type": "object"
       },
@@ -145,17 +156,61 @@
       "Role": {
         "additionalProperties": false,
         "properties": {
+          "employeeCount": {
+            "description": "Also counts employees who are switched off",
+            "format": "int64",
+            "type": "integer"
+          },
           "id": {
             "format": "int64",
             "type": "integer"
           },
           "name": {
             "type": "string"
+          },
+          "owner": {
+            "description": "Whether this is the owner's role, which cannot be changed",
+            "type": "boolean"
+          },
+          "permissions": {
+            "items": {
+              "enum": [
+                "employees"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "owner",
+          "permissions",
+          "employeeCount"
+        ],
+        "type": "object"
+      },
+      "RoleInput": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 50,
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "enum": [
+                "employees"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "permissions"
         ],
         "type": "object"
       },
@@ -202,12 +257,15 @@
           "name": {
             "type": "string"
           },
+          "owner": {
+            "description": "Whether the user may do everything",
+            "type": "boolean"
+          },
           "passwordTemporary": {
-            "description": "Whether the user still has to choose a password",
+            "description": "Whether the user still has to choose a password. Nothing else is allowed until then",
             "type": "boolean"
           },
           "permissions": {
-            "description": "Empty as long as the password is temporary",
             "items": {
               "enum": [
                 "employees"
@@ -230,6 +288,7 @@
           "username",
           "role",
           "passwordTemporary",
+          "owner",
           "permissions"
         ],
         "type": "object"
@@ -578,7 +637,108 @@
             "description": "Error"
           }
         },
-        "summary": "List the roles an employee can have"
+        "summary": "List the roles that the user can give to employees"
+      },
+      "post": {
+        "operationId": "add-role",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a role"
+      }
+    },
+    "/roles/{id}": {
+      "delete": {
+        "operationId": "delete-role",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a role that no employee has"
+      },
+      "put": {
+        "operationId": "edit-role",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a role's name or what it may do"
       }
     }
   },

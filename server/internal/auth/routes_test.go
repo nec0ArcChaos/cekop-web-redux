@@ -29,7 +29,7 @@ func TestLogInAndOut(t *testing.T) {
 			t.Errorf("cookie has no %s", part)
 		}
 	}
-	phone.ExpectMe(http.StatusOK, `"permissions":["employees"]`)
+	phone.ExpectMe(http.StatusOK, `"owner":true,"permissions":["employees"`)
 
 	apitest.Expect(t, phone.Send(http.MethodPost, "/logout", nil), http.StatusNoContent, "")
 	phone.ExpectMe(http.StatusUnauthorized, "")
@@ -99,6 +99,19 @@ func TestChangePassword(t *testing.T) {
 
 	apitest.Expect(t, tablet.LogIn(apitest.Username, apitest.Password), http.StatusUnauthorized, "salah")
 	apitest.Expect(t, tablet.LogIn(apitest.Username, nextPassword), http.StatusOK, "Dika")
+}
+
+func TestTemporaryPasswordOpensNothingElse(t *testing.T) {
+	t.Parallel()
+	app := apitest.Start(t)
+	phone := app.LoggedIn(apitest.Username, apitest.Password)
+	app.Exec("UPDATE employees SET password_temporary = true")
+
+	phone.ExpectMe(http.StatusOK, `"passwordTemporary":true,"owner":false,"permissions":[]`)
+	apitest.Expect(t, phone.Send(http.MethodGet, "/employees", nil), http.StatusForbidden, "")
+
+	apitest.Expect(t, changePassword(phone, "", nextPassword), http.StatusNoContent, "")
+	phone.ExpectMe(http.StatusOK, `"passwordTemporary":false,"owner":true,"permissions":["employees"`)
 }
 
 // An owner can be locked out by another owner too.

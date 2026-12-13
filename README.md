@@ -71,6 +71,8 @@ http://localhost:8080/healthz shows whether the server can reach the database. S
 
 Everyone else is added in the back office, on the page **Karyawan**. It shows a temporary password once, and the employee chooses their own after logging in with it. Someone who leaves is switched off instead of deleted, so their history stays.
 
+What someone may do depends on their role. Owners decide that in **Karyawan** > **Atur peran**, and can add roles there too. Their own role may do everything and cannot be changed. Others who manage employees cannot give someone a role that goes further than their own, or change the account of someone who may do more.
+
 Someone is logged out after 12 hours without using the back office, and after 7 days in any case.
 
 ### Changing the API or the database
@@ -81,13 +83,25 @@ The server applies new migrations when it starts. To change a table, add a migra
 
 Every API route says who may use it in its `Metadata`:
 
-| Rule              | Who may use the route                                                     |
-| ----------------- | ------------------------------------------------------------------------- |
-| `auth.Public()`   | Everyone, also without logging in                                         |
-| `auth.SignedIn()` | Every employee                                                            |
-| `auth.Require(…)` | Employees with that permission, see `server/internal/auth/permissions.go` |
+| Rule               | Who may use the route                                |
+| ------------------ | ---------------------------------------------------- |
+| `auth.Public()`    | Everyone, also without logging in                    |
+| `auth.SignedIn()`  | Every employee                                       |
+| `auth.Require(…)`  | Employees whose role has that permission             |
+| `auth.OwnerOnly()` | Owners, for what must not be given to any other role |
 
 The server refuses a route without a rule. A test points it out, and also finds routes that need no permission by mistake.
+
+To add a permission:
+
+1. Add it to `server/internal/auth/permissions.go` and run `pnpm generate`. Owners have it from then on.
+2. Describe it in `apps/backoffice/src/features/roles/permissions.ts`, so that owners can give it to a role. The type check fails until you do.
+3. If some roles should have it from the start, add a migration such as this one:
+
+   ```sql
+   UPDATE roles SET permissions = array_append(permissions, 'stock')
+   WHERE code IN ('admin', 'bartender');
+   ```
 
 Changes that someone may ask about later, such as who gave an employee another role, are recorded with `changelog.Add` in the same transaction as the change itself.
 

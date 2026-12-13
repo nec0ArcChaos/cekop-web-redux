@@ -1,0 +1,22 @@
+import type { Permission, Role } from "@cerita-kopi/api";
+
+const texts: Record<Permission, { label: string; hint: string }> = {
+  employees: {
+    label: "Karyawan",
+    hint: "Tambah, ubah, dan nonaktifkan karyawan, kecuali yang aksesnya lebih luas, seperti pemilik.",
+  },
+};
+
+/** What a role can be allowed to do, in the order above. */
+export const permissionOptions = (Object.keys(texts) as Permission[]).map(
+  (value) => ({ value, ...texts[value] }),
+);
+
+/** Says in a few words what a role may do. */
+export function describeAccess({ owner, permissions }: Role): string {
+  if (owner) return "Semua akses";
+  const labels = permissionOptions
+    .filter(({ value }) => permissions.includes(value))
+    .map(({ label }) => label);
+  return labels.length > 0 ? `Akses: ${labels.join(", ")}` : "Belum ada akses";
+}

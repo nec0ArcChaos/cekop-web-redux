@@ -5,7 +5,7 @@ import { Loaded } from "../../components/loaded.tsx";
 import { SelectField } from "../../components/select-field.tsx";
 import { TextField } from "../../components/text-field.tsx";
 import { useUser } from "../auth/session.ts";
-import { rolesQuery } from "./employees.ts";
+import { rolesQuery } from "../roles/roles.ts";
 
 type EmployeeFormProps = {
   /** Leave it out to add someone new. */
@@ -57,15 +57,17 @@ export function EmployeeForm({
             label="Peran"
             name="roleId"
             hint={isUser ? "Kamu tidak bisa mengubah peranmu sendiri." : ""}
-            defaultValue={employee?.role.id ?? ""}
+            defaultValue={employee?.roleId ?? ""}
             required
           >
             {!employee && <option value="">Pilih peran</option>}
-            {(isUser ? [employee.role] : all).map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
+            {all
+              .filter(({ id }) => !isUser || id === employee.roleId)
+              .map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
           </SelectField>
           <SubmitButton>{submit}</SubmitButton>
         </Form>

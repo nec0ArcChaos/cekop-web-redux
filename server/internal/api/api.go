@@ -11,6 +11,7 @@ import (
 
 	"ceritakopi/server/internal/auth"
 	"ceritakopi/server/internal/employees"
+	"ceritakopi/server/internal/roles"
 )
 
 // Prefix is where the API starts in the address.
@@ -36,6 +37,7 @@ func New(db *pgxpool.Pool) huma.API {
 	api.UseMiddleware(accounts.CheckAccess(api))
 	accounts.Register(api)
 	employees.NewService(db, accounts).Register(api)
+	roles.NewService(db).Register(api)
 
 	return api
 }

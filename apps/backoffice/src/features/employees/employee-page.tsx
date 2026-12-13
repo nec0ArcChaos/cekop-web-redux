@@ -2,6 +2,7 @@ import type { Employee } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import { ActionButton } from "../../components/action-button.tsx";
+import { Details } from "../../components/details.tsx";
 import { Loaded } from "../../components/loaded.tsx";
 import { Notice } from "../../components/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
@@ -25,14 +26,43 @@ export function EmployeePage() {
     <Loaded query={employees}>
       {(all) => {
         const employee = all.find((one) => String(one.id) === id);
-        if (employee) return <EditEmployee employee={employee} />;
+        if (!employee) {
+          return (
+            <Page title="Karyawan tidak ditemukan" parent={parent}>
+              <p>Alamatnya mungkin salah ketik.</p>
+            </Page>
+          );
+        }
         return (
-          <Page title="Karyawan tidak ditemukan" parent={parent}>
-            <p>Alamatnya mungkin salah ketik.</p>
+          <Page
+            title={employee.name}
+            intro={employee.active ? "" : "Nonaktif, jadi tidak bisa masuk."}
+            parent={parent}
+          >
+            {employee.editable ? (
+              <EditEmployee employee={employee} />
+            ) : (
+              <ShowEmployee employee={employee} />
+            )}
           </Page>
         );
       }}
     </Loaded>
+  );
+}
+
+/** For employees who may do more than the user. */
+function ShowEmployee({ employee }: { employee: Employee }) {
+  const { name, username, role } = employee;
+
+  return (
+    <Section title="Data karyawan">
+      <Details items={{ Nama: name, Username: username, Peran: role }} />
+      <p>
+        {role} punya akses yang tidak kamu punya, jadi kamu tidak bisa mengubah
+        akun ini.
+      </p>
+    </Section>
   );
 }
 
@@ -42,11 +72,7 @@ function EditEmployee({ employee }: { employee: Employee }) {
   const isUser = employee.id === user.id;
 
   return (
-    <Page
-      title={employee.name}
-      intro={employee.active ? "" : "Nonaktif, jadi tidak bisa masuk."}
-      parent={parent}
-    >
+    <>
       <Section title="Data karyawan">
         <EmployeeForm
           employee={employee}
@@ -59,7 +85,7 @@ function EditEmployee({ employee }: { employee: Employee }) {
       </Section>
       {!isUser && employee.active && <PasswordSection employee={employee} />}
       {!isUser && <ActiveSection employee={employee} />}
-    </Page>
+    </>
   );
 }
 

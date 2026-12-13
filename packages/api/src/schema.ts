@@ -148,11 +148,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the roles an employee can have */
+        /** List the roles that the user can give to employees */
         get: operations["list-roles"];
         put?: never;
-        post?: never;
+        /** Add a role */
+        post: operations["add-role"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a role's name or what it may do */
+        put: operations["edit-role"];
+        post?: never;
+        /** Delete a role that no employee has */
+        delete: operations["delete-role"];
         options?: never;
         head?: never;
         patch?: never;
@@ -170,12 +189,17 @@ export interface components {
         Employee: {
             /** @description Whether the employee can log in */
             active: boolean;
+            /** @description False if the employee may do more than the user, who cannot change the account then */
+            editable: boolean;
             /** Format: int64 */
             id: number;
             name: string;
             /** @description Whether the employee still has to choose a password */
             passwordTemporary: boolean;
-            role: components["schemas"]["Role"];
+            /** @description Name of the role */
+            role: string;
+            /** Format: int64 */
+            roleId: number;
             username: string;
         };
         EmployeeInput: {
@@ -206,9 +230,21 @@ export interface components {
             username: string;
         };
         Role: {
+            /**
+             * Format: int64
+             * @description Also counts employees who are switched off
+             */
+            employeeCount: number;
             /** Format: int64 */
             id: number;
             name: string;
+            /** @description Whether this is the owner's role, which cannot be changed */
+            owner: boolean;
+            permissions: "employees"[];
+        };
+        RoleInput: {
+            name: string;
+            permissions: "employees"[];
         };
         SetActiveInputBody: {
             active: boolean;
@@ -223,9 +259,10 @@ export interface components {
             /** Format: int64 */
             id: number;
             name: string;
-            /** @description Whether the user still has to choose a password */
+            /** @description Whether the user may do everything */
+            owner: boolean;
+            /** @description Whether the user still has to choose a password. Nothing else is allowed until then */
             passwordTemporary: boolean;
-            /** @description Empty as long as the password is temporary */
             permissions: "employees"[];
             /** @description Name of the role */
             role: string;
@@ -536,6 +573,99 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Role"][];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "add-role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "edit-role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "delete-role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

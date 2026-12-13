@@ -3,13 +3,22 @@ import { Link, Outlet } from "react-router";
 import { Page } from "../components/page.tsx";
 import { useUser } from "../features/auth/session.ts";
 
-/**
- * Shows the pages to whoever may use them. This only explains why a page stays
- * closed, because the server checks every request itself.
- */
+// These only explain why a page stays closed. The server checks every request
+// itself.
+
+/** Shows the pages to whoever has the permission. */
 export function RequirePermission({ permission }: { permission: Permission }) {
   const user = useUser();
-  if (user.permissions.includes(permission)) return <Outlet />;
+  return user.permissions.includes(permission) ? <Outlet /> : <NoAccess />;
+}
+
+/** Shows the pages to owners. */
+export function RequireOwner() {
+  const user = useUser();
+  return user.owner ? <Outlet /> : <NoAccess />;
+}
+
+function NoAccess() {
   return (
     <Page title="Kamu belum punya akses ke halaman ini">
       <p>

@@ -12,16 +12,10 @@ JOIN roles r ON r.id = e.role_id
 ORDER BY e.name, e.id;
 
 -- name: LockEmployee :one
-SELECT
-    e.name,
-    e.username,
-    e.role_id,
-    r.name AS role,
-    e.active
-FROM employees e
-JOIN roles r ON r.id = e.role_id
-WHERE e.id = $1
-FOR NO KEY UPDATE OF e;
+SELECT name, username, role_id, active
+FROM employees
+WHERE id = $1
+FOR NO KEY UPDATE;
 
 -- name: AddEmployee :one
 INSERT INTO employees (name, username, role_id, password_hash, password_temporary)
@@ -36,14 +30,4 @@ WHERE id = $1;
 -- name: SetEmployeeActive :exec
 UPDATE employees
 SET active = $2
-WHERE id = $1;
-
--- name: ListRoles :many
-SELECT id, name
-FROM roles
-ORDER BY id;
-
--- name: GetRoleName :one
-SELECT name
-FROM roles
 WHERE id = $1;

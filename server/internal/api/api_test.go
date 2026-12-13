@@ -49,9 +49,7 @@ func TestRoutesAreRefusedWithoutPermission(t *testing.T) {
 
 	app := apitest.Start(t)
 	app.Exec(`INSERT INTO roles (name) VALUES ('Magang')`)
-	app.Exec(`INSERT INTO employees (name, username, password_hash, role_id)
-		SELECT 'Rafi', 'rafi', password_hash, (SELECT id FROM roles WHERE name = 'Magang') FROM employees`)
-	visitor, trainee := app.Device(), app.LoggedIn("rafi", apitest.Password)
+	visitor, trainee := app.Device(), app.AddEmployee("Rafi", "Magang")
 
 	for name := range routes(t) {
 		method, path, _ := strings.Cut(name, " ")

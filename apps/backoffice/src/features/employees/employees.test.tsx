@@ -1,17 +1,29 @@
-import type { Employee, TemporaryLogin } from "@cerita-kopi/api";
+import type { Employee, Role, TemporaryLogin } from "@cerita-kopi/api";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
-import { dika as user, heading, openPage } from "../../test/app.tsx";
+import { dika as user, heading, openPage, rina } from "../../test/app.tsx";
 import { answer, refuse, sentTo } from "../../test/server.ts";
 
-const owner = { id: 1, name: "Pemilik" };
-const bartender = { id: 3, name: "Bartender" };
-const cashier = { id: 4, name: "Kasir" };
+function role(id: number, name: string): Role {
+  return { id, name, owner: false, permissions: [], employeeCount: 1 };
+}
+
+const owner = { ...role(1, "Pemilik"), owner: true };
+const bartender = role(3, "Bartender");
+const cashier = role(4, "Kasir");
 
 function employee(id: number, name: string, role = bartender): Employee {
-  const username = name.toLowerCase();
-  return { id, name, username, role, active: true, passwordTemporary: false };
+  return {
+    id,
+    name,
+    username: name.toLowerCase(),
+    roleId: role.id,
+    role: role.name,
+    active: true,
+    passwordTemporary: false,
+    editable: true,
+  };
 }
 
 const dika = employee(1, "Dika", owner);
@@ -133,6 +145,17 @@ test("keeps owners from locking themselves out", async () => {
   expect(
     screen.queryByRole("button", { name: "Buat password sementara" }),
   ).toBeNull();
+});
+
+test("only shows the details of someone who may do more", async () => {
+  answer("GET /api/employees", { body: [{ ...dika, editable: false }, sari] });
+  openPage("/karyawan/1", rina);
+
+  await screen.findByText(/akses yang tidak kamu punya/);
+  const page = within(screen.getByRole("main"));
+  expect(page.getByText("Pemilik")).toBeTruthy();
+  expect(page.queryByRole("textbox")).toBeNull();
+  expect(page.queryByRole("button")).toBeNull();
 });
 
 test("says so if an employee does not exist", async () => {

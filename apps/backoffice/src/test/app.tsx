@@ -12,6 +12,17 @@ export const dika: User = {
   username: "dika",
   role: "Pemilik",
   passwordTemporary: false,
+  owner: true,
+  permissions: ["employees"],
+};
+
+export const rina: User = {
+  id: 5,
+  name: "Rina",
+  username: "rina",
+  role: "Admin",
+  passwordTemporary: false,
+  owner: false,
   permissions: ["employees"],
 };
 
@@ -21,6 +32,7 @@ export const sari: User = {
   username: "sari",
   role: "Bartender",
   passwordTemporary: false,
+  owner: false,
   permissions: [],
 };
 

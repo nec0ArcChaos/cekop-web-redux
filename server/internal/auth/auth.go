@@ -54,8 +54,9 @@ type User struct {
 	Username string `json:"username"`
 	Role     string `json:"role" doc:"Name of the role"`
 
-	PasswordTemporary bool         `json:"passwordTemporary" doc:"Whether the user still has to choose a password"`
-	Permissions       []Permission `json:"permissions" doc:"Empty as long as the password is temporary"`
+	PasswordTemporary bool         `json:"passwordTemporary" doc:"Whether the user still has to choose a password. Nothing else is allowed until then"`
+	Owner             bool         `json:"owner" doc:"Whether the user may do everything"`
+	Permissions       []Permission `json:"permissions"`
 
 	tokenHash []byte
 }
@@ -131,8 +132,9 @@ func (s *Service) findUser(ctx context.Context, token string) (User, error) {
 		Permissions:       []Permission{},
 		tokenHash:         hash,
 	}
-	if session.IsOwner && !session.PasswordTemporary {
-		user.Permissions = permissions
+	if !session.PasswordTemporary {
+		user.Owner = session.IsOwner
+		user.Permissions = Granted(session.IsOwner, session.Permissions)
 	}
 	return user, nil
 }

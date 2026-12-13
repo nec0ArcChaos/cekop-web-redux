@@ -11,11 +11,6 @@ export const employeesQuery = queryOptions({
   queryFn: () => call(api.GET("/employees")),
 });
 
-export const rolesQuery = queryOptions({
-  queryKey: ["roles"],
-  queryFn: () => call(api.GET("/roles")),
-});
-
 export function useAddEmployee() {
   return useMutation({
     mutationFn: (body: EmployeeInput) => call(api.POST("/employees", { body })),

@@ -1,14 +1,29 @@
 package auth
 
-import "github.com/danielgtaylor/huma/v2"
+import (
+	"slices"
 
-// Permission is something that not every employee may do.
+	"github.com/danielgtaylor/huma/v2"
+)
+
+// Permission is something that an owner can allow a role to do.
 type Permission string
 
 const ManageEmployees Permission = "employees"
 
-// permissions holds all of them. The owner has every one.
+// permissions holds all of them. Owners have every one.
 var permissions = []Permission{ManageEmployees}
+
+// Granted returns what a role may do. The names come from the database.
+func Granted(owner bool, names []string) []Permission {
+	granted := []Permission{}
+	for _, permission := range permissions {
+		if owner || slices.Contains(names, string(permission)) {
+			granted = append(granted, permission)
+		}
+	}
+	return granted
+}
 
 // Schema makes the names known to the apps.
 func (Permission) Schema(huma.Registry) *huma.Schema {

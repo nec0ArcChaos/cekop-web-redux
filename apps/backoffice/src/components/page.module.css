@@ -24,6 +24,11 @@
   gap: 0.5rem 1rem;
 }
 
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .intro {
   margin-top: 0.25rem;
   color: var(--ink-soft);

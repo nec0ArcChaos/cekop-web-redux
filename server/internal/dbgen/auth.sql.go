@@ -145,7 +145,8 @@ SELECT
     e.username,
     e.password_temporary,
     r.name AS role,
-    (r.code IS NOT DISTINCT FROM 'owner')::boolean AS is_owner
+    (r.code IS NOT DISTINCT FROM 'owner')::boolean AS is_owner,
+    r.permissions
 FROM sessions s
 JOIN employees e ON e.id = s.employee_id
 JOIN roles r ON r.id = e.role_id
@@ -161,6 +162,7 @@ type GetSessionRow struct {
 	PasswordTemporary bool
 	Role              string
 	IsOwner           bool
+	Permissions       []string
 }
 
 func (q *Queries) GetSession(ctx context.Context, tokenHash []byte) (GetSessionRow, error) {
@@ -175,6 +177,7 @@ func (q *Queries) GetSession(ctx context.Context, tokenHash []byte) (GetSessionR
 		&i.PasswordTemporary,
 		&i.Role,
 		&i.IsOwner,
+		&i.Permissions,
 	)
 	return i, err
 }

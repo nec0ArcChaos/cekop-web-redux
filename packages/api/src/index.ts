@@ -8,6 +8,8 @@ export type Permission = User["permissions"][number];
 export type Employee = Schemas["Employee"];
 export type EmployeeInput = Schemas["EmployeeInput"];
 export type TemporaryLogin = Schemas["TemporaryLogin"];
+export type Role = Schemas["Role"];
+export type RoleInput = Schemas["RoleInput"];
 
 /** Use it through `call`, for example `call(api.GET("/me"))`. */
 export const api = createClient<paths>({ baseUrl: `${location.origin}/api` });
