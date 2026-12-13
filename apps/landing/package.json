@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/check-site.ts && next build",
+    "build": "next build",
     "preview": "pnpm build && wrangler dev",
     "deploy": "pnpm build && wrangler deploy",
     "ci": "pnpm install --frozen-lockfile && pnpm lint && pnpm test && pnpm build",

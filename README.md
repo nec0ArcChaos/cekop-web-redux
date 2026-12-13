@@ -52,13 +52,13 @@ The café's details, WhatsApp number, reservation times and booking window are i
 
 The picture shown when the link is shared is `src/app/opengraph-image.png` (1200 × 630). It is a still of the top of the page, so replace it when the headline or illustration changes.
 
-### Before going live
+### Logo
 
-1. In `site.ts`, replace the example `whatsapp`. The build prints a reminder until it is a real number.
-2. Replace the temporary logo in `apps/landing/src`:
-   - `components/cup-icon.tsx`: header and footer
-   - `app/icon.svg`: browser tab
-   - `app/apple-icon.png` (180 × 180): phone home screen
+The current logo is temporary. Replace it in these files in `apps/landing/src`:
+
+- `components/cup-icon.tsx`: header and footer
+- `app/icon.svg`: browser tab
+- `app/apple-icon.png` (180 × 180): phone home screen
 
 ### Publishing
 

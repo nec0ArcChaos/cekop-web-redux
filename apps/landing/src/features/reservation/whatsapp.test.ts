@@ -26,6 +26,10 @@ test("adds the note only when there is one", () => {
   expect(message.endsWith("\nCatatan: Lagi capek")).toBe(true);
 });
 
+test("the café's number is in the format WhatsApp links need", () => {
+  expect(site.whatsapp).toMatch(/^62[1-9]\d{7,12}$/);
+});
+
 test("keeps special characters intact in the link", () => {
   const withSymbols = { ...reservation, name: "A & B #1", note: "50% + 1?" };
   const link = new URL(whatsappLink(withSymbols));

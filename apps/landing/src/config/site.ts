@@ -7,8 +7,8 @@ export const site = {
   // The public address. Shared links use it to find their preview picture.
   url: "https://cerita-kopi.cekop.workers.dev",
 
-  // Example number. Replace it before sharing the site with customers.
-  whatsapp: "620000000000",
+  // Digits only: 62, then the number without its first 0.
+  whatsapp: "6285179750471",
 
   reservation: {
     times: ["10:00", "13:00", "16:00", "19:00"],
