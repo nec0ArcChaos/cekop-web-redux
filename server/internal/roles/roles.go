@@ -90,7 +90,7 @@ func covers(user auth.User, role Role) bool {
 		return user.Owner
 	}
 	return !slices.ContainsFunc(role.Permissions, func(permission auth.Permission) bool {
-		return !slices.Contains(user.Permissions, permission)
+		return !user.May(permission)
 	})
 }
 

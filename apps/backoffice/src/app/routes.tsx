@@ -1,10 +1,17 @@
 import type { RouteObject } from "react-router";
 import { AccountPage } from "../features/auth/account-page.tsx";
 import { LoginPage } from "../features/auth/login-page.tsx";
+import { AddCategoryPage } from "../features/categories/add-category-page.tsx";
+import { CategoriesPage } from "../features/categories/categories-page.tsx";
+import { CategoryPage } from "../features/categories/category-page.tsx";
 import { AddEmployeePage } from "../features/employees/add-employee-page.tsx";
 import { EmployeePage } from "../features/employees/employee-page.tsx";
 import { EmployeesPage } from "../features/employees/employees-page.tsx";
 import { HomePage } from "../features/home/home-page.tsx";
+import { AddProductPage } from "../features/products/add-product-page.tsx";
+import { EditProductPage } from "../features/products/edit-product-page.tsx";
+import { ProductPage } from "../features/products/product-page.tsx";
+import { ProductsPage } from "../features/products/products-page.tsx";
 import { ReservationSettingsPage } from "../features/reservation-settings/reservation-settings-page.tsx";
 import { AddReservationPage } from "../features/reservations/add-reservation-page.tsx";
 import { EditReservationPage } from "../features/reservations/edit-reservation-page.tsx";
@@ -28,6 +35,18 @@ export const routes: RouteObject[] = [
         children: [
           { path: "/", element: <HomePage /> },
           { path: "/akun", element: <AccountPage /> },
+          { path: "/produk", element: <ProductsPage /> },
+          { path: "/produk/:id", element: <ProductPage /> },
+          {
+            element: <RequirePermission permission="products" />,
+            children: [
+              { path: "/produk/baru", element: <AddProductPage /> },
+              { path: "/produk/:id/ubah", element: <EditProductPage /> },
+              { path: "/produk/kategori", element: <CategoriesPage /> },
+              { path: "/produk/kategori/baru", element: <AddCategoryPage /> },
+              { path: "/produk/kategori/:id", element: <CategoryPage /> },
+            ],
+          },
           {
             element: <RequirePermission permission="reservations" />,
             children: [

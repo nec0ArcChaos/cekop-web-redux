@@ -1,0 +1,40 @@
+.variants {
+  display: grid;
+  gap: 1.125rem;
+}
+
+.variant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.variant[role="group"] {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.variant > * {
+  flex: 1 8rem;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 100%;
+  font-weight: 600;
+}
+
+.add {
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+}
+
+.add p {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}

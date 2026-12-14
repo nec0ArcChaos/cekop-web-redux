@@ -1,4 +1,5 @@
 import type { Preparation, ReservationInput } from "@cerita-kopi/api";
+import { readRupiah } from "../../lib/money.ts";
 
 /** The names of the fields about the customer. */
 export type ReservationField =
@@ -29,9 +30,4 @@ export function readPreparation({
   total = "",
 }: Values<PreparationField>): Preparation {
   return { bartenderId: Number(bartenderId), menu, total: readRupiah(total) };
-}
-
-/** People also write 25.000, or Rp 25.000,00. */
-export function readRupiah(text: string): number {
-  return Number(text.trim().replace(/,\d\d$|\D/g, ""));
 }

@@ -9,6 +9,14 @@ const texts: Record<Permission, { label: string; hint: string }> = {
     label: "Pengaturan reservasi",
     hint: "Atur jam, jumlah tempat, hari tutup, dan isi pesannya. Adanya di halaman Reservasi, jadi centang itu juga.",
   },
+  products: {
+    label: "Produk",
+    hint: "Tambah dan ubah produk dan kategorinya. Semua karyawan sudah bisa melihat menu dan menandai yang habis.",
+  },
+  prices: {
+    label: "Harga produk",
+    hint: "Atur harganya. Adanya di formulir produk, jadi centang Produk juga.",
+  },
   employees: {
     label: "Karyawan",
     hint: "Tambah, ubah, dan nonaktifkan karyawan, kecuali yang aksesnya lebih luas, seperti pemilik.",

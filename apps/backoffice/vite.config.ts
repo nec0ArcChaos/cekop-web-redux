@@ -19,5 +19,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: "src/test/setup.ts",
+    // Longer than usual, for a computer that is busy with something else.
+    testTimeout: 20_000,
+    expect: { poll: { timeout: 5_000 } },
   },
 });

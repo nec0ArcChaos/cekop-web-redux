@@ -45,7 +45,7 @@ func TestEveryRouteHasAnAccessRule(t *testing.T) {
 func TestRoutesAreRefusedWithoutPermission(t *testing.T) {
 	t.Parallel()
 	forEveryone := []string{"POST /login"}
-	forEmployees := []string{"POST /logout", "GET /me", "PUT /me/password"}
+	forEmployees := []string{"POST /logout", "GET /me", "PUT /me/password", "GET /menu", "PUT /variants/{id}/sold-out"}
 
 	app := apitest.Start(t)
 	app.Exec(`INSERT INTO roles (name) VALUES ('Magang')`)

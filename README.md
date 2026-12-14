@@ -85,6 +85,14 @@ The website does not know these settings yet. After changing the times or the nu
 
 What customers write about their feelings is sensitive. Their stories, WhatsApp numbers and addresses are erased 30 days after the visit, see `server/internal/reservations/erase.go`. They must not end up in a log or in the change log.
 
+### Products
+
+The menu is on the page **Produk**. Every product is in one category and has at least one variant, such as Panas and Dingin, with a price of its own. All employees can see the menu and mark a variant that has run out (**Habis**). It stays marked until someone says that it is back.
+
+Changing the menu needs the permission **Produk**, and changing a price also needs **Harga produk**. Owners and admins have both. Someone who only has the first can still add a product, and its price is filled in later.
+
+A product that the café stops selling is switched off instead of deleted, so its history stays and it can come back. A variant that someone removes stays in the database for the same reason.
+
 ### Changing the API or the database
 
 Run `pnpm generate` after changing an API route, a query or a migration, and commit what it writes. It updates `server/internal/dbgen` and `packages/api`, so the type check shows every place that has to change too.

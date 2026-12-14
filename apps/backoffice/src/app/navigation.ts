@@ -1,6 +1,7 @@
 import type { Permission } from "@cerita-kopi/api";
 import {
   CalendarHeart,
+  Coffee,
   House,
   UserRound,
   UsersRound,
@@ -13,7 +14,7 @@ type NavigationItem = {
   to: string;
   label: string;
   icon: LucideIcon;
-  /** Without it, the item stays hidden. */
+  /** What someone needs to see the item. Leave it out for everyone. */
   permission?: Permission;
   /** Shows how much there is to do, or nothing. */
   Count?: ComponentType;
@@ -29,6 +30,7 @@ export const navigation: NavigationItem[] = [
     permission: "reservations",
     Count: WaitingCount,
   },
+  { to: "/produk", label: "Produk", icon: Coffee },
   {
     to: "/karyawan",
     label: "Karyawan",

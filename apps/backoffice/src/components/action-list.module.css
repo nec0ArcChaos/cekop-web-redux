@@ -1,0 +1,41 @@
+.list {
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--line);
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-block: 0.875rem;
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+/* At the end of a section, there is nothing to keep it apart from. */
+.list:last-child {
+  border-bottom: 0;
+}
+
+.list:last-child > .row:last-child {
+  padding-bottom: 0;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.note {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.rest {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+}

@@ -12,9 +12,9 @@ type LinkRowProps = {
   to: string;
   title: string;
   /** A short text at the end of the row. */
-  value: ReactNode;
+  value?: ReactNode;
   /** Smaller lines under the title. */
-  children: ReactNode;
+  children?: ReactNode;
 };
 
 export function LinkRow({ to, title, value, children }: LinkRowProps) {

@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a category */
+        post: operations["add-category"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a category's name */
+        put: operations["edit-category"];
+        post?: never;
+        /** Delete a category without products */
+        delete: operations["delete-category"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/employees": {
         parameters: {
             query?: never;
@@ -134,6 +169,74 @@ export interface paths {
         get?: never;
         /** Change your own password */
         put: operations["change-my-password"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get all products by category */
+        get: operations["get-menu"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a product */
+        post: operations["add-product"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a product, its variants or their prices */
+        put: operations["edit-product"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/products/{id}/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Take a product off the menu, or put it back */
+        put: operations["set-product-active"];
         post?: never;
         delete?: never;
         options?: never;
@@ -401,6 +504,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/variants/{id}/sold-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Say that a variant is sold out, or that it is back */
+        put: operations["set-variant-sold-out"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -410,6 +530,16 @@ export interface components {
             id: number;
             name: string;
             role: string;
+        };
+        Category: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description By name. The ones that are no longer sold are here too */
+            products: components["schemas"]["Product"][];
+        };
+        CategoryInput: {
+            name: string;
         };
         ChangePasswordInputBody: {
             /** @description Not needed if it is temporary */
@@ -490,6 +620,36 @@ export interface components {
              * @description What a delivery costs, in rupiah
              */
             total?: number;
+        };
+        Product: {
+            /** @description Whether the café still sells it */
+            active: boolean;
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description What customers choose between, such as hot or iced. There is at least one */
+            variants: components["schemas"]["Variant"][];
+            /**
+             * Format: int32
+             * @description Goes up with every edit. Send it along to make the next one
+             */
+            version: number;
+        };
+        ProductEdit: {
+            /** Format: int64 */
+            categoryId: number;
+            name: string;
+            /** @description All of them. One that is missing is removed */
+            variants: components["schemas"]["VariantInput"][];
+            /** Format: int32 */
+            version: number;
+        };
+        ProductInput: {
+            /** Format: int64 */
+            categoryId: number;
+            name: string;
+            /** @description All of them. One that is missing is removed */
+            variants: components["schemas"]["VariantInput"][];
         };
         Reservation: {
             /** @description Name of the employee who wrote it down. Missing if it came from the website */
@@ -657,14 +817,20 @@ export interface components {
             name: string;
             /** @description Whether this is the owner's role, which cannot be changed */
             owner: boolean;
-            permissions: ("employees" | "reservations" | "reservation_settings")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices")[];
         };
         RoleInput: {
             name: string;
-            permissions: ("employees" | "reservations" | "reservation_settings")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices")[];
         };
         SetActiveInputBody: {
             active: boolean;
+        };
+        SetProductActiveInputBody: {
+            active: boolean;
+        };
+        SetSoldOutInputBody: {
+            soldOut: boolean;
         };
         TemporaryLogin: {
             name: string;
@@ -680,10 +846,36 @@ export interface components {
             owner: boolean;
             /** @description Whether the user still has to choose a password. Nothing else is allowed until then */
             passwordTemporary: boolean;
-            permissions: ("employees" | "reservations" | "reservation_settings")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices")[];
             /** @description Name of the role */
             role: string;
             username: string;
+        };
+        Variant: {
+            /** Format: int64 */
+            id: number;
+            /** @description Empty if it is the only one */
+            name: string;
+            /**
+             * Format: int64
+             * @description In rupiah. 0 if nobody has set it, so it cannot be sold yet
+             */
+            price: number;
+            soldOut: boolean;
+        };
+        VariantInput: {
+            /**
+             * Format: int64
+             * @description Leave it out to add a new one
+             */
+            id?: number;
+            /** @description Only needed if there is more than one */
+            name: string;
+            /**
+             * Format: int64
+             * @description In rupiah, for users who may set prices. Leave it out to keep it
+             */
+            price?: number;
         };
     };
     responses: never;
@@ -694,6 +886,99 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "add-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "edit-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "delete-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "list-employees": {
         parameters: {
             query?: never;
@@ -952,6 +1237,132 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ChangePasswordInputBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "get-menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Category"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "add-product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "edit-product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductEdit"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "set-product-active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetProductActiveInputBody"];
             };
         };
         responses: {
@@ -1576,6 +1987,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "set-variant-sold-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSoldOutInputBody"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {

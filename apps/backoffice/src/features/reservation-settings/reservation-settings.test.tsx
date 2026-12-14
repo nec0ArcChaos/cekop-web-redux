@@ -140,6 +140,7 @@ test("points out who is still coming, and opens the café again", async () => {
   openPage("/reservasi/pengaturan", dika);
   const closings = await section("Hari tutup");
   await closings.findByText("Masih ada reservasi", { exact: false });
+  closings.getByText("Libur Natal");
   const dates = closings.getAllByRole("link");
   expect(dates.map((date) => date.textContent)).toEqual([
     "Kam, 24 Des",

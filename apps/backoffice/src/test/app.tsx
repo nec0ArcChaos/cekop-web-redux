@@ -13,7 +13,13 @@ export const dika: User = {
   role: "Pemilik",
   passwordTemporary: false,
   owner: true,
-  permissions: ["employees", "reservations", "reservation_settings"],
+  permissions: [
+    "employees",
+    "reservations",
+    "reservation_settings",
+    "products",
+    "prices",
+  ],
 };
 
 export const rina: User = {

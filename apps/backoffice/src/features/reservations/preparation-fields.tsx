@@ -1,4 +1,5 @@
 import type { Bartender, Reservation } from "@cerita-kopi/api";
+import { MoneyField } from "../../components/money-field.tsx";
 import { SelectField } from "../../components/select-field.tsx";
 import { TextField } from "../../components/text-field.tsx";
 
@@ -43,14 +44,11 @@ export function PreparationFields({
         required
       />
       {delivery && (
-        <TextField
+        <MoneyField
           label="Total harga"
           name="total"
           hint="Dalam rupiah, misalnya 25000."
           defaultValue={total || ""}
-          inputMode="numeric"
-          maxLength={15}
-          autoComplete="off"
           required
         />
       )}

@@ -2,6 +2,7 @@ import type { Closing } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { ActionButton } from "../../components/action-button.tsx";
+import { ActionList, ActionRow } from "../../components/action-list.tsx";
 import { Form, SubmitButton } from "../../components/form.tsx";
 import { Loaded } from "../../components/loaded.tsx";
 import { Section } from "../../components/page.tsx";
@@ -27,11 +28,11 @@ export function ClosingsSection() {
       <Loaded query={closings}>
         {(all) =>
           all.length > 0 && (
-            <ul className={styles.list}>
+            <ActionList>
               {all.map((closing) => (
                 <ClosingRow key={closing.id} closing={closing} />
               ))}
-            </ul>
+            </ActionList>
           )
         }
       </Loaded>
@@ -43,32 +44,34 @@ export function ClosingsSection() {
 function ClosingRow({ closing }: { closing: Closing }) {
   const { id, from, to, reason, booked } = closing;
   const remove = useDeleteClosing(id);
+  const period = formatPeriod(from, to);
 
   return (
-    <li className={styles.closing}>
-      <div>
-        <p className={styles.period}>{formatPeriod(from, to)}</p>
-        {reason && <p className={styles.note}>{reason}</p>}
-      </div>
-      <ActionButton action={remove} onClick={() => remove.mutate()}>
-        Hapus <span className="visually-hidden">{formatPeriod(from, to)}</span>
-      </ActionButton>
+    <ActionRow
+      title={period}
+      note={reason}
+      action={
+        <ActionButton action={remove} onClick={() => remove.mutate()}>
+          Hapus <span className="visually-hidden">{period}</span>
+        </ActionButton>
+      }
+    >
       {booked.length > 0 && (
-        <div className={styles.booked}>
+        <>
           <p>
             Masih ada reservasi di tanggal ini. Pindahkan atau batalkan, lalu
             kabari pelanggannya.
           </p>
-          <ul>
+          <ul className={styles.dates}>
             {booked.map((date) => (
               <li key={date}>
                 <Link to={pageOn(date)}>{formatShortDate(date)}</Link>
               </li>
             ))}
           </ul>
-        </div>
+        </>
       )}
-    </li>
+    </ActionRow>
   );
 }
 

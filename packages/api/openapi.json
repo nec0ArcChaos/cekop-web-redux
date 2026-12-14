@@ -22,6 +22,44 @@
         ],
         "type": "object"
       },
+      "Category": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "products": {
+            "description": "By name. The ones that are no longer sold are here too",
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "products"
+        ],
+        "type": "object"
+      },
+      "CategoryInput": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 50,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "ChangePasswordInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -256,6 +294,103 @@
         "required": [
           "bartenderId",
           "menu"
+        ],
+        "type": "object"
+      },
+      "Product": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "description": "Whether the café still sells it",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "variants": {
+            "description": "What customers choose between, such as hot or iced. There is at least one",
+            "items": {
+              "$ref": "#/components/schemas/Variant"
+            },
+            "type": "array"
+          },
+          "version": {
+            "description": "Goes up with every edit. Send it along to make the next one",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "name",
+          "active",
+          "variants"
+        ],
+        "type": "object"
+      },
+      "ProductEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "categoryId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "variants": {
+            "description": "All of them. One that is missing is removed",
+            "items": {
+              "$ref": "#/components/schemas/VariantInput"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "name",
+          "categoryId",
+          "variants"
+        ],
+        "type": "object"
+      },
+      "ProductInput": {
+        "additionalProperties": false,
+        "properties": {
+          "categoryId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "variants": {
+            "description": "All of them. One that is missing is removed",
+            "items": {
+              "$ref": "#/components/schemas/VariantInput"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "categoryId",
+          "variants"
         ],
         "type": "object"
       },
@@ -710,7 +845,9 @@
               "enum": [
                 "employees",
                 "reservations",
-                "reservation_settings"
+                "reservation_settings",
+                "products",
+                "prices"
               ],
               "type": "string"
             },
@@ -738,7 +875,9 @@
               "enum": [
                 "employees",
                 "reservations",
-                "reservation_settings"
+                "reservation_settings",
+                "products",
+                "prices"
               ],
               "type": "string"
             },
@@ -760,6 +899,30 @@
         },
         "required": [
           "active"
+        ],
+        "type": "object"
+      },
+      "SetProductActiveInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "type": "object"
+      },
+      "SetSoldOutInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "soldOut": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "soldOut"
         ],
         "type": "object"
       },
@@ -807,7 +970,9 @@
               "enum": [
                 "employees",
                 "reservations",
-                "reservation_settings"
+                "reservation_settings",
+                "products",
+                "prices"
               ],
               "type": "string"
             },
@@ -831,6 +996,60 @@
           "permissions"
         ],
         "type": "object"
+      },
+      "Variant": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Empty if it is the only one",
+            "type": "string"
+          },
+          "price": {
+            "description": "In rupiah. 0 if nobody has set it, so it cannot be sold yet",
+            "format": "int64",
+            "type": "integer"
+          },
+          "soldOut": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "price",
+          "soldOut"
+        ],
+        "type": "object"
+      },
+      "VariantInput": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Leave it out to add a new one",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Only needed if there is more than one",
+            "maxLength": 50,
+            "type": "string"
+          },
+          "price": {
+            "description": "In rupiah, for users who may set prices. Leave it out to keep it",
+            "format": "int64",
+            "maximum": 10000000,
+            "minimum": 100,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
       }
     }
   },
@@ -840,6 +1059,109 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/categories": {
+      "post": {
+        "operationId": "add-category",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a category"
+      }
+    },
+    "/categories/{id}": {
+      "delete": {
+        "operationId": "delete-category",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a category without products"
+      },
+      "put": {
+        "operationId": "edit-category",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a category's name"
+      }
+    },
     "/employees": {
       "get": {
         "operationId": "list-employees",
@@ -1146,6 +1468,152 @@
           }
         },
         "summary": "Change your own password"
+      }
+    },
+    "/menu": {
+      "get": {
+        "operationId": "get-menu",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Category"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get all products by category"
+      }
+    },
+    "/products": {
+      "post": {
+        "operationId": "add-product",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a product"
+      }
+    },
+    "/products/{id}": {
+      "put": {
+        "operationId": "edit-product",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a product, its variants or their prices"
+      }
+    },
+    "/products/{id}/active": {
+      "put": {
+        "operationId": "set-product-active",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProductActiveInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Take a product off the menu, or put it back"
       }
     },
     "/reservations": {
@@ -1865,6 +2333,48 @@
           }
         },
         "summary": "Change a role's name or what it may do"
+      }
+    },
+    "/variants/{id}/sold-out": {
+      "put": {
+        "operationId": "set-variant-sold-out",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSoldOutInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say that a variant is sold out, or that it is back"
       }
     }
   },

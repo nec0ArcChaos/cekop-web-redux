@@ -24,6 +24,13 @@ export type Preparation = Schemas["Preparation"];
 export type Bartender = Schemas["Bartender"];
 export type Closing = Schemas["Closing"];
 export type ClosingInput = Schemas["ClosingInput"];
+export type Category = Schemas["Category"];
+export type CategoryInput = Schemas["CategoryInput"];
+export type Product = Schemas["Product"];
+export type ProductInput = Schemas["ProductInput"];
+export type ProductEdit = Schemas["ProductEdit"];
+export type Variant = Schemas["Variant"];
+export type VariantInput = Schemas["VariantInput"];
 
 /** Use it through `call`, for example `call(api.GET("/me"))`. */
 export const api = createClient<paths>({ baseUrl: `${location.origin}/api` });

@@ -5,11 +5,8 @@ import {
   type ReservationMessages,
   type ReservationSchedule,
 } from "@cerita-kopi/api";
-import {
-  queryOptions,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { queryOptions, useMutation } from "@tanstack/react-query";
+import { useRefresh } from "../../lib/use-refresh.ts";
 import { reservationsKey } from "../reservations/reservations.ts";
 
 export const settingsQuery = queryOptions({
@@ -23,11 +20,14 @@ export const closingsQuery = queryOptions({
   queryFn: () => call(api.GET("/reservations/closings")),
 });
 
+// Every change loads all about reservations again, because the calendar and the
+// forms depend on the settings too.
+
 export function useEditSchedule() {
   return useMutation({
     mutationFn: (body: ReservationSchedule) =>
       call(api.PUT("/reservations/settings/schedule", { body })),
-    ...useRefresh(),
+    ...useRefresh(reservationsKey),
   });
 }
 
@@ -35,7 +35,7 @@ export function useEditMessages() {
   return useMutation({
     mutationFn: (body: ReservationMessages) =>
       call(api.PUT("/reservations/settings/messages", { body })),
-    ...useRefresh(),
+    ...useRefresh(reservationsKey),
   });
 }
 
@@ -43,7 +43,7 @@ export function useAddClosing() {
   return useMutation({
     mutationFn: (body: ClosingInput) =>
       call(api.POST("/reservations/closings", { body })),
-    ...useRefresh(),
+    ...useRefresh(reservationsKey),
   });
 }
 
@@ -53,17 +53,6 @@ export function useDeleteClosing(id: number) {
       call(
         api.DELETE("/reservations/closings/{id}", { params: { path: { id } } }),
       ),
-    ...useRefresh(),
+    ...useRefresh(reservationsKey),
   });
-}
-
-/**
- * Loads all about reservations again, because the calendar and the forms depend
- * on the settings too. An error is shown without waiting for that.
- */
-function useRefresh() {
-  const queryClient = useQueryClient();
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: reservationsKey });
-  return { onSuccess: refresh, onError: () => void refresh() };
 }

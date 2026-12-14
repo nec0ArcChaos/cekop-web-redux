@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { readRupiah } from "./form-values.ts";
+import { readRupiah } from "./money.ts";
 
 test.each([
   ["25000", 25_000],

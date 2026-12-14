@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -60,6 +61,9 @@ type User struct {
 
 	tokenHash []byte
 }
+
+// May reports whether the user has a permission.
+func (u User) May(permission Permission) bool { return slices.Contains(u.Permissions, permission) }
 
 // logIn returns the user and the token for the cookie. Address is where the
 // request came from.

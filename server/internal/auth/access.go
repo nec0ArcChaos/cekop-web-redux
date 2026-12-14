@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"slices"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -22,7 +21,7 @@ func (a access) allows(user User) bool {
 	if a.ownerOnly {
 		return user.Owner
 	}
-	return a.permission == "" || slices.Contains(user.Permissions, a.permission)
+	return a.permission == "" || user.May(a.permission)
 }
 
 const accessKey = "access"

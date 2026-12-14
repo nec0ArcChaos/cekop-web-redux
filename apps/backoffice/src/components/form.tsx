@@ -40,6 +40,11 @@ export function Form<Field extends string>({
       ?.focus();
   }
 
+  function forget() {
+    setMistakes({});
+    setAnswer(undefined);
+  }
+
   /** What the form said no longer applies once someone changes a field. */
   function handleInput(event: InputEvent<HTMLFormElement>) {
     const { name } = event.target as FieldElement;
@@ -81,7 +86,9 @@ export function Form<Field extends string>({
       onSubmit={handleSubmit}
       noValidate
     >
-      <FormContext value={{ busy, mistakes, answer }}>{children}</FormContext>
+      <FormContext value={{ busy, mistakes, answer, forget }}>
+        {children}
+      </FormContext>
     </form>
   );
 }

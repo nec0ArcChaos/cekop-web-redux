@@ -1,0 +1,9 @@
+.soldOut {
+  display: inline-block;
+  padding-inline: 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--error-tint);
+  color: var(--error);
+  font-size: 0.875rem;
+  font-weight: 600;
+}

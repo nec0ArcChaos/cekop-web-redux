@@ -10,7 +10,9 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -108,6 +110,46 @@ func (a App) AddEmployee(name, role string) Device {
 		SELECT $1, $2, password_hash, (SELECT id FROM roles WHERE name = $3)
 		FROM employees WHERE username = 'dika'`, name, username, role)
 	return a.LoggedIn(username, Password)
+}
+
+// AtOnce sends the same request three times. Nothing can be saved in the table
+// until all three are waiting for that or for each other, so they always get in
+// each other's way.
+func (a App) AtOnce(table string, send func() Response) []Response {
+	a.t.Helper()
+	ctx, cancel := context.WithTimeout(a.t.Context(), 30*time.Second)
+	defer cancel()
+	tx, err := a.DB.Begin(ctx)
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, "LOCK TABLE "+table+" IN SHARE ROW EXCLUSIVE MODE"); err != nil {
+		a.t.Fatal(err)
+	}
+
+	answers := make([]Response, 3)
+	var sending sync.WaitGroup
+	for i := range answers {
+		sending.Go(func() { answers[i] = send() })
+	}
+	for waiting := 0; waiting < len(answers); {
+		// A transaction would otherwise see the same activity every time.
+		if _, err := tx.Exec(ctx, "SELECT pg_stat_clear_snapshot()"); err != nil {
+			a.t.Fatal(err)
+		}
+		err := tx.QueryRow(ctx, `
+			SELECT count(*) FROM pg_stat_activity
+			WHERE datname = current_database() AND wait_event_type = 'Lock'`).Scan(&waiting)
+		if err != nil {
+			a.t.Fatal(err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		a.t.Fatal(err)
+	}
+	sending.Wait()
+	return answers
 }
 
 // Unattended returns the same device after everyone has walked away from it.

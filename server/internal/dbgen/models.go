@@ -8,6 +8,11 @@ import (
 	"time"
 )
 
+type Category struct {
+	ID   int64
+	Name string
+}
+
 type ChangeLog struct {
 	ID         int64
 	EmployeeID int64
@@ -33,6 +38,24 @@ type Employee struct {
 	Active            bool
 	CreatedAt         time.Time
 	PasswordTemporary bool
+}
+
+type Product struct {
+	ID         int64
+	CategoryID int64
+	Name       string
+	Active     bool
+	CreatedAt  time.Time
+	Version    int32
+}
+
+type ProductVariant struct {
+	ID        int64
+	ProductID int64
+	Name      string
+	Price     int64
+	SoldOut   bool
+	Active    bool
 }
 
 type Reservation struct {

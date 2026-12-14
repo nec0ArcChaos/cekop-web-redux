@@ -1,14 +1,12 @@
 package reservations_test
 
 import (
-	"context"
 	"fmt"
 	"maps"
 	"net/http"
 	"reflect"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -128,45 +126,6 @@ func (c cafe) taken(until int) []int {
 	return taken
 }
 
-// atOnce sends the same request three times. Nothing can be saved until all three
-// are waiting for that or for each other, so they always get in each other's way.
-func (c cafe) atOnce(send func() apitest.Response) []apitest.Response {
-	c.t.Helper()
-	ctx, cancel := context.WithTimeout(c.t.Context(), 30*time.Second)
-	defer cancel()
-	tx, err := c.DB.Begin(ctx)
-	if err != nil {
-		c.t.Fatal(err)
-	}
-	defer tx.Rollback(ctx)
-	if _, err := tx.Exec(ctx, "LOCK TABLE reservations IN SHARE ROW EXCLUSIVE MODE"); err != nil {
-		c.t.Fatal(err)
-	}
-
-	answers := make([]apitest.Response, 3)
-	var sending sync.WaitGroup
-	for i := range answers {
-		sending.Go(func() { answers[i] = send() })
-	}
-	for waiting := 0; waiting < len(answers); {
-		// A transaction would otherwise see the same activity every time.
-		if _, err := tx.Exec(ctx, "SELECT pg_stat_clear_snapshot()"); err != nil {
-			c.t.Fatal(err)
-		}
-		err := tx.QueryRow(ctx, `
-			SELECT count(*) FROM pg_stat_activity
-			WHERE datname = current_database() AND wait_event_type = 'Lock'`).Scan(&waiting)
-		if err != nil {
-			c.t.Fatal(err)
-		}
-	}
-	if err := tx.Commit(ctx); err != nil {
-		c.t.Fatal(err)
-	}
-	sending.Wait()
-	return answers
-}
-
 func TestAddReservation(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
@@ -279,7 +238,7 @@ func TestLastPlaceGoesToOnePerson(t *testing.T) {
 	}
 
 	added := 0
-	for _, answer := range cafe.atOnce(func() apitest.Response {
+	for _, answer := range cafe.AtOnce("reservations", func() apitest.Response {
 		return cafe.dika.Send(http.MethodPost, "/reservations", visit(day(1)))
 	}) {
 		if answer.Status == http.StatusCreated {
@@ -383,7 +342,7 @@ func TestOnlyOnePersonConfirms(t *testing.T) {
 	body := map[string]any{"version": waiting.Version, "bartenderId": cafe.bartender("Sari"), "menu": "Kopi susu"}
 
 	confirmed := 0
-	for _, answer := range cafe.atOnce(func() apitest.Response {
+	for _, answer := range cafe.AtOnce("reservations", func() apitest.Response {
 		return cafe.sari.Send(http.MethodPut, path(waiting.ID, "/confirmation"), body)
 	}) {
 		if answer.Status == http.StatusOK {
