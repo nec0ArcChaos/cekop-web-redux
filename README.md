@@ -73,7 +73,17 @@ Everyone else is added in the back office, on the page **Karyawan**. It shows a 
 
 What someone may do depends on their role. Owners decide that in **Karyawan** > **Atur peran**, and can add roles there too. Their own role may do everything and cannot be changed. Others who manage employees cannot give someone a role that goes further than their own, or change the account of someone who may do more.
 
-Someone is logged out after 12 hours without using the back office, and after 7 days in any case.
+Someone is logged out after 12 hours without using the back office, and after 7 days in any case. A page that is only left open does not count as using it.
+
+### Reservations
+
+Requests from the website still arrive as WhatsApp chats, so staff write them down in the back office, on the page **Reservasi**. Every day has five places. A request takes one right away, and gives it back when it is declined or cancelled.
+
+Confirming a request opens WhatsApp with a message that is ready to send. Those texts are in `apps/backoffice/src/features/reservations/messages.ts`.
+
+What customers write about their feelings is sensitive. Their stories, WhatsApp numbers and addresses are erased 30 days after the visit, see `server/internal/reservations/erase.go`. They must not end up in a log or in the change log.
+
+The times and the number of places are in `server/internal/reservations/schedule.go`. Keep them the same as the website's, in `apps/landing/src/config/site.ts`.
 
 ### Changing the API or the database
 
@@ -99,7 +109,7 @@ To add a permission:
 3. If some roles should have it from the start, add a migration such as this one:
 
    ```sql
-   UPDATE roles SET permissions = array_append(permissions, 'stock')
+   UPDATE roles SET permissions = array_append(permissions, 'reservations')
    WHERE code IN ('admin', 'bartender');
    ```
 

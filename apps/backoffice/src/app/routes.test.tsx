@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { dika, heading, openPage, sari } from "../test/app.tsx";
-import { answer, refuse, sentTo } from "../test/server.ts";
+import { answer, refuse, requestCount, sentTo } from "../test/server.ts";
 
 async function logIn() {
   await userEvent.type(await screen.findByLabelText("Username"), "dika");
@@ -39,6 +39,7 @@ test("asks for a new password after a temporary one", async () => {
 
   answer("PUT /api/me/password", { status: 204 });
   answer("GET /api/me", { body: sari });
+  answer("GET /api/reservations", { body: [] });
   await userEvent.type(
     screen.getByLabelText("Password baru"),
     "es kopi pandan",
@@ -51,6 +52,13 @@ test("asks for a new password after a temporary one", async () => {
   expect(sentTo("PUT /api/me/password")).toEqual({
     newPassword: "es kopi pandan",
   });
+});
+
+test("only shows reservations to whoever may see them", async () => {
+  openPage("/", { ...sari, permissions: [] });
+  await screen.findByText(/^Halo, Sari\./);
+  expect(screen.queryByRole("link", { name: /Reservasi/ })).toBeNull();
+  expect(requestCount("GET /api/reservations/news")).toBe(0);
 });
 
 test("keeps pages closed without permission", async () => {

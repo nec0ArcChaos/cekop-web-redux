@@ -40,6 +40,10 @@
   font-size: 0.875rem;
 }
 
+.value {
+  text-align: right;
+}
+
 @media (hover: hover) {
   .row:hover {
     background: var(--tint);

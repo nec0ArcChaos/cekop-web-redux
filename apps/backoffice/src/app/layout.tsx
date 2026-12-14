@@ -19,11 +19,16 @@ export function Layout() {
           <Logo />
         </div>
         <ul className={styles.links}>
-          {items.map(({ to, label, icon: Icon }) => (
+          {items.map(({ to, label, icon: Icon, Count }) => (
             <li key={to}>
               <NavLink className={styles.link} to={to} end={to === "/"}>
                 <Icon size={22} aria-hidden="true" />
-                {label}
+                {label}{" "}
+                {Count && (
+                  <span className={styles.count}>
+                    <Count />
+                  </span>
+                )}
               </NavLink>
             </li>
           ))}

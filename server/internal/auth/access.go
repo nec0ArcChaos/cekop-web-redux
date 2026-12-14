@@ -87,10 +87,14 @@ func (s *Service) CheckAccess(api huma.API) func(huma.Context, func(huma.Context
 	}
 }
 
+// unattendedHeader comes with what a page asks by itself while nobody touches
+// it. That does not count as using the back office.
+const unattendedHeader = "Unattended"
+
 func (s *Service) userFromCookie(ctx huma.Context) (User, error) {
 	cookie, err := huma.ReadCookie(ctx, cookieName)
 	if err != nil {
 		return User{}, errSignedOut
 	}
-	return s.findUser(ctx.Context(), cookie.Value)
+	return s.findUser(ctx.Context(), cookie.Value, ctx.Header(unattendedHeader) == "")
 }

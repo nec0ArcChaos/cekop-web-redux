@@ -24,6 +24,7 @@ import (
 	"ceritakopi/server/internal/platform/config"
 	"ceritakopi/server/internal/platform/database"
 	"ceritakopi/server/internal/platform/httpserver"
+	"ceritakopi/server/internal/reservations"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -79,6 +80,7 @@ func serve(envFile string) error {
 		return fmt.Errorf("listen: %w", err)
 	}
 	slog.Info("server ready", "address", listener.Addr())
+	go reservations.NewService(db).EraseRegularly(ctx)
 
 	srv := httpserver.New(db, api.Prefix, api.New(db).Adapter())
 	failed := make(chan error, 1)

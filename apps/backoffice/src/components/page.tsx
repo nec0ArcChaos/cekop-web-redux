@@ -37,16 +37,27 @@ export function Page({ title, intro, parent, actions, children }: PageProps) {
   );
 }
 
+type SectionProps = {
+  title: string;
+  /** One line under the title. */
+  intro?: string;
+  /** A plain one has no background, for lists that have their own. */
+  look?: "card" | "plain";
+  children: ReactNode;
+};
+
 export function Section({
   title,
+  intro,
+  look = "card",
   children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
+}: SectionProps) {
   return (
-    <section className={styles.section}>
-      <h2>{title}</h2>
+    <section className={styles[look]}>
+      <div>
+        <h2>{title}</h2>
+        {intro && <p className={styles.intro}>{intro}</p>}
+      </div>
       {children}
     </section>
   );

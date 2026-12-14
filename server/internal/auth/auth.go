@@ -100,12 +100,13 @@ func (s *Service) logIn(ctx context.Context, username, password, address string)
 		return User{}, "", err
 	}
 
-	user, err := s.findUser(ctx, token)
+	user, err := s.findUser(ctx, token, true)
 	return user, token, err
 }
 
-// findUser returns the user a token belongs to, and keeps the session alive.
-func (s *Service) findUser(ctx context.Context, token string) (User, error) {
+// findUser returns the user a token belongs to. The session lasts longer if it
+// is really in use.
+func (s *Service) findUser(ctx context.Context, token string, inUse bool) (User, error) {
 	hash := hashToken(token)
 	session, err := s.queries.GetSession(ctx, hash)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -116,7 +117,7 @@ func (s *Service) findUser(ctx context.Context, token string) (User, error) {
 	}
 
 	// Once a minute is enough, instead of a write on every request.
-	if end := sessionEnd(session.CreatedAt); end.Sub(session.ExpiresAt) > time.Minute {
+	if end := sessionEnd(session.CreatedAt); inUse && end.Sub(session.ExpiresAt) > time.Minute {
 		err := s.queries.ExtendSession(ctx, dbgen.ExtendSessionParams{TokenHash: hash, ExpiresAt: end})
 		if err != nil {
 			return User{}, err

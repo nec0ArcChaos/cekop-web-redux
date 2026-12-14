@@ -1,6 +1,10 @@
 import type { Permission, Role } from "@cerita-kopi/api";
 
 const texts: Record<Permission, { label: string; hint: string }> = {
+  reservations: {
+    label: "Reservasi",
+    hint: "Baca cerita pelanggan, konfirmasi reservasinya, dan kirim pesan lewat WhatsApp.",
+  },
   employees: {
     label: "Karyawan",
     hint: "Tambah, ubah, dan nonaktifkan karyawan, kecuali yang aksesnya lebih luas, seperti pemilik.",

@@ -13,7 +13,7 @@ export const dika: User = {
   role: "Pemilik",
   passwordTemporary: false,
   owner: true,
-  permissions: ["employees"],
+  permissions: ["employees", "reservations"],
 };
 
 export const rina: User = {
@@ -33,7 +33,7 @@ export const sari: User = {
   role: "Bartender",
   passwordTemporary: false,
   owner: false,
-  permissions: [],
+  permissions: ["reservations"],
 };
 
 /** Opens a page of the app. Without a user, nobody is logged in. */

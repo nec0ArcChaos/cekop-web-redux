@@ -1,0 +1,55 @@
+const DAY = 24 * 60 * 60 * 1000;
+const WIB_OFFSET = 7 * 60 * 60 * 1000;
+
+const isoDate = (moment: number) =>
+  new Date(moment).toISOString().slice(0, "2026-12-19".length);
+
+/**
+ * Today's date in the café, for example "2026-12-19". WIB is UTC+7 all year, so
+ * this is right on every device, whatever its time zone is.
+ */
+export const today = () => isoDate(Date.now() + WIB_OFFSET);
+
+export const addDays = (date: string, days: number) =>
+  isoDate(Date.parse(date) + days * DAY);
+
+export const daysBetween = (from: string, to: string) =>
+  (Date.parse(to) - Date.parse(from)) / DAY;
+
+/** Whether it is a date that exists, such as one from an address. */
+export const isDate = (text: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(text) &&
+  !Number.isNaN(Date.parse(text)) &&
+  addDays(text, 0) === text;
+
+function dateFormat(options: Intl.DateTimeFormatOptions) {
+  return new Intl.DateTimeFormat("id-ID", { ...options, timeZone: "UTC" });
+}
+
+const longDate = dateFormat({
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+const shortDate = dateFormat({
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+const weekday = dateFormat({ weekday: "short" });
+const monthAndYear = dateFormat({ month: "long", year: "numeric" });
+
+/** "Sabtu, 19 Desember 2026" */
+export const formatLongDate = (date: string) => longDate.format(new Date(date));
+
+/** "Sab, 19 Des" */
+export const formatShortDate = (date: string) =>
+  shortDate.format(new Date(date));
+
+/** "Sab" */
+export const formatWeekday = (date: string) => weekday.format(new Date(date));
+
+/** "Desember 2026", or both months when the dates span two. */
+export const formatMonths = (first: string, last: string) =>
+  monthAndYear.formatRange(new Date(first), new Date(last));

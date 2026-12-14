@@ -9,7 +9,9 @@ import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { createQueryClient } from "./app/query-client.ts";
 import { routes } from "./app/routes.tsx";
+import { markUnattendedRequests } from "./app/unattended.ts";
 
+markUnattendedRequests();
 const queryClient = createQueryClient();
 const router = createBrowserRouter(routes, {
   basename: import.meta.env.BASE_URL,

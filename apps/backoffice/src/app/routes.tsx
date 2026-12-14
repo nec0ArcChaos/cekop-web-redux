@@ -5,6 +5,10 @@ import { AddEmployeePage } from "../features/employees/add-employee-page.tsx";
 import { EmployeePage } from "../features/employees/employee-page.tsx";
 import { EmployeesPage } from "../features/employees/employees-page.tsx";
 import { HomePage } from "../features/home/home-page.tsx";
+import { AddReservationPage } from "../features/reservations/add-reservation-page.tsx";
+import { EditReservationPage } from "../features/reservations/edit-reservation-page.tsx";
+import { ReservationPage } from "../features/reservations/reservation-page.tsx";
+import { ReservationsPage } from "../features/reservations/reservations-page.tsx";
 import { AddRolePage } from "../features/roles/add-role-page.tsx";
 import { RolePage } from "../features/roles/role-page.tsx";
 import { RolesPage } from "../features/roles/roles-page.tsx";
@@ -23,6 +27,15 @@ export const routes: RouteObject[] = [
         children: [
           { path: "/", element: <HomePage /> },
           { path: "/akun", element: <AccountPage /> },
+          {
+            element: <RequirePermission permission="reservations" />,
+            children: [
+              { path: "/reservasi", element: <ReservationsPage /> },
+              { path: "/reservasi/baru", element: <AddReservationPage /> },
+              { path: "/reservasi/:id", element: <ReservationPage /> },
+              { path: "/reservasi/:id/ubah", element: <EditReservationPage /> },
+            ],
+          },
           {
             element: <RequirePermission permission="employees" />,
             children: [

@@ -13,5 +13,7 @@
   min-width: 0;
   margin: 0;
   font-weight: 600;
+  /* An address can have more than one line. */
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }

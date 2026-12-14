@@ -12,7 +12,7 @@ type LinkRowProps = {
   to: string;
   title: string;
   /** A short text at the end of the row. */
-  value: string;
+  value: ReactNode;
   /** Smaller lines under the title. */
   children: ReactNode;
 };
@@ -25,7 +25,7 @@ export function LinkRow({ to, title, value, children }: LinkRowProps) {
           <p className={styles.title}>{title}</p>
           <div className={styles.notes}>{children}</div>
         </div>
-        <p>{value}</p>
+        <p className={styles.value}>{value}</p>
         <ChevronRight size={20} aria-hidden="true" />
       </Link>
     </li>

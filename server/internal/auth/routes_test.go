@@ -67,14 +67,22 @@ func TestSessionIsExtendedWhileInUse(t *testing.T) {
 	app := apitest.Start(t)
 	phone := app.LoggedIn(apitest.Username, apitest.Password)
 
-	app.Exec("UPDATE sessions SET expires_at = now() + interval '1 hour'")
-	phone.ExpectMe(http.StatusOK, "")
-	var extended bool
-	err := app.DB.QueryRow(t.Context(), "SELECT expires_at > now() + interval '11 hours' FROM sessions").Scan(&extended)
-	if err != nil {
-		t.Fatal(err)
+	extended := func() (extended bool) {
+		t.Helper()
+		err := app.DB.QueryRow(t.Context(), "SELECT expires_at > now() + interval '11 hours' FROM sessions").Scan(&extended)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return extended
 	}
-	if !extended {
+
+	app.Exec("UPDATE sessions SET expires_at = now() + interval '1 hour'")
+	phone.Unattended().ExpectMe(http.StatusOK, "")
+	if extended() {
+		t.Error("the session was extended by a page that nobody looks at")
+	}
+	phone.ExpectMe(http.StatusOK, "")
+	if !extended() {
 		t.Error("the session was not extended")
 	}
 

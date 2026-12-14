@@ -4,10 +4,9 @@ import { Plus } from "lucide-react";
 import { ButtonLink } from "../../components/button.tsx";
 import { LinkList, LinkRow } from "../../components/link-list.tsx";
 import { Loaded } from "../../components/loaded.tsx";
-import { Page } from "../../components/page.tsx";
+import { Page, Section } from "../../components/page.tsx";
 import { useUser } from "../auth/session.ts";
 import { employeesQuery } from "./employees.ts";
-import styles from "./employees-page.module.css";
 
 export function EmployeesPage() {
   const user = useUser();
@@ -37,10 +36,9 @@ export function EmployeesPage() {
             <>
               <EmployeeList employees={all.filter(({ active }) => active)} />
               {inactive.length > 0 && (
-                <section className={styles.inactive}>
-                  <h2>Nonaktif</h2>
+                <Section look="plain" title="Nonaktif">
                   <EmployeeList employees={inactive} />
-                </section>
+                </Section>
               )}
             </>
           );

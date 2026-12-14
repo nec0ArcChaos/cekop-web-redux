@@ -159,7 +159,7 @@ func TestChangesAreLogged(t *testing.T) {
 	t.Parallel()
 	office := open(t)
 	// A later migration may have added permissions in any order.
-	office.Exec("UPDATE roles SET permissions = '{stock,employees}' WHERE name = 'Kasir'")
+	office.Exec("UPDATE roles SET permissions = '{reservations,employees}' WHERE name = 'Kasir'")
 	cashier := office.find("Kasir")
 	edit := input("Kasir Pagi", "employees")
 	for _, change := range []struct {
@@ -178,7 +178,7 @@ func TestChangesAreLogged(t *testing.T) {
 	apitest.Expect(t, office.owner.Send(http.MethodPost, "/roles", input("Magang")), http.StatusUnprocessableEntity, "sudah dipakai")
 
 	want := []string{
-		`dika role.edited {"name": "Kasir Pagi", "changes": {"name": {"to": "Kasir Pagi", "from": "Kasir"}, "permissions": {"to": ["employees"], "from": ["employees", "stock"]}}}`,
+		`dika role.edited {"name": "Kasir Pagi", "changes": {"name": {"to": "Kasir Pagi", "from": "Kasir"}, "permissions": {"to": ["employees"], "from": ["employees", "reservations"]}}}`,
 		`dika role.deleted {"name": "Kasir Pagi", "permissions": ["employees"]}`,
 		`dika role.added {"name": "Magang", "permissions": []}`,
 	}

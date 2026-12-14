@@ -141,6 +141,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the reservations on a date by time */
+        get: operations["list-reservations"];
+        put?: never;
+        /** Add a reservation that did not come from the website */
+        post: operations["add-reservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List days with the places that are taken */
+        get: operations["list-reservation-days"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find out whether any reservation has changed */
+        get: operations["get-reservation-news"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the times and bartenders to choose from */
+        get: operations["get-reservation-options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the reservations that need an answer, on any date */
+        get: operations["list-waiting-reservations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one reservation */
+        get: operations["get-reservation"];
+        /** Change a reservation that is not over yet */
+        put: operations["edit-reservation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/{id}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Confirm a reservation with a bartender and a menu */
+        put: operations["confirm-reservation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the status to one of the next ones */
+        put: operations["set-reservation-status"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/roles": {
         parameters: {
             query?: never;
@@ -181,6 +319,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Bartender: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            role: string;
+        };
         ChangePasswordInputBody: {
             /** @description Not needed if it is temporary */
             currentPassword?: string;
@@ -229,6 +373,143 @@ export interface components {
             password: string;
             username: string;
         };
+        Preparation: {
+            /** Format: int64 */
+            bartenderId: number;
+            menu: string;
+            /**
+             * Format: int64
+             * @description What a delivery costs, in rupiah
+             */
+            total?: number;
+        };
+        Reservation: {
+            /** @description Name of the employee who wrote it down. Missing if it came from the website */
+            addedBy?: string;
+            /** @description Where a delivery goes */
+            address: string;
+            /** @description Name of the bartender */
+            bartender?: string;
+            /**
+             * Format: int64
+             * @description Missing until the reservation is confirmed
+             */
+            bartenderId?: number;
+            /** Format: date */
+            date: string;
+            delivery: boolean;
+            /** @description Whether something still has to happen. After that, only the status can change */
+            editable: boolean;
+            /** @description Whether the visit is so long ago that the story, number and address are gone */
+            erased: boolean;
+            /** Format: int64 */
+            id: number;
+            /** @description Empty until the reservation is confirmed */
+            menu: string;
+            name: string;
+            /** @description What the status can be changed into. Confirming has a route of its own */
+            next: ("waiting" | "confirmed" | "on_the_way" | "done" | "no_show" | "declined" | "cancelled")[];
+            /** @enum {string} */
+            status: "waiting" | "confirmed" | "on_the_way" | "done" | "no_show" | "declined" | "cancelled";
+            /** @description How the customer feels. The menu is chosen because of it */
+            story: string;
+            /** @description Such as 13:00, in WIB */
+            time: string;
+            /**
+             * Format: int64
+             * @description What a delivery costs, in rupiah
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description Goes up with every change. Send it along to make the next one
+             */
+            version: number;
+            /** @description Only digits, starting with the country code. Empty if it is not known */
+            whatsapp: string;
+        };
+        ReservationConfirmation: {
+            /** Format: int64 */
+            bartenderId: number;
+            menu: string;
+            /**
+             * Format: int64
+             * @description What a delivery costs, in rupiah
+             */
+            total?: number;
+            /** Format: int32 */
+            version: number;
+        };
+        ReservationDay: {
+            /** Format: date */
+            date: string;
+            /**
+             * Format: int64
+             * @description Places on this day
+             */
+            places: number;
+            /**
+             * Format: int64
+             * @description Places that are taken. Declined and cancelled reservations do not take one
+             */
+            taken: number;
+        };
+        ReservationEdit: {
+            /** @description Only for a delivery */
+            address: string;
+            /** Format: date */
+            date: string;
+            delivery: boolean;
+            name: string;
+            /** @description Needed unless the reservation is still waiting */
+            preparation?: components["schemas"]["Preparation"];
+            story: string;
+            time: string;
+            /** Format: int32 */
+            version: number;
+            /** @description Written in any way, or empty */
+            whatsapp: string;
+        };
+        ReservationInput: {
+            /** @description Only for a delivery */
+            address: string;
+            /** Format: date */
+            date: string;
+            delivery: boolean;
+            name: string;
+            story: string;
+            time: string;
+            /** @description Written in any way, or empty */
+            whatsapp: string;
+        };
+        ReservationNews: {
+            /**
+             * Format: int64
+             * @description Id of the last one of those, leaving out what the user wrote down. 0 if there is none
+             */
+            newest: number;
+            /**
+             * Format: int64
+             * @description Goes up with every change to any reservation
+             */
+            version: number;
+            /**
+             * Format: int64
+             * @description How many reservations need an answer
+             */
+            waiting: number;
+        };
+        ReservationOptions: {
+            /** @description All employees, because anyone can help out behind the bar */
+            bartenders: components["schemas"]["Bartender"][];
+            times: string[];
+        };
+        ReservationStatusChange: {
+            /** @enum {string} */
+            status: "waiting" | "confirmed" | "on_the_way" | "done" | "no_show" | "declined" | "cancelled";
+            /** Format: int32 */
+            version: number;
+        };
         Role: {
             /**
              * Format: int64
@@ -240,11 +521,11 @@ export interface components {
             name: string;
             /** @description Whether this is the owner's role, which cannot be changed */
             owner: boolean;
-            permissions: "employees"[];
+            permissions: ("employees" | "reservations")[];
         };
         RoleInput: {
             name: string;
-            permissions: "employees"[];
+            permissions: ("employees" | "reservations")[];
         };
         SetActiveInputBody: {
             active: boolean;
@@ -263,7 +544,7 @@ export interface components {
             owner: boolean;
             /** @description Whether the user still has to choose a password. Nothing else is allowed until then */
             passwordTemporary: boolean;
-            permissions: "employees"[];
+            permissions: ("employees" | "reservations")[];
             /** @description Name of the role */
             role: string;
             username: string;
@@ -544,6 +825,326 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "list-reservations": {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "add-reservation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "list-reservation-days": {
+        parameters: {
+            query: {
+                from: string;
+                /** @description The last day */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationDay"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "get-reservation-news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationNews"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "get-reservation-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationOptions"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "list-waiting-reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "get-reservation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "edit-reservation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationEdit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "confirm-reservation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationConfirmation"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "set-reservation-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationStatusChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
             };
             /** @description Error */
             default: {

@@ -1,5 +1,13 @@
 import type { Permission } from "@cerita-kopi/api";
-import { House, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import {
+  CalendarHeart,
+  House,
+  UserRound,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
+import type { ComponentType } from "react";
+import { WaitingCount } from "../features/reservations/waiting-count.tsx";
 
 type NavigationItem = {
   to: string;
@@ -7,11 +15,20 @@ type NavigationItem = {
   icon: LucideIcon;
   /** Without it, the item stays hidden. */
   permission?: Permission;
+  /** Shows how much there is to do, or nothing. */
+  Count?: ComponentType;
 };
 
 /** The menu, in this order. */
 export const navigation: NavigationItem[] = [
   { to: "/", label: "Hari ini", icon: House },
+  {
+    to: "/reservasi",
+    label: "Reservasi",
+    icon: CalendarHeart,
+    permission: "reservations",
+    Count: WaitingCount,
+  },
   {
     to: "/karyawan",
     label: "Karyawan",

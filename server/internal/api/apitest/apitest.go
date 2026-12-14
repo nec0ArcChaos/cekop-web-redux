@@ -77,6 +77,8 @@ type Device struct {
 	client http.Client
 	t      *testing.T
 	url    string
+
+	unattended bool
 }
 
 func (a App) Device() Device {
@@ -108,6 +110,12 @@ func (a App) AddEmployee(name, role string) Device {
 	return a.LoggedIn(username, Password)
 }
 
+// Unattended returns the same device after everyone has walked away from it.
+func (d Device) Unattended() Device {
+	d.unattended = true
+	return d
+}
+
 type Response struct {
 	Status int
 	Body   string
@@ -127,6 +135,9 @@ func (d Device) Send(method, path string, body any) Response {
 	request, err := http.NewRequestWithContext(context.Background(), method, d.url+path, bytes.NewReader(content))
 	if err != nil {
 		d.t.Fatal(err)
+	}
+	if d.unattended {
+		request.Header.Set("Unattended", "1")
 	}
 	answer, err := d.client.Do(request)
 	if err != nil {

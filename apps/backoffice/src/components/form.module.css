@@ -39,6 +39,16 @@
   text-overflow: ellipsis;
 }
 
+.textArea {
+  composes: input;
+  min-height: 7rem;
+  line-height: 1.5;
+  resize: vertical;
+  /* Grows with the text, but only in height. */
+  field-sizing: content;
+  overflow-wrap: anywhere;
+}
+
 .input:focus-visible {
   outline-offset: 0;
 }

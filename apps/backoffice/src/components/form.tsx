@@ -11,7 +11,7 @@ import { FormContext, type Mistakes } from "./form-context.ts";
 import { Notice } from "./notice.tsx";
 import styles from "./form.module.css";
 
-type FieldElement = HTMLInputElement | HTMLSelectElement;
+type FieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 type FormProps<Field extends string> = {
   /**
@@ -98,7 +98,11 @@ export function SubmitButton({ children }: { children: ReactNode }) {
 }
 
 function fieldsOf(form: HTMLFormElement): FieldElement[] {
-  return [...form.querySelectorAll<FieldElement>("input[name], select[name]")];
+  return [
+    ...form.querySelectorAll<FieldElement>(
+      "input[name], select[name], textarea[name]",
+    ),
+  ];
 }
 
 /** Checks the rules in the HTML, such as `required` and `minLength`. */

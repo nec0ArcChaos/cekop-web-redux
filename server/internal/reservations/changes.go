@@ -1,0 +1,316 @@
+package reservations
+
+import (
+	"context"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"ceritakopi/server/internal/auth"
+	"ceritakopi/server/internal/changelog"
+	"ceritakopi/server/internal/dbgen"
+	"ceritakopi/server/internal/platform/apierror"
+	"ceritakopi/server/internal/platform/wib"
+)
+
+var (
+	errChanged     = apierror.New(http.StatusConflict, "Reservasi ini baru saja diubah orang lain. Cek lagi isinya, lalu ulangi.")
+	errClosed      = apierror.New(http.StatusConflict, "Reservasi ini sudah ditutup, jadi tidak bisa diubah.")
+	errWrongStatus = apierror.New(http.StatusConflict, "Statusnya tidak bisa diubah jadi itu.")
+)
+
+// ReservationInput is what someone fills in about a reservation.
+type ReservationInput struct {
+	Date     string `json:"date" format:"date"`
+	Time     string `json:"time"`
+	Name     string `json:"name" maxLength:"100"`
+	Delivery bool   `json:"delivery"`
+	WhatsApp string `json:"whatsapp" maxLength:"30" doc:"Written in any way, or empty"`
+	Address  string `json:"address" maxLength:"300" doc:"Only for a delivery"`
+	Story    string `json:"story" maxLength:"2000"`
+}
+
+// clean returns the input as it will be saved, and when the visit starts.
+func (in ReservationInput) clean() (ReservationInput, time.Time, error) {
+	in.Name = strings.TrimSpace(in.Name)
+	in.Address = strings.TrimSpace(in.Address)
+	in.Story = strings.TrimSpace(in.Story)
+	if !in.Delivery {
+		in.Address = ""
+	}
+
+	startsAt, err := wib.At(in.Date, in.Time)
+	if err != nil {
+		return in, startsAt, apierror.Invalid("time", "Pilih jamnya.")
+	}
+	if in.Name == "" {
+		return in, startsAt, apierror.Invalid("name", "Wajib diisi.")
+	}
+	number, ok := cleanWhatsApp(in.WhatsApp)
+	if !ok {
+		return in, startsAt, apierror.Invalid("whatsapp", "Cek lagi nomornya, misalnya 0812-3456-7890.")
+	}
+	in.WhatsApp = number
+	if in.Delivery && in.Address == "" {
+		return in, startsAt, apierror.Invalid("address", "Wajib diisi.")
+	}
+	return in, startsAt, nil
+}
+
+// Preparation is what the staff choose when they confirm a reservation.
+type Preparation struct {
+	BartenderID int64  `json:"bartenderId"`
+	Menu        string `json:"menu" maxLength:"200"`
+	Total       int64  `json:"total,omitempty" minimum:"0" maximum:"100000000" doc:"What a delivery costs, in rupiah"`
+}
+
+// The next three change a reservation. The version is the one on the user's
+// screen: two people often answer the same request, and the second one has to
+// know about the first.
+
+type ReservationEdit struct {
+	Version int32 `json:"version"`
+	ReservationInput
+	Preparation Preparation `json:"preparation,omitempty" doc:"Needed unless the reservation is still waiting"`
+}
+
+type ReservationConfirmation struct {
+	Version int32 `json:"version"`
+	Preparation
+}
+
+type ReservationStatusChange struct {
+	Version int32  `json:"version"`
+	Status  Status `json:"status"`
+}
+
+// add saves a reservation that did not come from the website, such as one from a
+// chat or a phone call. After that it waits for an answer like any other.
+func (s *Service) add(ctx context.Context, by auth.User, input ReservationInput) (Reservation, error) {
+	input, startsAt, err := input.clean()
+	if err != nil {
+		return Reservation{}, err
+	}
+	if err := checkDate(input.Date); err != nil {
+		return Reservation{}, err
+	}
+	if err := checkTime(input.Time); err != nil {
+		return Reservation{}, err
+	}
+
+	var added Reservation
+	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		queries := s.queries.WithTx(tx)
+		if err := takePlace(ctx, queries, startsAt); err != nil {
+			return err
+		}
+		id, err := queries.AddReservation(ctx, dbgen.AddReservationParams{
+			StartsAt: startsAt,
+			Name:     input.Name,
+			Delivery: input.Delivery,
+			Whatsapp: input.WhatsApp,
+			Address:  input.Address,
+			Story:    input.Story,
+			AddedBy:  &by.ID,
+		})
+		if err != nil {
+			return err
+		}
+		err = changelog.Add(ctx, queries, changelog.Entry{
+			EmployeeID: by.ID,
+			Action:     "reservation.added",
+			SubjectID:  id,
+			Details: map[string]any{
+				"name":     input.Name,
+				"date":     input.Date,
+				"time":     input.Time,
+				"delivery": input.Delivery,
+			},
+		})
+		if err != nil {
+			return err
+		}
+		added, err = get(ctx, queries, id)
+		return err
+	})
+	return added, err
+}
+
+func (s *Service) edit(ctx context.Context, by auth.User, id int64, edit ReservationEdit) (Reservation, error) {
+	input, startsAt, err := edit.ReservationInput.clean()
+	if err != nil {
+		return Reservation{}, err
+	}
+	return s.change(ctx, id, edit.Version, func(queries *dbgen.Queries, before Reservation) error {
+		if !before.Editable {
+			return errClosed
+		}
+		// A date or time from before can stay, even if it can no longer be chosen.
+		if input.Date != before.Date {
+			if err := checkDate(input.Date); err != nil {
+				return err
+			}
+			if err := takePlace(ctx, queries, startsAt); err != nil {
+				return err
+			}
+		}
+		if input.Time != before.Time {
+			if err := checkTime(input.Time); err != nil {
+				return err
+			}
+		}
+		err := queries.EditReservation(ctx, dbgen.EditReservationParams{
+			ID:       id,
+			StartsAt: startsAt,
+			Name:     input.Name,
+			Delivery: input.Delivery,
+			Whatsapp: input.WhatsApp,
+			Address:  input.Address,
+			Story:    input.Story,
+		})
+		if err != nil {
+			return err
+		}
+		if before.Status != Waiting {
+			if err := savePreparation(ctx, queries, before, input.Delivery, edit.Preparation); err != nil {
+				return err
+			}
+		}
+		after, err := get(ctx, queries, id)
+		if err != nil {
+			return err
+		}
+		return logEdit(ctx, queries, by, before, after)
+	})
+}
+
+func logEdit(ctx context.Context, queries *dbgen.Queries, by auth.User, before, after Reservation) error {
+	changes := changelog.Changed(map[string]changelog.Change{
+		"date":      {From: before.Date, To: after.Date},
+		"time":      {From: before.Time, To: after.Time},
+		"name":      {From: before.Name, To: after.Name},
+		"delivery":  {From: before.Delivery, To: after.Delivery},
+		"bartender": {From: before.Bartender, To: after.Bartender},
+		"menu":      {From: before.Menu, To: after.Menu},
+		"total":     {From: before.Total, To: after.Total},
+	})
+	// The log is never erased, so it only says that these were changed.
+	private := map[string]bool{
+		"whatsapp": before.WhatsApp != after.WhatsApp,
+		"address":  before.Address != after.Address,
+		"story":    before.Story != after.Story,
+	}
+	for field, changed := range private {
+		if changed {
+			changes[field] = changelog.Change{}
+		}
+	}
+	if len(changes) == 0 {
+		return nil
+	}
+	return changelog.Add(ctx, queries, changelog.Entry{
+		EmployeeID: by.ID,
+		Action:     "reservation.edited",
+		SubjectID:  after.ID,
+		Details:    map[string]any{"name": after.Name, "changes": changes},
+	})
+}
+
+func (s *Service) confirm(ctx context.Context, by auth.User, id int64, confirmation ReservationConfirmation) (Reservation, error) {
+	return s.change(ctx, id, confirmation.Version, func(queries *dbgen.Queries, before Reservation) error {
+		if before.Status != Waiting {
+			return errWrongStatus
+		}
+		if err := savePreparation(ctx, queries, before, before.Delivery, confirmation.Preparation); err != nil {
+			return err
+		}
+		return saveStatus(ctx, queries, by, before, Confirmed)
+	})
+}
+
+// savePreparation saves who makes the drink and what it will be.
+func savePreparation(ctx context.Context, queries *dbgen.Queries, before Reservation, delivery bool, input Preparation) error {
+	bartenders, err := listBartenders(ctx, queries)
+	if err != nil {
+		return err
+	}
+	// Someone who has left can stay with what they already had.
+	known := input.BartenderID == before.BartenderID && before.BartenderID != 0 ||
+		slices.ContainsFunc(bartenders, func(one Bartender) bool { return one.ID == input.BartenderID })
+	if !known {
+		return apierror.Invalid("bartenderId", "Pilih bartendernya.")
+	}
+	menu := strings.TrimSpace(input.Menu)
+	if menu == "" {
+		return apierror.Invalid("menu", "Wajib diisi.")
+	}
+	if !delivery {
+		input.Total = 0
+	}
+	return queries.PrepareReservation(ctx, dbgen.PrepareReservationParams{
+		ID:          before.ID,
+		BartenderID: input.BartenderID,
+		Menu:        menu,
+		Total:       input.Total,
+	})
+}
+
+func (s *Service) setStatus(ctx context.Context, by auth.User, id int64, change ReservationStatusChange) (Reservation, error) {
+	return s.change(ctx, id, change.Version, func(queries *dbgen.Queries, before Reservation) error {
+		if !slices.Contains(before.Next, change.Status) {
+			return errWrongStatus
+		}
+		// Its place may have gone to someone else since it was declined or cancelled.
+		if change.Status == Waiting {
+			startsAt, err := wib.At(before.Date, before.Time)
+			if err != nil {
+				return err
+			}
+			if err := takePlace(ctx, queries, startsAt); err != nil {
+				return err
+			}
+		}
+		return saveStatus(ctx, queries, by, before, change.Status)
+	})
+}
+
+func saveStatus(ctx context.Context, queries *dbgen.Queries, by auth.User, before Reservation, status Status) error {
+	err := queries.SetReservationStatus(ctx, dbgen.SetReservationStatusParams{ID: before.ID, Status: string(status)})
+	if err != nil {
+		return err
+	}
+	return changelog.Add(ctx, queries, changelog.Entry{
+		EmployeeID: by.ID,
+		Action:     "reservation.status_changed",
+		SubjectID:  before.ID,
+		Details:    map[string]any{"name": before.Name, "from": before.Status, "to": status},
+	})
+}
+
+// change runs a transaction that gets the reservation as it was before, and
+// returns it as it is afterwards. Nobody else can change it until that is done.
+func (s *Service) change(ctx context.Context, id int64, version int32, run func(*dbgen.Queries, Reservation) error) (Reservation, error) {
+	var after Reservation
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		queries := s.queries.WithTx(tx)
+		if err := queries.LockReservation(ctx, id); err != nil {
+			return err
+		}
+		before, err := get(ctx, queries, id)
+		if err != nil {
+			return err
+		}
+		if before.Version != version {
+			return errChanged
+		}
+		if err := run(queries, before); err != nil {
+			return err
+		}
+		after, err = get(ctx, queries, id)
+		return err
+	})
+	return after, err
+}

@@ -28,6 +28,24 @@ type Employee struct {
 	PasswordTemporary bool
 }
 
+type Reservation struct {
+	ID          int64
+	Status      string
+	TakesPlace  bool
+	StartsAt    time.Time
+	Name        string
+	Delivery    bool
+	Whatsapp    string
+	Address     string
+	Story       string
+	BartenderID *int64
+	Menu        string
+	Total       int64
+	AddedBy     *int64
+	CreatedAt   time.Time
+	Version     int32
+}
+
 type Role struct {
 	ID          int64
 	Code        *string

@@ -1,0 +1,22 @@
+/* This is still the previous date if the chosen one takes a while to load. */
+.date[aria-busy="true"] {
+  opacity: 0.4;
+  transition: opacity 0.2s 0.1s;
+}
+
+.waiting {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.closed {
+  color: var(--ink-soft);
+}
+
+.story {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
