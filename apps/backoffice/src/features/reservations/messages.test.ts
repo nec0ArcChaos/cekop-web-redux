@@ -1,6 +1,13 @@
-import type { Reservation } from "@cerita-kopi/api";
+import type { Reservation, ReservationMessages } from "@cerita-kopi/api";
 import { expect, test } from "vitest";
-import { chatLink, formatPhone, messageFor } from "./messages.ts";
+import { chatLink, fillIn, formatPhone, messageFor } from "./messages.ts";
+
+const messages: ReservationMessages = {
+  visit: "Sampai {tanggal} jam {jam}, {nama}! Ada {menu} untuk {nama}.",
+  delivery: "Kami antar {menu}. Totalnya {total}.",
+  onTheWay: "{menu} sedang di jalan!",
+  declined: "Maaf {nama}, {tanggal} belum bisa.",
+};
 
 const visit: Reservation = {
   id: 7,
@@ -15,32 +22,38 @@ const visit: Reservation = {
   whatsapp: "6281234567890",
   address: "",
   story: "Capek kuliah.",
-  menu: "kopi susu gula aren",
+  menu: "kopi susu",
   total: 0,
   erased: false,
 };
 const delivery = { ...visit, delivery: true, total: 25_000 };
 
 test("tells customers what they have to know", () => {
-  expect(messageFor(visit)).toBe(
-    "Halo Rina, sesi curhatmu di Cerita Kopi sudah dikonfirmasi: Sabtu, 19 Desember 2026, jam 13:00 WIB. Kami siapkan kopi susu gula aren untukmu. Sampai ketemu!",
+  expect(messageFor(visit, messages)).toBe(
+    "Sampai Sabtu, 19 Desember 2026 jam 13:00, Rina! Ada kopi susu untuk Rina.",
   );
-  expect(messageFor(delivery)).toBe(
-    "Halo Rina, pesananmu di Cerita Kopi sudah dikonfirmasi: Sabtu, 19 Desember 2026, jam 13:00 WIB. Kami siapkan kopi susu gula aren dan antar ke alamatmu. Totalnya Rp 25.000. Terima kasih sudah bercerita!",
+  expect(messageFor(delivery, messages)).toBe(
+    "Kami antar kopi susu. Totalnya Rp\u00a025.000.",
   );
-  expect(messageFor({ ...delivery, total: 0 })).not.toContain("Totalnya");
-  expect(messageFor({ ...delivery, status: "on_the_way" })).toBe(
-    "Halo Rina, pesananmu dari Cerita Kopi sedang di jalan. Selamat menikmati!",
+  expect(messageFor({ ...delivery, status: "on_the_way" }, messages)).toBe(
+    "kopi susu sedang di jalan!",
   );
-  expect(messageFor({ ...visit, status: "declined" })).toContain(
-    "belum bisa menerima reservasimu untuk Sabtu, 19 Desember 2026, jam 13:00 WIB",
+  expect(messageFor({ ...visit, status: "declined" }, messages)).toBe(
+    "Maaf Rina, Sabtu, 19 Desember 2026 belum bisa.",
   );
 });
 
 test("has nothing to say about other statuses", () => {
   for (const status of ["waiting", "done", "no_show", "cancelled"] as const) {
-    expect(messageFor({ ...visit, status }), status).toBeUndefined();
+    expect(messageFor({ ...visit, status }, messages), status).toBe("");
   }
+});
+
+test("leaves the customer's own words as they are", () => {
+  const odd = { ...visit, name: "$& {menu}" };
+  expect(fillIn("Halo {nama}, ini {menu}.", odd)).toBe(
+    "Halo $& {menu}, ini kopi susu.",
+  );
 });
 
 test("links to a chat, with every character of the message", () => {

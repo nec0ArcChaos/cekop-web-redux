@@ -77,13 +77,13 @@ Someone is logged out after 12 hours without using the back office, and after 7 
 
 ### Reservations
 
-Requests from the website still arrive as WhatsApp chats, so staff write them down in the back office, on the page **Reservasi**. Every day has five places. A request takes one right away, and gives it back when it is declined or cancelled.
+Requests from the website still arrive as WhatsApp chats, so staff write them down in the back office, on the page **Reservasi**. A request takes one of that day's places right away, and gives it back when it is declined or cancelled. Confirming it opens WhatsApp with a message that is ready to send.
 
-Confirming a request opens WhatsApp with a message that is ready to send. Those texts are in `apps/backoffice/src/features/reservations/messages.ts`.
+Owners and admins choose the times, the places per day, the closed days and the WhatsApp messages in **Reservasi** > **Pengaturan**. On a closed day nothing new can be booked or confirmed. Reservations from before stay until staff move or cancel them, and the page lists which dates still have any.
+
+The website does not know these settings yet. After changing the times or the number of places, change them in `apps/landing/src/config/site.ts` too.
 
 What customers write about their feelings is sensitive. Their stories, WhatsApp numbers and addresses are erased 30 days after the visit, see `server/internal/reservations/erase.go`. They must not end up in a log or in the change log.
-
-The times and the number of places are in `server/internal/reservations/schedule.go`. Keep them the same as the website's, in `apps/landing/src/config/site.ts`.
 
 ### Changing the API or the database
 

@@ -1,4 +1,8 @@
-import type { Reservation, ReservationDay } from "@cerita-kopi/api";
+import type {
+  Reservation,
+  ReservationDay,
+  ReservationOptions,
+} from "@cerita-kopi/api";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -44,13 +48,31 @@ const delivery: Reservation = {
   total: 25_000,
 };
 
+const options: ReservationOptions = {
+  times: ["10:00", "13:00"],
+  bartenders: [
+    { id: 2, name: "Sari", role: "Bartender" },
+    { id: 5, name: "Bayu", role: "Admin" },
+  ],
+  messages: {
+    visit: "Sampai ketemu, {nama}!",
+    delivery: "Kami antar, {nama}.",
+    onTheWay: "Sudah di jalan, {nama}.",
+    declined: "",
+  },
+};
+
 /** Two weeks from the date, with one reservation on every day. */
-function daysFrom(from: string, full?: string): ReservationDay[] {
+function daysFrom(
+  from: string,
+  special: Record<string, Partial<ReservationDay>> = {},
+): ReservationDay[] {
   return Array.from({ length: 14 }, (_, i) => {
     const moment = new Date(from);
     moment.setUTCDate(moment.getUTCDate() + i);
     const date = moment.toISOString().slice(0, 10);
-    return { date, taken: date === full ? 5 : 1, places: 5 };
+    const day = { date, taken: 1, places: 5, closed: false, reason: "" };
+    return { ...day, ...special[date] };
   });
 }
 
@@ -67,15 +89,7 @@ function openedChat() {
 beforeEach(() => {
   // It is Friday morning in the café.
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-18T03:00:00Z") });
-  answer("GET /api/reservations/options", {
-    body: {
-      times: ["10:00", "13:00"],
-      bartenders: [
-        { id: 2, name: "Sari", role: "Bartender" },
-        { id: 5, name: "Bayu", role: "Admin" },
-      ],
-    },
-  });
+  answer("GET /api/reservations/options", { body: options });
   answer("GET /api/reservations/waiting", { body: [] });
   answer("GET /api/reservations/days", { body: daysFrom("2026-12-18") });
   answer("GET /api/reservations", { body: [] });
@@ -100,7 +114,7 @@ async function rowsUnder(title: string) {
 test("shows what needs an answer, and who comes on a date", async () => {
   answer("GET /api/reservations/waiting", { body: [rina] });
   answer("GET /api/reservations/days?from=2026-12-18&to=2026-12-31", {
-    body: daysFrom("2026-12-18", "2026-12-19"),
+    body: daysFrom("2026-12-18", { "2026-12-19": { taken: 5 } }),
   });
   answer("GET /api/reservations?date=2026-12-19", {
     body: [{ ...delivery, time: "10:00", name: "Bayu" }, rina],
@@ -121,6 +135,30 @@ test("shows what needs an answer, and who comes on a date", async () => {
     "10:00 BayuDiantarkopi susu gula aren, bartender SariDikonfirmasi",
     "13:00 Rina“Capek kuliah.”Menunggu",
   ]);
+});
+
+test("shows when the café is closed, and who is still coming then", async () => {
+  const holiday = { closed: true, reason: "Libur Natal" };
+  answer("GET /api/reservations/days", {
+    body: daysFrom("2026-12-18", {
+      "2026-12-24": { ...holiday, taken: 2 },
+      "2026-12-25": { ...holiday, taken: 0 },
+      "2026-12-26": { closed: true, taken: 0 },
+    }),
+  });
+  openPage("/reservasi?tanggal=2026-12-24", sari);
+
+  const label = async (date: string) =>
+    (await link(date)).lastElementChild!.textContent;
+  const eve =
+    "Kamis, 24 Desember 2026, Tutup (Libur Natal), 2 dari 5 tempat terisi";
+  expect(await label(eve)).toBe("24Tutup2/5");
+  expect(await label("Jumat, 25 Desember 2026, Tutup (Libur Natal)")).toBe(
+    "25Tutup",
+  );
+  expect(await label("Sabtu, 26 Desember 2026, Tutup")).toBe("26Tutup");
+  await heading("Kamis, 24 Desember 2026");
+  await screen.findByText("Tutup (Libur Natal), 2 dari 5 tempat terisi");
 });
 
 test("goes to other weeks", async () => {
@@ -214,7 +252,7 @@ test("confirms with a bartender and a menu, and opens WhatsApp", async () => {
   });
   expect(openedChat()).toEqual({
     number: "6281234567890",
-    message: expect.stringContaining("sesi curhatmu di Cerita Kopi sudah"),
+    message: "Sampai ketemu, Rina!",
   });
   expect(screen.queryByRole("button", { name: "Konfirmasi" })).toBeNull();
   expect(await button("Tidak datang")).toBeTruthy();
@@ -272,7 +310,7 @@ test("tells the customer that a delivery is coming, but not if it is not", async
   answer("GET /api/reservations/7", { body: onTheWay });
   await userEvent.click(leave);
   const back = await button("Kembalikan ke Dikonfirmasi");
-  expect(openedChat().message).toContain("sedang di jalan");
+  expect(openedChat().message).toBe("Sudah di jalan, Rina.");
   expect(sentTo("PUT /api/reservations/7/status")).toEqual({
     version: 2,
     status: "on_the_way",
@@ -286,23 +324,38 @@ test("tells the customer that a delivery is coming, but not if it is not", async
 });
 
 test("does not open WhatsApp without a number", async () => {
+  const unknown = { ...delivery, whatsapp: "" };
+  const onTheWay: Reservation = { ...unknown, status: "on_the_way" };
+  answer("GET /api/reservations/7", { body: unknown });
+  openPage("/reservasi/7", sari);
+
+  const leave = await button("Sedang diantar");
+  answer("PUT /api/reservations/7/status", { body: onTheWay });
+  answer("GET /api/reservations/7", { body: onTheWay });
+  await userEvent.click(leave);
+  await screen.findByText("Sudah di jalan, Rina.");
+  await screen.findByText(/Nomor WhatsApp-nya tidak dicatat/);
+  expect(openWindow).not.toHaveBeenCalled();
+});
+
+test("does not open WhatsApp without a message", async () => {
   const declined: Reservation = {
     ...rina,
     version: 2,
     status: "declined",
     next: ["waiting"],
     editable: false,
-    whatsapp: "",
   };
-  answer("GET /api/reservations/7", { body: { ...rina, whatsapp: "" } });
+  answer("GET /api/reservations/7", { body: rina });
   openPage("/reservasi/7", sari);
 
   const decline = await button("Tolak");
   answer("PUT /api/reservations/7/status", { body: declined });
   answer("GET /api/reservations/7", { body: declined });
   await userEvent.click(decline);
-  await screen.findByText(/Nomor WhatsApp-nya tidak dicatat/);
+  await screen.findByText("Status sekarang: Ditolak.");
   expect(openWindow).not.toHaveBeenCalled();
+  expect(screen.queryByText(/Pesan untuk/)).toBeNull();
   expect(screen.queryByRole("link", { name: "Ubah" })).toBeNull();
 
   const message = "Tanggal ini sudah penuh.";

@@ -9,8 +9,10 @@ import (
 	"ceritakopi/server/internal/auth"
 )
 
-// Register adds the routes for managing reservations.
+// Register adds the routes for managing reservations and their settings.
 func (s *Service) Register(api huma.API) {
+	s.registerSettings(api)
+
 	huma.Register(api, huma.Operation{
 		OperationID: "list-reservations",
 		Method:      http.MethodGet,
@@ -39,7 +41,7 @@ func (s *Service) Register(api huma.API) {
 		OperationID: "get-reservation-options",
 		Method:      http.MethodGet,
 		Path:        "/reservations/options",
-		Summary:     "Get the times and bartenders to choose from",
+		Summary:     "Get what the staff need to answer a request",
 		Metadata:    auth.Require(auth.ManageReservations),
 	}, s.handleOptions)
 

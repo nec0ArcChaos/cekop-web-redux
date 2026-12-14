@@ -3,6 +3,9 @@ name: cerita-kopi
 services:
   db:
     image: postgres:18
+    # Cleans up after a health check that took too long. PostgreSQL would take
+    # what is left of it for a crash, and restart.
+    init: true
     environment:
       POSTGRES_DB: ${PGDATABASE:?copy .env.example to .env first}
       POSTGRES_USER: ${PGUSER:?copy .env.example to .env first}

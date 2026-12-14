@@ -46,6 +46,7 @@
   display: grid;
   align-content: center;
   min-height: 3.25rem;
+  padding-block: 0.25rem;
   border-radius: var(--radius);
   color: var(--ink);
   font-weight: 600;
@@ -64,6 +65,12 @@
 .full {
   composes: day;
   background: var(--tint);
+}
+
+.closed {
+  composes: day;
+  color: var(--ink-soft);
+  font-weight: 500;
 }
 
 .day[aria-current] {

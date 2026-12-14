@@ -42,7 +42,7 @@ export const reservationQuery = (id: number) =>
       call(api.GET("/reservations/{id}", { params: { path: { id } } })),
   });
 
-/** The times and bartenders that the forms let someone choose from. */
+/** The times and bartenders to choose from, and the messages to customers. */
 export const optionsQuery = queryOptions({
   queryKey: [...reservationsKey, "options"],
   queryFn: () => call(api.GET("/reservations/options")),

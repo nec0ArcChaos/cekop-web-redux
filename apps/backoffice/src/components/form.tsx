@@ -7,7 +7,7 @@ import {
   type SubmitEvent,
 } from "react";
 import { Button } from "./button.tsx";
-import { FormContext, type Mistakes } from "./form-context.ts";
+import { FormContext, type Answer, type Mistakes } from "./form-context.ts";
 import { Notice } from "./notice.tsx";
 import styles from "./form.module.css";
 
@@ -31,8 +31,7 @@ export function Form<Field extends string>({
 }: FormProps<Field>) {
   const [busy, setBusy] = useState(false);
   const [mistakes, setMistakes] = useState<Mistakes>({});
-  const [success, setSuccess] = useState("");
-  const [problem, setProblem] = useState("");
+  const [answer, setAnswer] = useState<Answer>();
 
   function showMistakes(form: HTMLFormElement, found: Mistakes) {
     setMistakes(found);
@@ -41,10 +40,11 @@ export function Form<Field extends string>({
       ?.focus();
   }
 
-  /** The message goes away as soon as someone starts correcting the field. */
+  /** What the form said no longer applies once someone changes a field. */
   function handleInput(event: InputEvent<HTMLFormElement>) {
     const { name } = event.target as FieldElement;
     if (mistakes[name]) setMistakes({ ...mistakes, [name]: undefined });
+    setAnswer(undefined);
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -53,22 +53,22 @@ export function Form<Field extends string>({
 
     const form = event.currentTarget;
     const found = findMistakes(form);
-    setSuccess("");
-    setProblem("");
+    setAnswer(undefined);
     showMistakes(form, found);
     if (Object.keys(found).length > 0) return;
 
     setBusy(true);
     try {
       const values = Object.fromEntries(new FormData(form));
-      const message = await onSubmit(values as Record<Field, string>, form);
-      if (message) setSuccess(message);
+      const text = await onSubmit(values as Record<Field, string>, form);
+      if (text) setAnswer({ kind: "success", text });
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       const { fields, message } = error;
       showMistakes(form, fields);
       // It can also be about something that has no field here.
-      if (!fieldsOf(form).some(({ name }) => fields[name])) setProblem(message);
+      if (!fieldsOf(form).some(({ name }) => fields[name]))
+        setAnswer({ kind: "error", text: message });
     } finally {
       setBusy(false);
     }
@@ -81,19 +81,21 @@ export function Form<Field extends string>({
       onSubmit={handleSubmit}
       noValidate
     >
-      {success && <Notice kind="success">{success}</Notice>}
-      {problem && <Notice kind="error">{problem}</Notice>}
-      <FormContext value={{ busy, mistakes }}>{children}</FormContext>
+      <FormContext value={{ busy, mistakes, answer }}>{children}</FormContext>
     </form>
   );
 }
 
+/** Also shows the answer, because the start of a long form is out of sight. */
 export function SubmitButton({ children }: { children: ReactNode }) {
-  const { busy } = use(FormContext);
+  const { busy, answer } = use(FormContext);
   return (
-    <Button type="submit" aria-busy={busy}>
-      {children}
-    </Button>
+    <>
+      {answer && <Notice kind={answer.kind}>{answer.text}</Notice>}
+      <Button type="submit" aria-busy={busy}>
+        {children}
+      </Button>
+    </>
   );
 }
 

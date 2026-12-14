@@ -159,6 +159,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reservations/closings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List when the café is closed, from today on */
+        get: operations["list-closings"];
+        put?: never;
+        /** Close the café for a day, or several in a row */
+        post: operations["add-closing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/closings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Open the café on those days after all */
+        delete: operations["delete-closing"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reservations/days": {
         parameters: {
             query?: never;
@@ -200,9 +235,60 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the times and bartenders to choose from */
+        /** Get what the staff need to answer a request */
         get: operations["get-reservation-options"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the schedule and the messages to customers */
+        get: operations["get-reservation-settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/settings/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the messages to customers */
+        put: operations["edit-reservation-messages"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/settings/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change when customers can come, and how many of them */
+        put: operations["edit-reservation-schedule"];
         post?: never;
         delete?: never;
         options?: never;
@@ -330,6 +416,28 @@ export interface components {
             currentPassword?: string;
             newPassword: string;
         };
+        Closing: {
+            /** @description Dates on which a customer is still expected */
+            booked: string[];
+            /** Format: date */
+            from: string;
+            /** Format: int64 */
+            id: number;
+            /** @description Only for the staff. Empty if nobody wrote it down */
+            reason: string;
+            /**
+             * Format: date
+             * @description The last day, which can be the same one
+             */
+            to: string;
+        };
+        ClosingInput: {
+            /** Format: date */
+            from: string;
+            reason: string;
+            /** Format: date */
+            to: string;
+        };
         Employee: {
             /** @description Whether the employee can log in */
             active: boolean;
@@ -441,6 +549,8 @@ export interface components {
             version: number;
         };
         ReservationDay: {
+            /** @description Whether the café is closed. Reservations from before that can still be there */
+            closed: boolean;
             /** Format: date */
             date: string;
             /**
@@ -448,6 +558,8 @@ export interface components {
              * @description Places on this day
              */
             places: number;
+            /** @description Why it is closed. Empty if nobody wrote it down */
+            reason: string;
             /**
              * Format: int64
              * @description Places that are taken. Declined and cancelled reservations do not take one
@@ -482,6 +594,16 @@ export interface components {
             /** @description Written in any way, or empty */
             whatsapp: string;
         };
+        ReservationMessages: {
+            /** @description When the café declines */
+            declined: string;
+            /** @description When a delivery is confirmed */
+            delivery: string;
+            /** @description When a delivery leaves the café */
+            onTheWay: string;
+            /** @description When a visit is confirmed. Any message can be empty, and then there is none */
+            visit: string;
+        };
         ReservationNews: {
             /**
              * Format: int64
@@ -502,7 +624,21 @@ export interface components {
         ReservationOptions: {
             /** @description All employees, because anyone can help out behind the bar */
             bartenders: components["schemas"]["Bartender"][];
+            messages: components["schemas"]["ReservationMessages"];
             times: string[];
+        };
+        ReservationSchedule: {
+            /**
+             * Format: int32
+             * @description How many reservations a day can have
+             */
+            places: number;
+            /** @description When customers can come, in WIB. Can be written as 13:00 or 13.00, in any order */
+            times: string[];
+        };
+        ReservationSettings: {
+            messages: components["schemas"]["ReservationMessages"];
+            schedule: components["schemas"]["ReservationSchedule"];
         };
         ReservationStatusChange: {
             /** @enum {string} */
@@ -521,11 +657,11 @@ export interface components {
             name: string;
             /** @description Whether this is the owner's role, which cannot be changed */
             owner: boolean;
-            permissions: ("employees" | "reservations")[];
+            permissions: ("employees" | "reservations" | "reservation_settings")[];
         };
         RoleInput: {
             name: string;
-            permissions: ("employees" | "reservations")[];
+            permissions: ("employees" | "reservations" | "reservation_settings")[];
         };
         SetActiveInputBody: {
             active: boolean;
@@ -544,7 +680,7 @@ export interface components {
             owner: boolean;
             /** @description Whether the user still has to choose a password. Nothing else is allowed until then */
             passwordTemporary: boolean;
-            permissions: ("employees" | "reservations")[];
+            permissions: ("employees" | "reservations" | "reservation_settings")[];
             /** @description Name of the role */
             role: string;
             username: string;
@@ -901,6 +1037,95 @@ export interface operations {
             };
         };
     };
+    "list-closings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Closing"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "add-closing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosingInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "delete-closing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "list-reservation-days": {
         parameters: {
             query: {
@@ -980,6 +1205,97 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ReservationOptions"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "get-reservation-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "edit-reservation-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationMessages"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "edit-reservation-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationSchedule"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

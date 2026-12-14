@@ -5,6 +5,8 @@
   border-radius: var(--radius);
   font-size: 0.9375rem;
   line-height: 1.5;
+  /* Not behind the menu at the bottom of a phone. */
+  scroll-margin-block: 6rem;
 }
 
 .notice svg {

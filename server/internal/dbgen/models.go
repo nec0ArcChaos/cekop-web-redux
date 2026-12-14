@@ -17,6 +17,13 @@ type ChangeLog struct {
 	CreatedAt  time.Time
 }
 
+type Closing struct {
+	ID       int64
+	FirstDay time.Time
+	LastDay  time.Time
+	Reason   string
+}
+
 type Employee struct {
 	ID                int64
 	Name              string
@@ -44,6 +51,16 @@ type Reservation struct {
 	AddedBy     *int64
 	CreatedAt   time.Time
 	Version     int32
+}
+
+type ReservationSetting struct {
+	ID              int32
+	Times           []string
+	Places          int32
+	VisitMessage    string
+	DeliveryMessage string
+	OnTheWayMessage string
+	DeclinedMessage string
 }
 
 type Role struct {

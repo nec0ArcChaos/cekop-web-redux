@@ -1,0 +1,47 @@
+.list {
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--line);
+  list-style: none;
+}
+
+.closing {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-block: 0.875rem;
+}
+
+.closing + .closing {
+  border-top: 1px solid var(--line);
+}
+
+.period {
+  font-weight: 600;
+}
+
+.note {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.booked {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+}
+
+.booked ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin: 0;
+  padding: 0;
+  font-weight: 600;
+  list-style: none;
+}
+
+.booked a {
+  display: inline-block;
+  padding-block: 0.375rem;
+}

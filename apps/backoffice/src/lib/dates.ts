@@ -37,6 +37,7 @@ const shortDate = dateFormat({
   day: "numeric",
   month: "short",
 });
+const dateOnly = dateFormat({ day: "numeric", month: "long", year: "numeric" });
 const weekday = dateFormat({ weekday: "short" });
 const monthAndYear = dateFormat({ month: "long", year: "numeric" });
 
@@ -46,6 +47,12 @@ export const formatLongDate = (date: string) => longDate.format(new Date(date));
 /** "Sab, 19 Des" */
 export const formatShortDate = (date: string) =>
   shortDate.format(new Date(date));
+
+/** "20–28 Maret 2027", or a long date if it is only one day. */
+export const formatPeriod = (first: string, last: string) =>
+  first === last
+    ? formatLongDate(first)
+    : dateOnly.formatRange(new Date(first), new Date(last));
 
 /** "Sab" */
 export const formatWeekday = (date: string) => weekday.format(new Date(date));

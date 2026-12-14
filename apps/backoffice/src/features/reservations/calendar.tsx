@@ -7,6 +7,7 @@ import {
   formatMonths,
   formatWeekday,
 } from "../../lib/dates.ts";
+import { describeDay } from "./describe-day.ts";
 import { pageOn } from "./use-chosen-date.ts";
 import styles from "./calendar.module.css";
 
@@ -46,27 +47,43 @@ export function Calendar({ days, selected }: CalendarProps) {
         ))}
       </div>
       <ul className={styles.days}>
-        {days.map(({ date, taken, places }) => (
-          <li key={date}>
+        {days.map((day) => (
+          <li key={day.date}>
             <DateLink
-              className={taken >= places ? styles.full : styles.day}
-              date={date}
-              aria-current={date === selected ? "page" : undefined}
+              className={lookOf(day)}
+              date={day.date}
+              aria-current={day.date === selected ? "page" : undefined}
             >
               <span className="visually-hidden">
-                {formatLongDate(date)}, {taken} dari {places} tempat terisi
+                {formatLongDate(day.date)}, {describeDay(day)}
               </span>
-              <span aria-hidden="true">
-                {Number(date.slice(-2))}
-                <small>
-                  {taken >= places ? "Penuh" : `${taken}/${places}`}
-                </small>
-              </span>
+              <DayLabel day={day} />
             </DateLink>
           </li>
         ))}
       </ul>
     </nav>
+  );
+}
+
+const isFull = ({ taken, places }: ReservationDay) => taken >= places;
+
+function lookOf(day: ReservationDay) {
+  if (day.closed) return styles.closed;
+  return isFull(day) ? styles.full : styles.day;
+}
+
+function DayLabel({ day }: { day: ReservationDay }) {
+  const { date, taken, places, closed } = day;
+  return (
+    <span aria-hidden="true">
+      {Number(date.slice(-2))}
+      {closed && <small>Tutup</small>}
+      {/* Someone can still be coming on a day that was closed later. */}
+      {(!closed || taken > 0) && (
+        <small>{isFull(day) ? "Penuh" : `${taken}/${places}`}</small>
+      )}
+    </span>
   );
 }
 

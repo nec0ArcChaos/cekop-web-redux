@@ -5,6 +5,10 @@ const texts: Record<Permission, { label: string; hint: string }> = {
     label: "Reservasi",
     hint: "Baca cerita pelanggan, konfirmasi reservasinya, dan kirim pesan lewat WhatsApp.",
   },
+  reservation_settings: {
+    label: "Pengaturan reservasi",
+    hint: "Atur jam, jumlah tempat, hari tutup, dan isi pesannya. Adanya di halaman Reservasi, jadi centang itu juga.",
+  },
   employees: {
     label: "Karyawan",
     hint: "Tambah, ubah, dan nonaktifkan karyawan, kecuali yang aksesnya lebih luas, seperti pemilik.",

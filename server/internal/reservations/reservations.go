@@ -109,10 +109,12 @@ func valueOf[T any](pointer *T) T {
 	return *pointer
 }
 
-// ReservationOptions is what the forms let someone choose from.
+// ReservationOptions is what the staff need to answer a request: what the forms
+// let them choose from, and what customers get to read.
 type ReservationOptions struct {
-	Times      []string    `json:"times"`
-	Bartenders []Bartender `json:"bartenders" doc:"All employees, because anyone can help out behind the bar"`
+	Times      []string            `json:"times"`
+	Bartenders []Bartender         `json:"bartenders" doc:"All employees, because anyone can help out behind the bar"`
+	Messages   ReservationMessages `json:"messages"`
 }
 
 type Bartender struct {
@@ -122,8 +124,16 @@ type Bartender struct {
 }
 
 func (s *Service) options(ctx context.Context) (ReservationOptions, error) {
+	settings, err := getSettings(ctx, s.queries)
+	if err != nil {
+		return ReservationOptions{}, err
+	}
 	bartenders, err := listBartenders(ctx, s.queries)
-	return ReservationOptions{Times: times, Bartenders: bartenders}, err
+	return ReservationOptions{
+		Times:      settings.Schedule.Times,
+		Bartenders: bartenders,
+		Messages:   settings.Messages,
+	}, err
 }
 
 func listBartenders(ctx context.Context, queries *dbgen.Queries) ([]Bartender, error) {

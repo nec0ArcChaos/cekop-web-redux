@@ -5,7 +5,9 @@ import { Loaded } from "../../components/loaded.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { addDays, daysBetween, formatLongDate } from "../../lib/dates.ts";
 import { useToday } from "../../lib/use-today.ts";
+import { useUser } from "../auth/session.ts";
 import { Calendar } from "./calendar.tsx";
+import { describeDay } from "./describe-day.ts";
 import { DateList, WaitingList } from "./reservation-list.tsx";
 import { daysQuery, waitingQuery } from "./reservations.ts";
 import { useChosenDate } from "./use-chosen-date.ts";
@@ -13,6 +15,7 @@ import { useChosenDate } from "./use-chosen-date.ts";
 const twoWeeks = 14;
 
 export function ReservationsPage() {
+  const user = useUser();
   const date = useChosenDate();
   const waiting = useQuery(waitingQuery);
 
@@ -20,10 +23,17 @@ export function ReservationsPage() {
     <Page
       title="Reservasi"
       actions={
-        <ButtonLink to={`/reservasi/baru?tanggal=${date}`}>
-          <Plus size={20} aria-hidden="true" />
-          Tambah
-        </ButtonLink>
+        <>
+          {user.permissions.includes("reservation_settings") && (
+            <ButtonLink look="secondary" to="/reservasi/pengaturan">
+              Pengaturan
+            </ButtonLink>
+          )}
+          <ButtonLink to={`/reservasi/baru?tanggal=${date}`}>
+            <Plus size={20} aria-hidden="true" />
+            Tambah
+          </ButtonLink>
+        </>
       }
     >
       <Loaded query={waiting}>
@@ -66,7 +76,7 @@ function Schedule({ date }: { date: string }) {
                   ? `Hari ini, ${formatLongDate(date)}`
                   : formatLongDate(date)
               }
-              intro={day && `${day.taken} dari ${day.places} tempat terisi`}
+              intro={day && describeDay(day)}
             >
               <DateList date={date} />
             </Section>

@@ -5,6 +5,7 @@ import { AddEmployeePage } from "../features/employees/add-employee-page.tsx";
 import { EmployeePage } from "../features/employees/employee-page.tsx";
 import { EmployeesPage } from "../features/employees/employees-page.tsx";
 import { HomePage } from "../features/home/home-page.tsx";
+import { ReservationSettingsPage } from "../features/reservation-settings/reservation-settings-page.tsx";
 import { AddReservationPage } from "../features/reservations/add-reservation-page.tsx";
 import { EditReservationPage } from "../features/reservations/edit-reservation-page.tsx";
 import { ReservationPage } from "../features/reservations/reservation-page.tsx";
@@ -34,6 +35,17 @@ export const routes: RouteObject[] = [
               { path: "/reservasi/baru", element: <AddReservationPage /> },
               { path: "/reservasi/:id", element: <ReservationPage /> },
               { path: "/reservasi/:id/ubah", element: <EditReservationPage /> },
+              {
+                element: (
+                  <RequirePermission permission="reservation_settings" />
+                ),
+                children: [
+                  {
+                    path: "/reservasi/pengaturan",
+                    element: <ReservationSettingsPage />,
+                  },
+                ],
+              },
             ],
           },
           {

@@ -11,9 +11,18 @@ type NoticeProps = {
 export function Notice({ kind, children }: NoticeProps) {
   const Icon = kind === "error" ? CircleAlert : CircleCheck;
   return (
-    <p className={styles[kind]} role={kind === "error" ? "alert" : "status"}>
+    <p
+      ref={bringIntoView}
+      className={styles[kind]}
+      role={kind === "error" ? "alert" : "status"}
+    >
       <Icon size={20} aria-hidden="true" />
       <span>{children}</span>
     </p>
   );
+}
+
+/** It can appear above or below what is on the screen at that moment. */
+function bringIntoView(notice: HTMLElement | null) {
+  notice?.scrollIntoView({ block: "nearest" });
 }

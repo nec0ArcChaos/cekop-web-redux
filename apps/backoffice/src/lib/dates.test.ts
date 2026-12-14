@@ -4,6 +4,7 @@ import {
   daysBetween,
   formatLongDate,
   formatMonths,
+  formatPeriod,
   formatShortDate,
   isDate,
   today,
@@ -38,6 +39,10 @@ test("writes dates in Indonesian", () => {
   expect(formatLongDate("2026-12-19")).toBe("Sabtu, 19 Desember 2026");
   expect(formatLongDate("2027-01-01")).toBe("Jumat, 1 Januari 2027");
   expect(formatShortDate("2026-12-19")).toBe("Sab, 19 Des");
+  expect(formatPeriod("2027-03-20", "2027-03-28")).toBe("20–28 Maret 2027");
+  expect(formatPeriod("2026-12-25", "2026-12-25")).toBe(
+    "Jumat, 25 Desember 2026",
+  );
   expect(formatMonths("2026-12-13", "2026-12-26")).toBe("Desember 2026");
   expect(formatMonths("2026-12-19", "2027-01-01")).toMatch(
     /^Desember 2026\s–\sJanuari 2027$/,

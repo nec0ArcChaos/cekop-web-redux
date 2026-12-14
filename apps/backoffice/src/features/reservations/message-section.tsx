@@ -1,18 +1,23 @@
-import type { Reservation } from "@cerita-kopi/api";
+import type { Reservation, ReservationMessages } from "@cerita-kopi/api";
 import { ButtonLink } from "../../components/button.tsx";
 import { Section } from "../../components/page.tsx";
+import { MessageBubble } from "./message-bubble.tsx";
 import { chatLink, messageFor } from "./messages.ts";
-import styles from "./message-section.module.css";
+
+type MessageSectionProps = {
+  reservation: Reservation;
+  messages: ReservationMessages;
+};
 
 /** What the customer should hear now. Someone has to press send themselves. */
-export function MessageSection({ reservation }: { reservation: Reservation }) {
+export function MessageSection({ reservation, messages }: MessageSectionProps) {
   const { name, whatsapp, editable, erased } = reservation;
-  const message = messageFor(reservation);
+  const message = messageFor(reservation, messages);
   if (!message || erased) return null;
 
   return (
     <Section title={`Pesan untuk ${name}`}>
-      <p className={styles.message}>{message}</p>
+      <MessageBubble>{message}</MessageBubble>
       {whatsapp ? (
         <>
           <p>Pesannya baru terkirim setelah kamu menekan kirim di WhatsApp.</p>

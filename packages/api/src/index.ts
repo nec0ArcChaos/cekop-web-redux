@@ -16,8 +16,14 @@ export type ReservationEdit = Schemas["ReservationEdit"];
 export type ReservationConfirmation = Schemas["ReservationConfirmation"];
 export type ReservationStatusChange = Schemas["ReservationStatusChange"];
 export type ReservationDay = Schemas["ReservationDay"];
+export type ReservationOptions = Schemas["ReservationOptions"];
+export type ReservationSettings = Schemas["ReservationSettings"];
+export type ReservationSchedule = Schemas["ReservationSchedule"];
+export type ReservationMessages = Schemas["ReservationMessages"];
 export type Preparation = Schemas["Preparation"];
 export type Bartender = Schemas["Bartender"];
+export type Closing = Schemas["Closing"];
+export type ClosingInput = Schemas["ClosingInput"];
 
 /** Use it through `call`, for example `call(api.GET("/me"))`. */
 export const api = createClient<paths>({ baseUrl: `${location.origin}/api` });

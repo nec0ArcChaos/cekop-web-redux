@@ -20,6 +20,7 @@ var (
 	errChanged     = apierror.New(http.StatusConflict, "Reservasi ini baru saja diubah orang lain. Cek lagi isinya, lalu ulangi.")
 	errClosed      = apierror.New(http.StatusConflict, "Reservasi ini sudah ditutup, jadi tidak bisa diubah.")
 	errWrongStatus = apierror.New(http.StatusConflict, "Statusnya tidak bisa diubah jadi itu.")
+	errNobodyThere = apierror.New(http.StatusConflict, "Kafe tutup di tanggal ini. Ganti tanggalnya lewat Ubah, atau tolak reservasinya.")
 )
 
 // ReservationInput is what someone fills in about a reservation.
@@ -94,17 +95,17 @@ func (s *Service) add(ctx context.Context, by auth.User, input ReservationInput)
 	if err != nil {
 		return Reservation{}, err
 	}
-	if err := checkDate(input.Date); err != nil {
-		return Reservation{}, err
-	}
-	if err := checkTime(input.Time); err != nil {
+	if err := checkDate("date", input.Date); err != nil {
 		return Reservation{}, err
 	}
 
 	var added Reservation
 	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		queries := s.queries.WithTx(tx)
-		if err := takePlace(ctx, queries, startsAt); err != nil {
+		if err := checkTime(ctx, queries, input.Time); err != nil {
+			return err
+		}
+		if err := takePlace(ctx, queries, input.Date); err != nil {
 			return err
 		}
 		id, err := queries.AddReservation(ctx, dbgen.AddReservationParams{
@@ -150,15 +151,15 @@ func (s *Service) edit(ctx context.Context, by auth.User, id int64, edit Reserva
 		}
 		// A date or time from before can stay, even if it can no longer be chosen.
 		if input.Date != before.Date {
-			if err := checkDate(input.Date); err != nil {
+			if err := checkDate("date", input.Date); err != nil {
 				return err
 			}
-			if err := takePlace(ctx, queries, startsAt); err != nil {
+			if err := takePlace(ctx, queries, input.Date); err != nil {
 				return err
 			}
 		}
 		if input.Time != before.Time {
-			if err := checkTime(input.Time); err != nil {
+			if err := checkTime(ctx, queries, input.Time); err != nil {
 				return err
 			}
 		}
@@ -224,6 +225,14 @@ func (s *Service) confirm(ctx context.Context, by auth.User, id int64, confirmat
 		if before.Status != Waiting {
 			return errWrongStatus
 		}
+		// The café may have been closed on that day after the request came in.
+		day, err := getDay(ctx, queries, before.Date)
+		if err != nil {
+			return err
+		}
+		if day.Closed {
+			return errNobodyThere
+		}
 		if err := savePreparation(ctx, queries, before, before.Delivery, confirmation.Preparation); err != nil {
 			return err
 		}
@@ -265,11 +274,7 @@ func (s *Service) setStatus(ctx context.Context, by auth.User, id int64, change 
 		}
 		// Its place may have gone to someone else since it was declined or cancelled.
 		if change.Status == Waiting {
-			startsAt, err := wib.At(before.Date, before.Time)
-			if err != nil {
-				return err
-			}
-			if err := takePlace(ctx, queries, startsAt); err != nil {
+			if err := takePlace(ctx, queries, before.Date); err != nil {
 				return err
 			}
 		}

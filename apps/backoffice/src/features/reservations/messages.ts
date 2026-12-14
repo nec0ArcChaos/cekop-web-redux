@@ -1,32 +1,53 @@
-import type { Reservation } from "@cerita-kopi/api";
+import type { Reservation, ReservationMessages } from "@cerita-kopi/api";
 import { formatLongDate } from "../../lib/dates.ts";
 import { formatRupiah } from "../../lib/money.ts";
 
-/** What the customer should hear now, or nothing if the status says it all. */
-export function messageFor(reservation: Reservation): string | undefined {
-  const { status, name, date, time, delivery, menu, total } = reservation;
-  const schedule = `${formatLongDate(date)}, jam ${time} WIB`;
-
-  const price = total > 0 ? ` Totalnya ${formatRupiah(total)}.` : "";
-
-  switch (status) {
+/** What the customer should hear now. Empty if there is nothing to say. */
+export function messageFor(
+  reservation: Reservation,
+  messages: ReservationMessages,
+): string {
+  switch (reservation.status) {
     case "confirmed":
-      return delivery
-        ? `Halo ${name}, pesananmu di Cerita Kopi sudah dikonfirmasi: ${schedule}. Kami siapkan ${menu} dan antar ke alamatmu.${price} Terima kasih sudah bercerita!`
-        : `Halo ${name}, sesi curhatmu di Cerita Kopi sudah dikonfirmasi: ${schedule}. Kami siapkan ${menu} untukmu. Sampai ketemu!`;
+      return fillIn(
+        reservation.delivery ? messages.delivery : messages.visit,
+        reservation,
+      );
     case "on_the_way":
-      return `Halo ${name}, pesananmu dari Cerita Kopi sedang di jalan. Selamat menikmati!`;
+      return fillIn(messages.onTheWay, reservation);
     case "declined":
-      return `Halo ${name}, terima kasih sudah bercerita ke Cerita Kopi. Maaf, kami belum bisa menerima reservasimu untuk ${schedule}. Semoga lain kali bisa, ya.`;
+      return fillIn(messages.declined, reservation);
+    default:
+      return "";
   }
+}
+
+type Details = Pick<Reservation, "name" | "date" | "time" | "menu" | "total">;
+
+/** Replaces what is between braces. The server refuses any other names. */
+export function fillIn(
+  text: string,
+  { name, date, time, menu, total }: Details,
+): string {
+  const values: Record<string, string> = {
+    "{nama}": name,
+    "{tanggal}": formatLongDate(date),
+    "{jam}": time,
+    "{menu}": menu,
+    "{total}": formatRupiah(total),
+  };
+  return text.replace(/{\w+}/g, (found) => values[found] ?? found);
 }
 
 /**
  * Opens WhatsApp with that message, if the number is known. Browsers may block
  * this, so the page also has a button for it.
  */
-export function openChat(reservation: Reservation) {
-  const message = messageFor(reservation);
+export function openChat(
+  reservation: Reservation,
+  messages: ReservationMessages,
+) {
+  const message = messageFor(reservation, messages);
   if (!reservation.whatsapp || !message) return;
   window.open(chatLink(reservation.whatsapp, message), "_blank", "noopener");
 }

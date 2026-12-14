@@ -1,0 +1,15 @@
+.message {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.message + .message {
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--line);
+}
+
+.caption {
+  margin-bottom: 0.375rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}

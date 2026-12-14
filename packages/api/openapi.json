@@ -41,6 +41,66 @@
         ],
         "type": "object"
       },
+      "Closing": {
+        "additionalProperties": false,
+        "properties": {
+          "booked": {
+            "description": "Dates on which a customer is still expected",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "reason": {
+            "description": "Only for the staff. Empty if nobody wrote it down",
+            "type": "string"
+          },
+          "to": {
+            "description": "The last day, which can be the same one",
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "from",
+          "to",
+          "reason",
+          "booked"
+        ],
+        "type": "object"
+      },
+      "ClosingInput": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "reason"
+        ],
+        "type": "object"
+      },
       "Employee": {
         "additionalProperties": false,
         "properties": {
@@ -348,6 +408,10 @@
       "ReservationDay": {
         "additionalProperties": false,
         "properties": {
+          "closed": {
+            "description": "Whether the café is closed. Reservations from before that can still be there",
+            "type": "boolean"
+          },
           "date": {
             "format": "date",
             "type": "string"
@@ -356,6 +420,10 @@
             "description": "Places on this day",
             "format": "int64",
             "type": "integer"
+          },
+          "reason": {
+            "description": "Why it is closed. Empty if nobody wrote it down",
+            "type": "string"
           },
           "taken": {
             "description": "Places that are taken. Declined and cancelled reservations do not take one",
@@ -366,7 +434,9 @@
         "required": [
           "date",
           "taken",
-          "places"
+          "places",
+          "closed",
+          "reason"
         ],
         "type": "object"
       },
@@ -465,6 +535,38 @@
         ],
         "type": "object"
       },
+      "ReservationMessages": {
+        "additionalProperties": false,
+        "properties": {
+          "declined": {
+            "description": "When the café declines",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "delivery": {
+            "description": "When a delivery is confirmed",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "onTheWay": {
+            "description": "When a delivery leaves the café",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "visit": {
+            "description": "When a visit is confirmed. Any message can be empty, and then there is none",
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "visit",
+          "delivery",
+          "onTheWay",
+          "declined"
+        ],
+        "type": "object"
+      },
       "ReservationNews": {
         "additionalProperties": false,
         "properties": {
@@ -501,6 +603,9 @@
             },
             "type": "array"
           },
+          "messages": {
+            "$ref": "#/components/schemas/ReservationMessages"
+          },
           "times": {
             "items": {
               "type": "string"
@@ -510,7 +615,48 @@
         },
         "required": [
           "times",
-          "bartenders"
+          "bartenders",
+          "messages"
+        ],
+        "type": "object"
+      },
+      "ReservationSchedule": {
+        "additionalProperties": false,
+        "properties": {
+          "places": {
+            "description": "How many reservations a day can have",
+            "format": "int32",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "times": {
+            "description": "When customers can come, in WIB. Can be written as 13:00 or 13.00, in any order",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "times",
+          "places"
+        ],
+        "type": "object"
+      },
+      "ReservationSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "messages": {
+            "$ref": "#/components/schemas/ReservationMessages"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/ReservationSchedule"
+          }
+        },
+        "required": [
+          "schedule",
+          "messages"
         ],
         "type": "object"
       },
@@ -563,7 +709,8 @@
             "items": {
               "enum": [
                 "employees",
-                "reservations"
+                "reservations",
+                "reservation_settings"
               ],
               "type": "string"
             },
@@ -590,7 +737,8 @@
             "items": {
               "enum": [
                 "employees",
-                "reservations"
+                "reservations",
+                "reservation_settings"
               ],
               "type": "string"
             },
@@ -658,7 +806,8 @@
             "items": {
               "enum": [
                 "employees",
-                "reservations"
+                "reservations",
+                "reservation_settings"
               ],
               "type": "string"
             },
@@ -1078,6 +1227,98 @@
         "summary": "Add a reservation that did not come from the website"
       }
     },
+    "/reservations/closings": {
+      "get": {
+        "operationId": "list-closings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Closing"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List when the café is closed, from today on"
+      },
+      "post": {
+        "operationId": "add-closing",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClosingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Close the café for a day, or several in a row"
+      }
+    },
+    "/reservations/closings/{id}": {
+      "delete": {
+        "operationId": "delete-closing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Open the café on those days after all"
+      }
+    },
     "/reservations/days": {
       "get": {
         "operationId": "list-reservation-days",
@@ -1186,7 +1427,97 @@
             "description": "Error"
           }
         },
-        "summary": "Get the times and bartenders to choose from"
+        "summary": "Get what the staff need to answer a request"
+      }
+    },
+    "/reservations/settings": {
+      "get": {
+        "operationId": "get-reservation-settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the schedule and the messages to customers"
+      }
+    },
+    "/reservations/settings/messages": {
+      "put": {
+        "operationId": "edit-reservation-messages",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationMessages"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change the messages to customers"
+      }
+    },
+    "/reservations/settings/schedule": {
+      "put": {
+        "operationId": "edit-reservation-schedule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationSchedule"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change when customers can come, and how many of them"
       }
     },
     "/reservations/waiting": {

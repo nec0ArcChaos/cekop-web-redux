@@ -1,6 +1,8 @@
-import type { Reservation } from "@cerita-kopi/api";
+import type { Reservation, ReservationOptions } from "@cerita-kopi/api";
+import { useQuery } from "@tanstack/react-query";
 import { ButtonLink } from "../../components/button.tsx";
 import { Details } from "../../components/details.tsx";
+import { Loaded } from "../../components/loaded.tsx";
 import { Notice } from "../../components/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { formatLongDate } from "../../lib/dates.ts";
@@ -9,22 +11,36 @@ import { ConfirmSection } from "./confirm-section.tsx";
 import { LoadReservation } from "./load-reservation.tsx";
 import { MessageSection } from "./message-section.tsx";
 import { chatLink, formatPhone, openChat } from "./messages.ts";
-import { useConfirm, useSetStatus } from "./reservations.ts";
+import { optionsQuery, useConfirm, useSetStatus } from "./reservations.ts";
 import { StatusSection } from "./status-section.tsx";
 import { statusLabels } from "./status.ts";
 import { pageOn } from "./use-chosen-date.ts";
 import styles from "./reservation-page.module.css";
 
 export function ReservationPage() {
+  const options = useQuery(optionsQuery);
+
   return (
     <LoadReservation>
-      {(reservation) => <ShowReservation reservation={reservation} />}
+      {(reservation) => (
+        <Loaded query={options}>
+          {(loaded) => (
+            <ShowReservation reservation={reservation} options={loaded} />
+          )}
+        </Loaded>
+      )}
     </LoadReservation>
   );
 }
 
-function ShowReservation({ reservation }: { reservation: Reservation }) {
+type ShowReservationProps = {
+  reservation: Reservation;
+  options: ReservationOptions;
+};
+
+function ShowReservation({ reservation, options }: ShowReservationProps) {
   const { id, version, status, editable, name, date, time } = reservation;
+  const { bartenders, messages } = options;
   const confirm = useConfirm(id);
   const setStatus = useSetStatus(id);
   const waiting = status === "waiting";
@@ -56,13 +72,18 @@ function ShowReservation({ reservation }: { reservation: Reservation }) {
       {waiting && (
         <ConfirmSection
           reservation={reservation}
+          bartenders={bartenders}
           onConfirm={async (preparation) => {
             setStatus.reset();
-            openChat(await confirm.mutateAsync({ ...preparation, version }));
+            const saved = await confirm.mutateAsync({
+              ...preparation,
+              version,
+            });
+            openChat(saved, messages);
           }}
         />
       )}
-      <MessageSection reservation={reservation} />
+      <MessageSection reservation={reservation} messages={messages} />
       <StatusSection
         reservation={reservation}
         busy={setStatus.isPending}
@@ -72,7 +93,8 @@ function ShowReservation({ reservation }: { reservation: Reservation }) {
             { status: next, version },
             {
               // Going back is no news for the customer.
-              onSuccess: (saved) => next !== "confirmed" && openChat(saved),
+              onSuccess: (saved) =>
+                next !== "confirmed" && openChat(saved, messages),
             },
           );
         }}

@@ -10,12 +10,13 @@ import (
 type Permission string
 
 const (
-	ManageEmployees    Permission = "employees"
-	ManageReservations Permission = "reservations"
+	ManageEmployees           Permission = "employees"
+	ManageReservations        Permission = "reservations"
+	ManageReservationSettings Permission = "reservation_settings"
 )
 
 // permissions holds all of them. Owners have every one.
-var permissions = []Permission{ManageEmployees, ManageReservations}
+var permissions = []Permission{ManageEmployees, ManageReservations, ManageReservationSettings}
 
 // Granted returns what a role may do. The names come from the database.
 func Granted(owner bool, names []string) []Permission {

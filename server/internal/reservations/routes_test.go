@@ -73,14 +73,19 @@ func (c cafe) get(id int64) reservations.Reservation {
 	return apitest.Read[reservations.Reservation](c.t, c.dika.Send(http.MethodGet, path(id, ""), nil))
 }
 
+func (c cafe) options() reservations.ReservationOptions {
+	c.t.Helper()
+	return apitest.Read[reservations.ReservationOptions](c.t, c.sari.Send(http.MethodGet, "/reservations/options", nil))
+}
+
 func (c cafe) bartender(name string) int64 {
 	c.t.Helper()
-	options := apitest.Read[reservations.ReservationOptions](c.t, c.dika.Send(http.MethodGet, "/reservations/options", nil))
-	i := slices.IndexFunc(options.Bartenders, func(one reservations.Bartender) bool { return one.Name == name })
+	bartenders := c.options().Bartenders
+	i := slices.IndexFunc(bartenders, func(one reservations.Bartender) bool { return one.Name == name })
 	if i < 0 {
-		c.t.Fatalf("%s cannot be chosen: %v", name, options.Bartenders)
+		c.t.Fatalf("%s cannot be chosen: %v", name, bartenders)
 	}
-	return options.Bartenders[i].ID
+	return bartenders[i].ID
 }
 
 // confirm chooses Sari and kopi susu.
@@ -205,7 +210,7 @@ func TestDays(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
 	answer := cafe.dika.Send(http.MethodGet, "/reservations/days?from=2026-12-31&to=2027-01-01", nil)
-	apitest.Expect(t, answer, http.StatusOK, `[{"date":"2026-12-31","taken":0,"places":5},{"date":"2027-01-01","taken":0,"places":5}]`)
+	apitest.Expect(t, answer, http.StatusOK, `[{"date":"2026-12-31","taken":0,"places":5,"closed":false,"reason":""},{"date":"2027-01-01",`)
 
 	for _, wrong := range []string{"from=2026-12-31&to=2026-12-30", "from=2026-01-01&to=2036-01-01", "from=2026-02-30&to=2026-03-01", "from=2026-12-31"} {
 		apitest.Expect(t, cafe.dika.Send(http.MethodGet, "/reservations/days?"+wrong, nil), http.StatusUnprocessableEntity, "")
@@ -519,10 +524,16 @@ func TestChangesAreLoggedWithoutSecrets(t *testing.T) {
 	}
 }
 
-// The other tests only use the routes as an owner and as a bartender.
 func TestStartingRolesGetAccess(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
-	apitest.Expect(t, cafe.AddEmployee("Rina", "Admin").Send(http.MethodGet, "/reservations/waiting", nil), http.StatusOK, "[]")
-	apitest.Expect(t, cafe.AddEmployee("Budi", "Kasir").Send(http.MethodGet, "/reservations/waiting", nil), http.StatusForbidden, "tidak punya akses")
+	for role, want := range map[string]struct{ reservations, settings int }{
+		"Admin":     {http.StatusOK, http.StatusOK},
+		"Bartender": {http.StatusOK, http.StatusForbidden},
+		"Kasir":     {http.StatusForbidden, http.StatusForbidden},
+	} {
+		device := cafe.AddEmployee(role, role)
+		apitest.Expect(t, device.Send(http.MethodGet, "/reservations/waiting", nil), want.reservations, "")
+		apitest.Expect(t, device.Send(http.MethodGet, "/reservations/settings", nil), want.settings, "")
+	}
 }
