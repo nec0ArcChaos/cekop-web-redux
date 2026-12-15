@@ -46,6 +46,7 @@ func TestCalendar(t *testing.T) {
 			{Date: day(3), Status: "closed", Times: []string{}},
 			{Date: day(4), Status: "open", Times: []string{"00:00"}},
 		},
+		Times:     []string{"00:00"},
 		Places:    1,
 		Delivery:  true,
 		ReplyTime: "Kami balas sebelum jam 10.",

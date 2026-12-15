@@ -30,6 +30,7 @@ var (
 // Calendar is what the reservation form on the website needs.
 type Calendar struct {
 	Days      []CalendarDay `json:"days" doc:"The days that can be chosen, from the first one with a time that has not started yet"`
+	Times     []string      `json:"times" doc:"The times of a day, in WIB"`
 	Places    int32         `json:"places" doc:"How many reservations a day can have"`
 	Delivery  bool          `json:"delivery" doc:"Whether customers can ask for a delivery"`
 	ReplyTime string        `json:"replyTime" doc:"When the café answers, to show after a request is sent"`
@@ -69,6 +70,7 @@ func (s *Service) calendar(ctx context.Context) (Calendar, error) {
 
 	calendar := Calendar{
 		Days:      make([]CalendarDay, len(days)),
+		Times:     settings.Schedule.Times,
 		Places:    settings.Schedule.Places,
 		Delivery:  settings.Website.Delivery,
 		ReplyTime: settings.Website.ReplyTime,

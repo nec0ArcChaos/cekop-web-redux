@@ -50,15 +50,21 @@
 
 .weekdays,
 .dates,
-.times {
+.times,
+.choices {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: clamp(0.25rem, 1.2vw, 0.5rem);
 }
 
-.times {
+.times,
+.choices {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 0.625rem;
+}
+
+.choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .weekdays {
@@ -88,6 +94,7 @@
 
 .date,
 .time,
+.choice,
 .placeholder {
   position: relative;
   display: grid;
@@ -104,6 +111,15 @@
   height: 2.875rem;
 }
 
+.choice {
+  height: auto;
+  min-height: 2.875rem;
+  padding: 0.5rem;
+  font-size: 1rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
 .placeholder {
   opacity: 0.2;
 }
@@ -114,6 +130,21 @@
   font:
     500 0.6875rem/1 var(--font-body),
     sans-serif;
+}
+
+/* "Tutup" shrinks with its day, so it fits on the narrowest phones. */
+.date {
+  container-type: inline-size;
+}
+
+.date .status {
+  font-size: clamp(0.5625rem, 32cqi, 0.6875rem);
+}
+
+/* "Tutup" takes the place of the month, which moves up. */
+.date:has(.status) .month {
+  top: 0.25rem;
+  bottom: auto;
 }
 
 @media (hover: hover) {
@@ -143,6 +174,88 @@
   font-weight: 400;
   text-decoration: line-through;
   opacity: 0.6;
+}
+
+.option[data-status="closed"] input:disabled + span {
+  text-decoration: none;
+}
+
+.option[data-status="full"] input:disabled + span {
+  border-style: solid;
+  background: var(--muted);
+  text-decoration: none;
+  opacity: 1;
+}
+
+.bubble,
+.option[data-status="full"]::after {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.bubble {
+  bottom: calc(100% + 0.625rem);
+  left: 50%;
+  padding: 0.375rem 0.75rem;
+  border-radius: 12px 14px 10px 16px;
+  background: var(--ink);
+  color: var(--page);
+  font:
+    600 0.8125rem/1.2 var(--font-body),
+    sans-serif;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* The tail of the bubble, which points at the day. */
+.option[data-status="full"]::after {
+  content: "";
+  bottom: calc(100% + 0.25rem);
+  left: 50%;
+  border: 0.4375rem solid transparent;
+  border-top-color: var(--ink);
+  border-bottom: 0;
+  transform: translateX(-50%);
+}
+
+@media (hover: hover) {
+  .option:hover .bubble,
+  .option[data-status="full"]:hover::after {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
+.option[data-tapped] .bubble,
+.option[data-tapped]::after {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bubble,
+  .option[data-status="full"]::after {
+    transition:
+      opacity 0.15s,
+      visibility 0.15s;
+  }
+}
+
+/* Near the sides of the week, the bubble grows inwards to stay on the page. */
+.option:nth-child(7n + 1) .bubble,
+.option:nth-child(7n + 2) .bubble {
+  left: 0;
+  transform: none;
+}
+
+.option:nth-child(7n + 6) .bubble,
+.option:nth-child(7n) .bubble {
+  right: 0;
+  left: auto;
+  transform: none;
 }
 
 .input {
@@ -175,6 +288,13 @@ textarea.input {
   display: grid;
   justify-items: start;
   gap: 1rem;
+}
+
+.notice {
+  color: var(--error);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .schedule {

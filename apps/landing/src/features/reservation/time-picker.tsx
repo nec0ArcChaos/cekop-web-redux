@@ -1,6 +1,7 @@
 import styles from "./reservation-form.module.css";
 
 type TimePickerProps = {
+  label: string;
   times: readonly string[];
   openTimes: readonly string[];
   selected: string;
@@ -9,6 +10,7 @@ type TimePickerProps = {
 };
 
 export function TimePicker({
+  label,
   times,
   openTimes,
   selected,
@@ -17,7 +19,7 @@ export function TimePicker({
 }: TimePickerProps) {
   return (
     <fieldset className={styles.group}>
-      <legend className={styles.label}>Jam kedatangan (WIB)</legend>
+      <legend className={styles.label}>{label}</legend>
       <div className={styles.times}>
         {times.map((time) => (
           <label key={time} className={styles.option}>

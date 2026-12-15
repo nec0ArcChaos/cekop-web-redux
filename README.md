@@ -77,17 +77,17 @@ Someone is logged out after 12 hours without using the back office, and after 7 
 
 ### Reservations
 
-Requests from the website still arrive as WhatsApp chats, so staff write them down in the back office, on the page **Reservasi**. A request takes one of that day's places right away, and gives it back when it is declined or cancelled. Confirming it opens WhatsApp with a message that is ready to send.
+Requests from the form on the website arrive in the back office, on the page **Reservasi**, through the reservation gateway described below. Until the mini PC is running, the live website sends them as WhatsApp chats instead, and staff write them down on that page. A request takes one of that day's places right away, and gives it back when it is declined or cancelled. Confirming it opens WhatsApp with a message that is ready to send.
 
 Owners and admins choose the times, the places per day, the closed days, the WhatsApp messages and what the form on the website offers in **Reservasi** > **Pengaturan**. On a closed day nothing new can be booked or confirmed. Reservations from before stay until staff move or cancel them, and the page lists which dates still have any.
 
-The website does not know these settings yet. After changing the times or the number of places, change them in `apps/landing/src/config/site.ts` too.
+The form on the website reads these settings from the gateway. When it cannot reach the gateway, it offers the times, places per day and days ahead in `apps/landing/src/config/site.ts`, so keep those the same as the settings.
 
 What customers write about their feelings is sensitive. Their stories, WhatsApp numbers and addresses are erased 30 days after the visit, see `server/internal/reservations/erase.go`. They must not end up in a log or in the change log.
 
 ### Reservation gateway
 
-The website will send requests to the server through the gateway, which listens on a port of its own: http://localhost:8081. On the mini PC, only this port is to be reachable from the internet, through a Cloudflare tunnel. Until then, the website keeps using WhatsApp.
+The website sends requests to the server through the gateway, which listens on a port of its own: http://localhost:8081. On the mini PC, only this port is to be reachable from the internet, through a Cloudflare tunnel. Until then, the live website keeps using WhatsApp.
 
 The gateway can do two things: show which days can still be booked, and take in a request. It cannot read any reservation. A request waits in **Reservasi** like the ones that staff write down, takes a place right away, and is shown as sent by the customer. A WhatsApp number can have one open reservation per day.
 
@@ -96,6 +96,14 @@ The gateway can do two things: show which days can still be booked, and take in 
 - A check against bots comes with the mini PC.
 
 Its routes are in `server/internal/reservations/website_routes.go`. A test fails when one is added, because everyone on the internet can use it.
+
+With the gateway, the form greys out the days that are full, marks the closed days, asks for the customer's WhatsApp number and sends the request. It also offers delivery when that is switched on in the settings. When the form has no address for the gateway, or the gateway does not answer, it opens WhatsApp with the request typed in, as before.
+
+`pnpm dev:landing` uses the gateway of `pnpm dev:server` on this computer. A build uses `gateway` in `apps/landing/src/config/site.ts`, which is empty for now, or `NEXT_PUBLIC_GATEWAY_URL` when that is set. To switch the gateway on for the live website:
+
+1. Set its address on the internet as `gateway` in `site.ts`.
+2. Add `connect-src 'self'` and the same address to the policy in `apps/landing/public/_headers`. Browsers block the requests otherwise, and a test fails.
+3. Add the website's address to `GATEWAY_ORIGINS` on the mini PC.
 
 ### Products
 
@@ -153,7 +161,7 @@ Changes that someone may ask about later, such as who gave an employee another r
 
 ## Website
 
-The café's details, WhatsApp number, reservation times and booking window are in `apps/landing/src/config/site.ts`. Each section of the page has its own file in `apps/landing/src/sections`.
+The café's details, WhatsApp number, the address of the reservation gateway and the reservation times for when it cannot be reached are in `apps/landing/src/config/site.ts`. Each section of the page has its own file in `apps/landing/src/sections`.
 
 The picture shown when the link is shared is `src/app/opengraph-image.png` (1200 × 630). It is a still of the top of the page, so replace it when the headline or illustration changes.
 

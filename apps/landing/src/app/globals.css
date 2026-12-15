@@ -9,6 +9,7 @@
   --ink-soft: #3d5a99;
   --accent: #2962f0;
   --on-accent: #ffffff;
+  --muted: #d9dde5;
   --error: #c2304d;
 
   --art-line: #12306b;
@@ -31,6 +32,7 @@
     --ink-soft: #a9c3f5;
     --accent: #7ba6ff;
     --on-accent: #0c1a3d;
+    --muted: #3b4560;
     --error: #ff9db0;
 
     --art-wall: #86abea;

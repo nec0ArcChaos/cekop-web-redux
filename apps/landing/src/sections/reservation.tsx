@@ -1,3 +1,4 @@
+import { site } from "@/config/site";
 import { ReservationForm } from "@/features/reservation/reservation-form";
 import styles from "./reservation.module.css";
 
@@ -10,7 +11,7 @@ export function Reservation() {
         menu dan bartender yang pas.
       </p>
       <div className={styles.card}>
-        <ReservationForm />
+        <ReservationForm gateway={site.reservation.gateway} />
       </div>
     </section>
   );
