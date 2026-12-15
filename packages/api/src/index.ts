@@ -20,6 +20,7 @@ export type ReservationOptions = Schemas["ReservationOptions"];
 export type ReservationSettings = Schemas["ReservationSettings"];
 export type ReservationSchedule = Schemas["ReservationSchedule"];
 export type ReservationMessages = Schemas["ReservationMessages"];
+export type ReservationWebsite = Schemas["ReservationWebsite"];
 export type Preparation = Schemas["Preparation"];
 export type Bartender = Schemas["Bartender"];
 export type Closing = Schemas["Closing"];

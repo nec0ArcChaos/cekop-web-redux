@@ -88,8 +88,24 @@ func (q *Queries) EditReservationSchedule(ctx context.Context, arg EditReservati
 	return err
 }
 
+const editReservationWebsite = `-- name: EditReservationWebsite :exec
+UPDATE reservation_settings
+SET days_ahead = $1, offers_delivery = $2, reply_time = $3
+`
+
+type EditReservationWebsiteParams struct {
+	DaysAhead      int32
+	OffersDelivery bool
+	ReplyTime      string
+}
+
+func (q *Queries) EditReservationWebsite(ctx context.Context, arg EditReservationWebsiteParams) error {
+	_, err := q.db.Exec(ctx, editReservationWebsite, arg.DaysAhead, arg.OffersDelivery, arg.ReplyTime)
+	return err
+}
+
 const getReservationSettings = `-- name: GetReservationSettings :one
-SELECT id, times, places, visit_message, delivery_message, on_the_way_message, declined_message FROM reservation_settings
+SELECT id, times, places, visit_message, delivery_message, on_the_way_message, declined_message, days_ahead, offers_delivery, reply_time FROM reservation_settings
 `
 
 func (q *Queries) GetReservationSettings(ctx context.Context) (ReservationSetting, error) {
@@ -103,6 +119,9 @@ func (q *Queries) GetReservationSettings(ctx context.Context) (ReservationSettin
 		&i.DeliveryMessage,
 		&i.OnTheWayMessage,
 		&i.DeclinedMessage,
+		&i.DaysAhead,
+		&i.OffersDelivery,
+		&i.ReplyTime,
 	)
 	return i, err
 }
@@ -147,7 +166,7 @@ func (q *Queries) ListClosings(ctx context.Context, arg ListClosingsParams) ([]C
 }
 
 const lockReservationSettings = `-- name: LockReservationSettings :one
-SELECT id, times, places, visit_message, delivery_message, on_the_way_message, declined_message FROM reservation_settings
+SELECT id, times, places, visit_message, delivery_message, on_the_way_message, declined_message, days_ahead, offers_delivery, reply_time FROM reservation_settings
 FOR NO KEY UPDATE
 `
 
@@ -162,6 +181,9 @@ func (q *Queries) LockReservationSettings(ctx context.Context) (ReservationSetti
 		&i.DeliveryMessage,
 		&i.OnTheWayMessage,
 		&i.DeclinedMessage,
+		&i.DaysAhead,
+		&i.OffersDelivery,
+		&i.ReplyTime,
 	)
 	return i, err
 }

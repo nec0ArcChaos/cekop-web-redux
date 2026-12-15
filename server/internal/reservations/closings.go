@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -80,7 +79,7 @@ func (s *Service) closings(ctx context.Context) ([]Closing, error) {
 }
 
 func (s *Service) addClosing(ctx context.Context, by auth.User, input ClosingInput) error {
-	input.Reason = strings.TrimSpace(input.Reason)
+	input.Reason = plainText(input.Reason, false)
 	if err := checkDate("from", input.From); err != nil {
 		return err
 	}

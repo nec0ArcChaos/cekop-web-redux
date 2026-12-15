@@ -84,6 +84,9 @@ type ReservationSetting struct {
 	DeliveryMessage string
 	OnTheWayMessage string
 	DeclinedMessage string
+	DaysAhead       int32
+	OffersDelivery  bool
+	ReplyTime       string
 }
 
 type Role struct {

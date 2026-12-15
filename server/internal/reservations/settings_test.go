@@ -118,6 +118,47 @@ func TestMessages(t *testing.T) {
 	}
 }
 
+func TestWebsiteSettings(t *testing.T) {
+	t.Parallel()
+	cafe := open(t)
+	settings := func() reservations.ReservationWebsite {
+		t.Helper()
+		answer := cafe.dika.Send(http.MethodGet, "/reservations/settings", nil)
+		return apitest.Read[reservations.ReservationSettings](t, answer).Website
+	}
+	want := reservations.ReservationWebsite{DaysAhead: 14, Delivery: false, ReplyTime: "Kami balas di jam buka."}
+	if got := settings(); got != want {
+		t.Errorf("to start with: %+v, want %+v", got, want)
+	}
+
+	cafe.save("/website", map[string]any{"daysAhead": 30, "delivery": true, "replyTime": " Kami balas\nsebelum jam 10. "})
+	want = reservations.ReservationWebsite{DaysAhead: 30, Delivery: true, ReplyTime: "Kami balas sebelum jam 10."}
+	if got := settings(); got != want {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+
+	for name, tt := range map[string]struct {
+		daysAhead any
+		replyTime string
+		want      string
+	}{
+		"no days":       {0, "Kami balas di jam buka.", `"name":"daysAhead","message":"Minimal 1."`},
+		"too many days": {61, "Kami balas di jam buka.", `"name":"daysAhead","message":"Maksimal 60."`},
+		"no answer":     {14, " ", `"name":"replyTime","message":"Wajib diisi."`},
+		"a long answer": {14, strings.Repeat("a", 101), `"name":"replyTime","message":"Maksimal 100 karakter."`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			body := map[string]any{"daysAhead": tt.daysAhead, "delivery": false, "replyTime": tt.replyTime}
+			apitest.Expect(t, cafe.dika.Send(http.MethodPut, "/reservations/settings/website", body), http.StatusUnprocessableEntity, tt.want)
+		})
+	}
+
+	logged := `dika reservation_settings.edited {"changes": {"delivery": {"to": true, "from": false}, "daysAhead": {"to": 30, "from": 14}, "replyTime": {"to": "Kami balas sebelum jam 10.", "from": "Kami balas di jam buka."}}}`
+	if got := cafe.ChangeLog("reservation_settings", 1); !slices.Equal(got, []string{logged}) {
+		t.Errorf("log:\n%s\nwant:\n%s", strings.Join(got, "\n"), logged)
+	}
+}
+
 func TestClosing(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
@@ -212,6 +253,7 @@ func TestSettingsHaveTheirOwnPermission(t *testing.T) {
 		{http.MethodGet, "/reservations/settings"},
 		{http.MethodPut, "/reservations/settings/schedule"},
 		{http.MethodPut, "/reservations/settings/messages"},
+		{http.MethodPut, "/reservations/settings/website"},
 		{http.MethodGet, "/reservations/closings"},
 		{http.MethodPost, "/reservations/closings"},
 		{http.MethodDelete, "/reservations/closings/1"},

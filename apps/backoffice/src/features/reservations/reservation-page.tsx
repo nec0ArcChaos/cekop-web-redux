@@ -122,7 +122,7 @@ function DetailsSection({ reservation }: { reservation: Reservation }) {
           Bartender: bartender,
           Menu: menu,
           Total: total > 0 && formatRupiah(total),
-          "Dicatat oleh": addedBy,
+          "Dicatat oleh": addedBy ?? "Pelanggan, lewat website",
         }}
       />
     </Section>

@@ -17,6 +17,10 @@ SET
     on_the_way_message = $3,
     declined_message = $4;
 
+-- name: EditReservationWebsite :exec
+UPDATE reservation_settings
+SET days_ahead = $1, offers_delivery = $2, reply_time = $3;
+
 -- name: ListClosings :many
 -- Finds the ones that have at least one day from the first date until the last.
 -- Leave out the last date to find everything after the first.

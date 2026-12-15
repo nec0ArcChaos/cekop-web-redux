@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -17,6 +18,8 @@ func setDatabaseVars(t *testing.T) {
 func TestLoadUsesLocalAddressByDefault(t *testing.T) {
 	setDatabaseVars(t)
 	t.Setenv("HTTP_ADDR", "")
+	t.Setenv("GATEWAY_ADDR", "")
+	t.Setenv("GATEWAY_ORIGINS", "")
 
 	cfg, err := Load("")
 	if err != nil {
@@ -24,6 +27,44 @@ func TestLoadUsesLocalAddressByDefault(t *testing.T) {
 	}
 	if cfg.HTTPAddr != defaultHTTPAddr {
 		t.Errorf("HTTPAddr = %q, want %q", cfg.HTTPAddr, defaultHTTPAddr)
+	}
+	if cfg.GatewayAddr != defaultGatewayAddr {
+		t.Errorf("GatewayAddr = %q, want %q", cfg.GatewayAddr, defaultGatewayAddr)
+	}
+	if !slices.Equal(cfg.GatewayOrigins, defaultGatewayOrigins) {
+		t.Errorf("GatewayOrigins = %q, want %q", cfg.GatewayOrigins, defaultGatewayOrigins)
+	}
+}
+
+func TestLoadReadsTheAddressesOfTheWebsite(t *testing.T) {
+	setDatabaseVars(t)
+	t.Setenv("GATEWAY_ORIGINS", " https://Cerita-Kopi.cekop.workers.dev/ ,, http://localhost:3000")
+
+	cfg, err := Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"https://cerita-kopi.cekop.workers.dev", "http://localhost:3000"}
+	if !slices.Equal(cfg.GatewayOrigins, want) {
+		t.Errorf("GatewayOrigins = %q, want %q", cfg.GatewayOrigins, want)
+	}
+}
+
+func TestLoadRefusesWhatIsNoWebsite(t *testing.T) {
+	setDatabaseVars(t)
+	for _, origin := range []string{
+		"cerita-kopi.cekop.workers.dev",
+		"https://cerita-kopi.cekop.workers.dev/reservasi",
+		"https://cerita-kopi.cekop.workers.dev?ref=1",
+		"https://admin@cerita-kopi.cekop.workers.dev",
+		"ftp://cerita-kopi.cekop.workers.dev",
+		"https://",
+	} {
+		t.Setenv("GATEWAY_ORIGINS", "http://localhost:3000,"+origin)
+		_, err := Load("")
+		if err == nil || !strings.Contains(err.Error(), "GATEWAY_ORIGINS: \""+origin) {
+			t.Errorf("%s: error %v", origin, err)
+		}
 	}
 }
 

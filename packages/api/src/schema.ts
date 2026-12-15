@@ -399,6 +399,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reservations/settings/website": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change what the reservation form on the website offers */
+        put: operations["edit-reservation-website"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reservations/waiting": {
         parameters: {
             query?: never;
@@ -929,12 +946,24 @@ export interface components {
         ReservationSettings: {
             messages: components["schemas"]["ReservationMessages"];
             schedule: components["schemas"]["ReservationSchedule"];
+            website: components["schemas"]["ReservationWebsite"];
         };
         ReservationStatusChange: {
             /** @enum {string} */
             status: "waiting" | "confirmed" | "on_the_way" | "done" | "no_show" | "declined" | "cancelled";
             /** Format: int32 */
             version: number;
+        };
+        ReservationWebsite: {
+            /**
+             * Format: int32
+             * @description How many days customers can choose from, counted from the first one with a time that has not started yet
+             */
+            daysAhead: number;
+            /** @description Whether customers can ask for a delivery */
+            delivery: boolean;
+            /** @description When the café answers, which customers read after sending a request */
+            replyTime: string;
         };
         Role: {
             /**
@@ -1877,6 +1906,37 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReservationSchedule"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "edit-reservation-website": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationWebsite"];
             };
         };
         responses: {

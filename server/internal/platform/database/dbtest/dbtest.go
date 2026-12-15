@@ -43,7 +43,8 @@ func New(t *testing.T) *pgxpool.Pool {
 		}
 	})
 
-	pool, err := pgxpool.New(ctx, "dbname="+name)
+	// With room for tests that send many requests at once.
+	pool, err := pgxpool.New(ctx, "dbname="+name+" pool_max_conns=30")
 	if err != nil {
 		t.Fatal(err)
 	}

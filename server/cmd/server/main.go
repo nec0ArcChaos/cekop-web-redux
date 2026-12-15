@@ -1,4 +1,5 @@
-// The server behind the back office and the POS.
+// The server behind the back office and the POS, and the gateway that the
+// website sends reservations to.
 //
 //	server                       serve the API
 //	server create-owner          make the first account
@@ -13,6 +14,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -21,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ceritakopi/server/internal/api"
+	"ceritakopi/server/internal/gateway"
 	"ceritakopi/server/internal/platform/config"
 	"ceritakopi/server/internal/platform/database"
 	"ceritakopi/server/internal/platform/httpserver"
@@ -75,16 +78,29 @@ func serve(envFile string) error {
 	}
 	defer db.Close()
 
-	listener, err := net.Listen("tcp", cfg.HTTPAddr)
+	backOffice, err := net.Listen("tcp", cfg.HTTPAddr)
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
-	slog.Info("server ready", "address", listener.Addr())
+	website, err := net.Listen("tcp", cfg.GatewayAddr)
+	if err != nil {
+		backOffice.Close()
+		return fmt.Errorf("listen for the website: %w", err)
+	}
+	slog.Info("server ready", "address", backOffice.Addr(), "gateway", website.Addr())
 	go reservations.NewService(db).EraseRegularly(ctx)
 
-	srv := httpserver.New(db, api.Prefix, api.New(db).Adapter())
-	failed := make(chan error, 1)
-	go func() { failed <- srv.Serve(listener) }()
+	servers := []struct {
+		listener net.Listener
+		server   *http.Server
+	}{
+		{backOffice, httpserver.New(db, api.Prefix, api.New(db).Adapter())},
+		{website, gateway.New(db, cfg.GatewayOrigins)},
+	}
+	failed := make(chan error, len(servers))
+	for _, s := range servers {
+		go func() { failed <- s.server.Serve(s.listener) }()
+	}
 
 	select {
 	case err := <-failed:
@@ -95,7 +111,11 @@ func serve(envFile string) error {
 	slog.Info("shutting down")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
-	return srv.Shutdown(shutdownCtx)
+	var errs []error
+	for _, s := range servers {
+		errs = append(errs, s.server.Shutdown(shutdownCtx))
+	}
+	return errors.Join(errs...)
 }
 
 // withDatabase runs a command that needs the database but not the server.

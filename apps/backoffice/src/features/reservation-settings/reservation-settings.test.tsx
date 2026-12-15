@@ -17,6 +17,11 @@ const settings: ReservationSettings = {
     onTheWay: "",
     declined: "Maaf, {nama}.",
   },
+  website: {
+    daysAhead: 14,
+    delivery: false,
+    replyTime: "Kami balas di jam buka.",
+  },
 };
 
 const christmas: Closing = {
@@ -84,6 +89,43 @@ test("changes the times and the number of places", async () => {
   expect(sentTo("PUT /api/reservations/settings/schedule")).toEqual({
     times: ["10.00", "14:30", "19:00"],
     places: 8,
+  });
+});
+
+test("changes what the form on the website offers", async () => {
+  openPage("/reservasi/pengaturan", dika);
+  const website = await section("Formulir di website");
+  const days = website.getByLabelText<HTMLInputElement>(
+    "Bisa dipesan untuk berapa hari ke depan",
+  );
+  const delivery = website.getByLabelText<HTMLInputElement>(
+    "Pelanggan bisa minta diantar",
+  );
+  const reply = website.getByLabelText<HTMLInputElement>("Kapan kami membalas");
+  expect([days.value, delivery.checked, reply.value]).toEqual([
+    "14",
+    false,
+    "Kami balas di jam buka.",
+  ]);
+
+  const message = "Maksimal 60.";
+  refuse("PUT /api/reservations/settings/website", 422, message, [
+    { name: "daysAhead", message },
+  ]);
+  await replace(days, "90");
+  await userEvent.click(website.getByRole("button", { name: "Simpan" }));
+  await website.findByText(message);
+
+  answer("PUT /api/reservations/settings/website", { status: 204 });
+  await replace(days, "30");
+  await userEvent.click(delivery);
+  await replace(reply, "Kami balas sebelum jam 10.");
+  await userEvent.click(website.getByRole("button", { name: "Simpan" }));
+  await website.findByText("Perubahan sudah disimpan.");
+  expect(sentTo("PUT /api/reservations/settings/website")).toEqual({
+    daysAhead: 30,
+    delivery: true,
+    replyTime: "Kami balas sebelum jam 10.",
   });
 });
 

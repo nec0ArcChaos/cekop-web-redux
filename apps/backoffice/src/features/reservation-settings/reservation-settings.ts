@@ -4,6 +4,7 @@ import {
   type ClosingInput,
   type ReservationMessages,
   type ReservationSchedule,
+  type ReservationWebsite,
 } from "@cerita-kopi/api";
 import { queryOptions, useMutation } from "@tanstack/react-query";
 import { useRefresh } from "../../lib/use-refresh.ts";
@@ -35,6 +36,14 @@ export function useEditMessages() {
   return useMutation({
     mutationFn: (body: ReservationMessages) =>
       call(api.PUT("/reservations/settings/messages", { body })),
+    ...useRefresh(reservationsKey),
+  });
+}
+
+export function useEditWebsite() {
+  return useMutation({
+    mutationFn: (body: ReservationWebsite) =>
+      call(api.PUT("/reservations/settings/website", { body })),
     ...useRefresh(reservationsKey),
   });
 }

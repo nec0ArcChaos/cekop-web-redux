@@ -19,6 +19,7 @@ import (
 
 	"ceritakopi/server/internal/api"
 	"ceritakopi/server/internal/auth"
+	"ceritakopi/server/internal/gateway"
 	"ceritakopi/server/internal/platform/database/dbtest"
 )
 
@@ -44,6 +45,18 @@ func Start(t *testing.T) App {
 	server := httptest.NewServer(api.New(db).Adapter())
 	t.Cleanup(server.Close)
 	return App{DB: db, t: t, url: server.URL + api.Prefix}
+}
+
+// websiteOrigin is where the website is in tests.
+const websiteOrigin = "https://website.test"
+
+// Website returns a visitor of the website, whose browser sends requests to the
+// gateway. Each call starts a gateway of its own, which does not know anyone yet.
+func (a App) Website() Device {
+	a.t.Helper()
+	server := httptest.NewServer(gateway.Handler(a.DB, []string{websiteOrigin}))
+	a.t.Cleanup(server.Close)
+	return Device{t: a.t, url: server.URL}
 }
 
 // Exec changes the database without the API.
@@ -79,6 +92,7 @@ type Device struct {
 	client http.Client
 	t      *testing.T
 	url    string
+	header http.Header
 
 	unattended bool
 }
@@ -117,6 +131,13 @@ func (a App) AddEmployee(name, role string) Device {
 // each other's way.
 func (a App) AtOnce(table string, send func() Response) []Response {
 	a.t.Helper()
+	return a.ManyAtOnce(3, table, func(int) Response { return send() })
+}
+
+// ManyAtOnce is like AtOnce, for any number of requests that can each be
+// different.
+func (a App) ManyAtOnce(count int, table string, send func(i int) Response) []Response {
+	a.t.Helper()
 	ctx, cancel := context.WithTimeout(a.t.Context(), 30*time.Second)
 	defer cancel()
 	tx, err := a.DB.Begin(ctx)
@@ -128,10 +149,10 @@ func (a App) AtOnce(table string, send func() Response) []Response {
 		a.t.Fatal(err)
 	}
 
-	answers := make([]Response, 3)
+	answers := make([]Response, count)
 	var sending sync.WaitGroup
 	for i := range answers {
-		sending.Go(func() { answers[i] = send() })
+		sending.Go(func() { answers[i] = send(i) })
 	}
 	for waiting := 0; waiting < len(answers); {
 		// A transaction would otherwise see the same activity every time.
@@ -150,6 +171,16 @@ func (a App) AtOnce(table string, send func() Response) []Response {
 	}
 	sending.Wait()
 	return answers
+}
+
+// With returns the same device, which sends a header with every request.
+func (d Device) With(key, value string) Device {
+	d.header = d.header.Clone()
+	if d.header == nil {
+		d.header = http.Header{}
+	}
+	d.header.Set(key, value)
+	return d
 }
 
 // Unattended returns the same device after everyone has walked away from it.
@@ -177,6 +208,9 @@ func (d Device) Send(method, path string, body any) Response {
 	request, err := http.NewRequestWithContext(context.Background(), method, d.url+path, bytes.NewReader(content))
 	if err != nil {
 		d.t.Fatal(err)
+	}
+	for key, values := range d.header {
+		request.Header[key] = values
 	}
 	if d.unattended {
 		request.Header.Set("Unattended", "1")

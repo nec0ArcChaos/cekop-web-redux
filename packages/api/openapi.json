@@ -940,11 +940,15 @@
           },
           "schedule": {
             "$ref": "#/components/schemas/ReservationSchedule"
+          },
+          "website": {
+            "$ref": "#/components/schemas/ReservationWebsite"
           }
         },
         "required": [
           "schedule",
-          "messages"
+          "messages",
+          "website"
         ],
         "type": "object"
       },
@@ -971,6 +975,33 @@
         "required": [
           "version",
           "status"
+        ],
+        "type": "object"
+      },
+      "ReservationWebsite": {
+        "additionalProperties": false,
+        "properties": {
+          "daysAhead": {
+            "description": "How many days customers can choose from, counted from the first one with a time that has not started yet",
+            "format": "int32",
+            "maximum": 60,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "delivery": {
+            "description": "Whether customers can ask for a delivery",
+            "type": "boolean"
+          },
+          "replyTime": {
+            "description": "When the café answers, which customers read after sending a request",
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "daysAhead",
+          "delivery",
+          "replyTime"
         ],
         "type": "object"
       },
@@ -2283,6 +2314,37 @@
           }
         },
         "summary": "Change when customers can come, and how many of them"
+      }
+    },
+    "/reservations/settings/website": {
+      "put": {
+        "operationId": "edit-reservation-website",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationWebsite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change what the reservation form on the website offers"
       }
     },
     "/reservations/waiting": {

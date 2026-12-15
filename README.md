@@ -79,11 +79,23 @@ Someone is logged out after 12 hours without using the back office, and after 7 
 
 Requests from the website still arrive as WhatsApp chats, so staff write them down in the back office, on the page **Reservasi**. A request takes one of that day's places right away, and gives it back when it is declined or cancelled. Confirming it opens WhatsApp with a message that is ready to send.
 
-Owners and admins choose the times, the places per day, the closed days and the WhatsApp messages in **Reservasi** > **Pengaturan**. On a closed day nothing new can be booked or confirmed. Reservations from before stay until staff move or cancel them, and the page lists which dates still have any.
+Owners and admins choose the times, the places per day, the closed days, the WhatsApp messages and what the form on the website offers in **Reservasi** > **Pengaturan**. On a closed day nothing new can be booked or confirmed. Reservations from before stay until staff move or cancel them, and the page lists which dates still have any.
 
 The website does not know these settings yet. After changing the times or the number of places, change them in `apps/landing/src/config/site.ts` too.
 
 What customers write about their feelings is sensitive. Their stories, WhatsApp numbers and addresses are erased 30 days after the visit, see `server/internal/reservations/erase.go`. They must not end up in a log or in the change log.
+
+### Reservation gateway
+
+The website will send requests to the server through the gateway, which listens on a port of its own: http://localhost:8081. On the mini PC, only this port is to be reachable from the internet, through a Cloudflare tunnel. Until then, the website keeps using WhatsApp.
+
+The gateway can do two things: show which days can still be booked, and take in a request. It cannot read any reservation. A request waits in **Reservasi** like the ones that staff write down, takes a place right away, and is shown as sent by the customer. A WhatsApp number can have one open reservation per day.
+
+- Browsers can only use the gateway on the website, at the addresses in `GATEWAY_ORIGINS`. Without that setting, these are the website on this computer, with `pnpm dev:landing` and `pnpm preview:landing`.
+- Each visitor can send 5 requests in a row, and after that one every 12 minutes. Behind the tunnel, Cloudflare tells the gateway who the visitor is. The limits start over when the server restarts.
+- A check against bots comes with the mini PC.
+
+Its routes are in `server/internal/reservations/website_routes.go`. A test fails when one is added, because everyone on the internet can use it.
 
 ### Products
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -36,9 +35,9 @@ type ReservationInput struct {
 
 // clean returns the input as it will be saved, and when the visit starts.
 func (in ReservationInput) clean() (ReservationInput, time.Time, error) {
-	in.Name = strings.TrimSpace(in.Name)
-	in.Address = strings.TrimSpace(in.Address)
-	in.Story = strings.TrimSpace(in.Story)
+	in.Name = plainText(in.Name, false)
+	in.Address = plainText(in.Address, true)
+	in.Story = plainText(in.Story, true)
 	if !in.Delivery {
 		in.Address = ""
 	}
@@ -252,7 +251,7 @@ func savePreparation(ctx context.Context, queries *dbgen.Queries, before Reserva
 	if !known {
 		return apierror.Invalid("bartenderId", "Pilih bartendernya.")
 	}
-	menu := strings.TrimSpace(input.Menu)
+	menu := plainText(input.Menu, false)
 	if menu == "" {
 		return apierror.Invalid("menu", "Wajib diisi.")
 	}

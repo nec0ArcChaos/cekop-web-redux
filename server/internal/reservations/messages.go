@@ -29,7 +29,7 @@ func (m ReservationMessages) clean() (ReservationMessages, error) {
 		{"onTheWay", &m.OnTheWay, "{nama}, {tanggal}, {jam}, {menu}, {total}"},
 		{"declined", &m.Declined, "{nama}, {tanggal}, {jam}"}, // nothing has been chosen yet
 	} {
-		*message.text = strings.TrimSpace(*message.text)
+		*message.text = plainText(*message.text, true)
 
 		var empty []string
 		for _, placeholder := range strings.Split(message.known, ", ") {

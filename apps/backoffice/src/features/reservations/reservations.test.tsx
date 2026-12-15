@@ -410,6 +410,16 @@ test("keeps a bartender who has left", async () => {
   expect(field.selectedOptions[0].text).toBe("Tono");
 });
 
+test.each([
+  [undefined, "Pelanggan, lewat website"],
+  ["Bayu", "Bayu"],
+])("says who wrote it down: %s", async (addedBy, shown) => {
+  answer("GET /api/reservations/7", { body: { ...rina, addedBy } });
+  openPage("/reservasi/7", sari);
+  const name = await screen.findByText("Dicatat oleh");
+  expect(name.nextElementSibling?.textContent).toBe(shown);
+});
+
 test("explains why an old reservation has no story", async () => {
   const old = { ...confirmed, whatsapp: "", story: "", erased: true };
   answer("GET /api/reservations/7", { body: old });
