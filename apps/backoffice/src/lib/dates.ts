@@ -22,6 +22,20 @@ export const isDate = (text: string) =>
   !Number.isNaN(Date.parse(text)) &&
   addDays(text, 0) === text;
 
+/** Months are written like "2026-12". */
+export const monthOf = (date: string) => date.slice(0, "2026-12".length);
+
+export function addMonths(month: string, months: number): string {
+  const date = new Date(month);
+  date.setUTCMonth(date.getUTCMonth() + months);
+  return monthOf(date.toISOString());
+}
+
+export const firstDayOf = (month: string) => `${month}-01`;
+
+export const lastDayOf = (month: string) =>
+  addDays(firstDayOf(addMonths(month, 1)), -1);
+
 function dateFormat(options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat("id-ID", { ...options, timeZone: "UTC" });
 }
@@ -38,6 +52,7 @@ const shortDate = dateFormat({
   month: "short",
 });
 const dateOnly = dateFormat({ day: "numeric", month: "long", year: "numeric" });
+const dayAndMonth = dateFormat({ day: "numeric", month: "short" });
 const weekday = dateFormat({ weekday: "short" });
 const monthAndYear = dateFormat({ month: "long", year: "numeric" });
 
@@ -47,6 +62,19 @@ export const formatLongDate = (date: string) => longDate.format(new Date(date));
 /** "Sab, 19 Des" */
 export const formatShortDate = (date: string) =>
   shortDate.format(new Date(date));
+
+/** What people call a date, if it is today or yesterday. */
+export const nameOfDate = (date: string, today: string): string | undefined =>
+  ["Hari ini", "Kemarin"][daysBetween(date, today)];
+
+/** "19 Des jam 22:14", in the café, for a moment such as 2026-12-19T15:14:00Z. */
+export function formatMoment(moment: string): string {
+  const local = new Date(Date.parse(moment) + WIB_OFFSET);
+  const time = local
+    .toISOString()
+    .slice("2026-12-19T".length, -":00.000Z".length);
+  return `${dayAndMonth.format(local)} jam ${time}`;
+}
 
 /** "20–28 Maret 2027", or a long date if it is only one day. */
 export const formatPeriod = (first: string, last: string) =>

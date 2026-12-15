@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { Link } from "react-router";
 import styles from "./button.module.css";
 
-type Look = "primary" | "secondary";
+export type Look = "primary" | "secondary";
 
 /**
  * Counts a double click as one. By the second one, something else can be in the

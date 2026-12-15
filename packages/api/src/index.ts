@@ -31,6 +31,12 @@ export type ProductInput = Schemas["ProductInput"];
 export type ProductEdit = Schemas["ProductEdit"];
 export type Variant = Schemas["Variant"];
 export type VariantInput = Schemas["VariantInput"];
+export type DayTotal = Schemas["DayTotal"];
+export type DaySales = Schemas["DaySales"];
+export type Sale = Schemas["Sale"];
+export type SoldItem = Schemas["SoldItem"];
+export type SalesInput = Schemas["SalesInput"];
+export type SalesCancellation = Schemas["SalesCancellation"];
 
 /** Use it through `call`, for example `call(api.GET("/me"))`. */
 export const api = createClient<paths>({ baseUrl: `${location.origin}/api` });

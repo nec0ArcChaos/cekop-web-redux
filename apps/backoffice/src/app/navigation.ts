@@ -1,8 +1,9 @@
-import type { Permission } from "@cerita-kopi/api";
+import type { Permission, User } from "@cerita-kopi/api";
 import {
   CalendarHeart,
   Coffee,
   House,
+  ReceiptText,
   UserRound,
   UsersRound,
   type LucideIcon,
@@ -10,7 +11,7 @@ import {
 import type { ComponentType } from "react";
 import { WaitingCount } from "../features/reservations/waiting-count.tsx";
 
-type NavigationItem = {
+export type NavigationItem = {
   to: string;
   label: string;
   icon: LucideIcon;
@@ -20,8 +21,8 @@ type NavigationItem = {
   Count?: ComponentType;
 };
 
-/** The menu, in this order. */
-export const navigation: NavigationItem[] = [
+/** The menu, in this order. What is needed most often comes first. */
+const navigation: NavigationItem[] = [
   { to: "/", label: "Hari ini", icon: House },
   {
     to: "/reservasi",
@@ -32,6 +33,12 @@ export const navigation: NavigationItem[] = [
   },
   { to: "/produk", label: "Produk", icon: Coffee },
   {
+    to: "/penjualan",
+    label: "Penjualan",
+    icon: ReceiptText,
+    permission: "sales",
+  },
+  {
     to: "/karyawan",
     label: "Karyawan",
     icon: UsersRound,
@@ -39,3 +46,15 @@ export const navigation: NavigationItem[] = [
   },
   { to: "/akun", label: "Akun", icon: UserRound },
 ];
+
+/** How many items fit next to each other on a phone. */
+const places = 5;
+
+/** The menu of a user. On a phone, `more` is on a page of its own. */
+export function navigationOf({ permissions }: User) {
+  const items = navigation.filter(
+    ({ permission }) => !permission || permissions.includes(permission),
+  );
+  const main = items.length > places ? places - 1 : places;
+  return { main: items.slice(0, main), more: items.slice(main) };
+}

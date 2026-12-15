@@ -1,12 +1,16 @@
 import { afterEach, expect, test, vi } from "vitest";
 import {
   addDays,
+  addMonths,
   daysBetween,
   formatLongDate,
+  formatMoment,
   formatMonths,
   formatPeriod,
   formatShortDate,
   isDate,
+  lastDayOf,
+  nameOfDate,
   today,
 } from "./dates.ts";
 
@@ -28,11 +32,34 @@ test("counts days across months and years", () => {
   expect(daysBetween("2026-12-19", "2026-12-18")).toBe(-1);
 });
 
+test("counts months, however long they are", () => {
+  expect(addMonths("2026-12", 1)).toBe("2027-01");
+  expect(addMonths("2027-01", -2)).toBe("2026-11");
+  expect(lastDayOf("2027-02")).toBe("2027-02-28");
+  expect(lastDayOf("2028-02")).toBe("2028-02-29");
+  expect(lastDayOf("2026-12")).toBe("2026-12-31");
+});
+
 test("only accepts dates that exist", () => {
   expect(isDate("2026-12-19")).toBe(true);
   for (const wrong of ["2026-02-30", "2026-13-01", "19-12-2026", "besok", ""]) {
     expect(isDate(wrong), wrong).toBe(false);
   }
+});
+
+test("has a name for today and yesterday", () => {
+  expect(nameOfDate("2027-01-01", "2027-01-01")).toBe("Hari ini");
+  expect(nameOfDate("2026-12-31", "2027-01-01")).toBe("Kemarin");
+  expect(nameOfDate("2026-12-30", "2027-01-01")).toBeUndefined();
+  expect(nameOfDate("2027-01-02", "2027-01-01")).toBeUndefined();
+});
+
+test("writes a moment as the clock in the café shows it", () => {
+  expect(formatMoment("2026-12-18T16:59:59.999Z")).toBe("18 Des jam 23:59");
+  expect(formatMoment("2026-12-18T17:00:00Z")).toBe("19 Des jam 00:00");
+  expect(formatMoment("2026-12-19T01:05:00.123456+07:00")).toBe(
+    "19 Des jam 01:05",
+  );
 });
 
 test("writes dates in Indonesian", () => {

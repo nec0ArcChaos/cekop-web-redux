@@ -6,7 +6,7 @@ import {
   type ReactNode,
   type SubmitEvent,
 } from "react";
-import { Button } from "./button.tsx";
+import { Button, type Look } from "./button.tsx";
 import { FormContext, type Answer, type Mistakes } from "./form-context.ts";
 import { Notice } from "./notice.tsx";
 import styles from "./form.module.css";
@@ -93,13 +93,15 @@ export function Form<Field extends string>({
   );
 }
 
+type SubmitButtonProps = { look?: Look; children: ReactNode };
+
 /** Also shows the answer, because the start of a long form is out of sight. */
-export function SubmitButton({ children }: { children: ReactNode }) {
+export function SubmitButton({ look, children }: SubmitButtonProps) {
   const { busy, answer } = use(FormContext);
   return (
     <>
       {answer && <Notice kind={answer.kind}>{answer.text}</Notice>}
-      <Button type="submit" aria-busy={busy}>
+      <Button type="submit" look={look} aria-busy={busy}>
         {children}
       </Button>
     </>

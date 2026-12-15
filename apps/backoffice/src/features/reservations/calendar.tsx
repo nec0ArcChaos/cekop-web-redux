@@ -1,6 +1,6 @@
 import type { ReservationDay } from "@cerita-kopi/api";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Link, type LinkProps } from "react-router";
+import { Link } from "react-router";
+import { PeriodNav } from "../../components/period-nav.tsx";
 import {
   addDays,
   formatLongDate,
@@ -24,23 +24,17 @@ export function Calendar({ days, selected }: CalendarProps) {
 
   return (
     <nav className={styles.calendar} aria-label="Tanggal">
-      <div className={styles.heading}>
-        <DateLink
-          className={styles.arrow}
-          date={addDays(selected, -days.length)}
-          aria-label="Dua minggu sebelumnya"
-        >
-          <ChevronLeft size={20} aria-hidden="true" />
-        </DateLink>
-        <p>{formatMonths(first, last)}</p>
-        <DateLink
-          className={styles.arrow}
-          date={addDays(selected, days.length)}
-          aria-label="Dua minggu berikutnya"
-        >
-          <ChevronRight size={20} aria-hidden="true" />
-        </DateLink>
-      </div>
+      <PeriodNav
+        title={formatMonths(first, last)}
+        previous={{
+          to: pageOn(addDays(selected, -days.length)),
+          label: "Dua minggu sebelumnya",
+        }}
+        next={{
+          to: pageOn(addDays(selected, days.length)),
+          label: "Dua minggu berikutnya",
+        }}
+      />
       <div className={styles.weekdays} aria-hidden="true">
         {days.slice(0, 7).map(({ date }) => (
           <span key={date}>{formatWeekday(date)}</span>
@@ -49,16 +43,19 @@ export function Calendar({ days, selected }: CalendarProps) {
       <ul className={styles.days}>
         {days.map((day) => (
           <li key={day.date}>
-            <DateLink
+            {/* The back button skips the other dates. */}
+            <Link
               className={lookOf(day)}
-              date={day.date}
+              to={pageOn(day.date)}
+              replace
+              preventScrollReset
               aria-current={day.date === selected ? "page" : undefined}
             >
               <span className="visually-hidden">
                 {formatLongDate(day.date)}, {describeDay(day)}
               </span>
               <DayLabel day={day} />
-            </DateLink>
+            </Link>
           </li>
         ))}
       </ul>
@@ -85,12 +82,4 @@ function DayLabel({ day }: { day: ReservationDay }) {
       )}
     </span>
   );
-}
-
-/** Stays where the page is, and lets the back button skip the other dates. */
-function DateLink({
-  date,
-  ...props
-}: Omit<LinkProps, "to"> & { date: string }) {
-  return <Link to={pageOn(date)} replace preventScrollReset {...props} />;
 }

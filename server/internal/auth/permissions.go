@@ -15,6 +15,8 @@ const (
 	ManageReservationSettings Permission = "reservation_settings"
 	ManageProducts            Permission = "products"
 	ManagePrices              Permission = "prices"
+	RecordSales               Permission = "sales"
+	SeeSalesReports           Permission = "sales_reports"
 )
 
 // permissions holds all of them. Owners have every one.
@@ -24,6 +26,8 @@ var permissions = []Permission{
 	ManageReservationSettings,
 	ManageProducts,
 	ManagePrices,
+	RecordSales,
+	SeeSalesReports,
 }
 
 // Granted returns what a role may do. The names come from the database.

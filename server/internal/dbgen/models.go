@@ -94,6 +94,24 @@ type Role struct {
 	Permissions []string
 }
 
+type Sale struct {
+	ID           int64
+	Day          time.Time
+	SavedBy      int64
+	SavedAt      time.Time
+	CancelledBy  *int64
+	CancelledAt  *time.Time
+	CancelReason *string
+	Version      int32
+}
+
+type SaleItem struct {
+	SaleID    int64
+	VariantID int64
+	Quantity  int32
+	Price     int64
+}
+
 type Session struct {
 	TokenHash  []byte
 	EmployeeID int64

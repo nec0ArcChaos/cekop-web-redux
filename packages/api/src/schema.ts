@@ -504,6 +504,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List days with how much was sold */
+        get: operations["list-sales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get what was sold on a day */
+        get: operations["get-sales"];
+        /** Record what was sold on a day, or correct it */
+        put: operations["save-sales"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/{date}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cancel what was recorded for a day */
+        put: operations["cancel-sales"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/variants/{id}/sold-out": {
         parameters: {
             query?: never;
@@ -530,6 +582,13 @@ export interface components {
             id: number;
             name: string;
             role: string;
+        };
+        Cancellation: {
+            /** Format: date-time */
+            at: string;
+            /** @description Name of the employee who cancelled it */
+            by: string;
+            reason: string;
         };
         Category: {
             /** Format: int64 */
@@ -567,6 +626,34 @@ export interface components {
             reason: string;
             /** Format: date */
             to: string;
+        };
+        DaySales: {
+            /** @description What was filled in before, but does not count any more */
+            cancelled: components["schemas"]["Sale"][];
+            /** Format: date */
+            date: string;
+            /** @description What was sold. Missing until someone fills it in */
+            sale?: components["schemas"]["Sale"];
+            /**
+             * Format: int32
+             * @description Goes up with every change to this day. Send it along to make the next one
+             */
+            version: number;
+        };
+        DayTotal: {
+            /** @description Whether the café was closed, so nobody has to fill in anything */
+            closed: boolean;
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            quantity: number;
+            /** @description Whether someone has filled in what was sold */
+            recorded: boolean;
+            /**
+             * Format: int64
+             * @description In rupiah
+             */
+            total: number;
         };
         Employee: {
             /** @description Whether the employee can log in */
@@ -817,11 +904,40 @@ export interface components {
             name: string;
             /** @description Whether this is the owner's role, which cannot be changed */
             owner: boolean;
-            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports")[];
         };
         RoleInput: {
             name: string;
-            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports")[];
+        };
+        Sale: {
+            cancellation?: components["schemas"]["Cancellation"];
+            /** Format: int64 */
+            id: number;
+            /** @description The most popular first */
+            items: components["schemas"]["SoldItem"][];
+            /** Format: int64 */
+            quantity: number;
+            /** Format: date-time */
+            savedAt: string;
+            /** @description Name of the employee who saved it last */
+            savedBy: string;
+            /**
+             * Format: int64
+             * @description In rupiah
+             */
+            total: number;
+        };
+        SalesCancellation: {
+            reason: string;
+            /** Format: int32 */
+            version: number;
+        };
+        SalesInput: {
+            /** @description All that was sold. Something that is missing, or 0, was not */
+            items: components["schemas"]["SoldItemInput"][];
+            /** Format: int32 */
+            version: number;
         };
         SetActiveInputBody: {
             active: boolean;
@@ -831,6 +947,26 @@ export interface components {
         };
         SetSoldOutInputBody: {
             soldOut: boolean;
+        };
+        SoldItem: {
+            /**
+             * Format: int64
+             * @description What one cost at that moment, in rupiah
+             */
+            price: number;
+            product: string;
+            /** Format: int32 */
+            quantity: number;
+            /** @description Empty if the product has only one */
+            variant: string;
+            /** Format: int64 */
+            variantId: number;
+        };
+        SoldItemInput: {
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int64 */
+            variantId: number;
         };
         TemporaryLogin: {
             name: string;
@@ -846,7 +982,7 @@ export interface components {
             owner: boolean;
             /** @description Whether the user still has to choose a password. Nothing else is allowed until then */
             passwordTemporary: boolean;
-            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports")[];
             /** @description Name of the role */
             role: string;
             username: string;
@@ -1987,6 +2123,136 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "list-sales": {
+        parameters: {
+            query: {
+                from: string;
+                /** @description The last day */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayTotal"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "get-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DaySales"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "save-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "cancel-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesCancellation"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {

@@ -1,0 +1,57 @@
+.items {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.45;
+}
+
+.items :is(th, td) {
+  padding: 0.625rem 0 0.625rem 0.75rem;
+  border-top: 1px solid var(--line);
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.items th:first-child {
+  width: 100%;
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.items thead th {
+  padding-top: 0;
+  border-top: 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.items tbody th {
+  font-weight: 600;
+}
+
+.items tfoot :is(th, td) {
+  padding-bottom: 0;
+  font-weight: 700;
+}
+
+/* Keeps most words in one piece on a very small phone. */
+@media (max-width: 22.5rem) {
+  .items {
+    font-size: 0.875rem;
+  }
+
+  .items :is(th, td) {
+    padding-left: 0.5rem;
+  }
+}
+
+.price {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 400;
+}

@@ -93,6 +93,14 @@ Changing the menu needs the permission **Produk**, and changing a price also nee
 
 A product that the café stops selling is switched off instead of deleted, so its history stays and it can come back. A variant that someone removes stays in the database for the same reason.
 
+### Sales
+
+When the café closes, staff fill in how many of each menu item were sold, on the page **Penjualan**. What they type stays in that browser tab until they save it, so leaving the page by accident does not lose it.
+
+An item counts for the price it has when it is first filled in for a day. It keeps that price when the day is corrected, and when the product gets another price later. So change prices and remove variants after the day has been filled in, not before.
+
+The permission **Penjualan** opens today and yesterday. Admins, bartenders and cashiers have it from the start. With **Laporan penjualan**, someone also sees the earlier days and the income per month, and can correct or cancel any day. Owners and admins have that. Cancelling needs a reason. What was cancelled no longer counts, but it stays on the page of that day.
+
 ### Changing the API or the database
 
 Run `pnpm generate` after changing an API route, a query or a migration, and commit what it writes. It updates `server/internal/dbgen` and `packages/api`, so the type check shows every place that has to change too.

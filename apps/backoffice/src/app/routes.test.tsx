@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { dika, heading, openPage, sari } from "../test/app.tsx";
@@ -66,6 +66,29 @@ test("keeps pages closed without permission", async () => {
   await heading("Kamu belum punya akses ke halaman ini");
   expect(screen.queryByRole("link", { name: "Karyawan" })).toBeNull();
   expect(screen.getByRole("link", { name: "Akun" })).toBeTruthy();
+});
+
+test("has a page for what does not fit in the menu of a phone", async () => {
+  answer("GET /api/employees", { body: [] });
+  openPage("/akun", dika);
+  const more = await screen.findByRole("link", { name: "Lainnya" });
+  expect(more.getAttribute("aria-current")).toBe("true");
+
+  await userEvent.click(more);
+  await heading("Lainnya");
+  const page = within(screen.getByRole("main"));
+  const names = page.getAllByRole("link").map((link) => link.textContent);
+  expect(names).toEqual(["Karyawan", "Akun"]);
+
+  await userEvent.click(page.getByRole("link", { name: "Karyawan" }));
+  await heading("Karyawan");
+  expect(more.getAttribute("aria-current")).toBe("true");
+});
+
+test("fits a short menu on a phone", async () => {
+  openPage("/akun", sari);
+  await heading("Akun");
+  expect(screen.queryByRole("link", { name: "Lainnya" })).toBeNull();
 });
 
 test("closes a page when the server says it may no longer be used", async () => {

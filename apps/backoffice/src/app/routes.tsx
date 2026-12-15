@@ -20,6 +20,10 @@ import { ReservationsPage } from "../features/reservations/reservations-page.tsx
 import { AddRolePage } from "../features/roles/add-role-page.tsx";
 import { RolePage } from "../features/roles/role-page.tsx";
 import { RolesPage } from "../features/roles/roles-page.tsx";
+import { DayPage } from "../features/sales/day-page.tsx";
+import { RecordSalesPage } from "../features/sales/record-sales-page.tsx";
+import { SalesPage } from "../features/sales/sales-page.tsx";
+import { MorePage } from "./more-page.tsx";
 import { NotFoundPage } from "./not-found-page.tsx";
 import { CrashedPage } from "./problem.tsx";
 import { RequireOwner, RequirePermission } from "./require-access.tsx";
@@ -34,6 +38,7 @@ export const routes: RouteObject[] = [
         element: <RequireLogin />,
         children: [
           { path: "/", element: <HomePage /> },
+          { path: "/lainnya", element: <MorePage /> },
           { path: "/akun", element: <AccountPage /> },
           { path: "/produk", element: <ProductsPage /> },
           { path: "/produk/:id", element: <ProductPage /> },
@@ -45,6 +50,14 @@ export const routes: RouteObject[] = [
               { path: "/produk/kategori", element: <CategoriesPage /> },
               { path: "/produk/kategori/baru", element: <AddCategoryPage /> },
               { path: "/produk/kategori/:id", element: <CategoryPage /> },
+            ],
+          },
+          {
+            element: <RequirePermission permission="sales" />,
+            children: [
+              { path: "/penjualan", element: <SalesPage /> },
+              { path: "/penjualan/:date", element: <DayPage /> },
+              { path: "/penjualan/:date/isi", element: <RecordSalesPage /> },
             ],
           },
           {

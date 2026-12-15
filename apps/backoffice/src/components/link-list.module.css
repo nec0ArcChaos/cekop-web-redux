@@ -42,6 +42,8 @@
 
 .value {
   text-align: right;
+  /* Gets the room it needs to keep words and amounts in one piece. */
+  overflow-wrap: break-word;
 }
 
 @media (hover: hover) {

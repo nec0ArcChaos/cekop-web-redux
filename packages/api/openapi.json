@@ -22,6 +22,28 @@
         ],
         "type": "object"
       },
+      "Cancellation": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "description": "Name of the employee who cancelled it",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "at",
+          "reason"
+        ],
+        "type": "object"
+      },
       "Category": {
         "additionalProperties": false,
         "properties": {
@@ -136,6 +158,71 @@
           "from",
           "to",
           "reason"
+        ],
+        "type": "object"
+      },
+      "DaySales": {
+        "additionalProperties": false,
+        "properties": {
+          "cancelled": {
+            "description": "What was filled in before, but does not count any more",
+            "items": {
+              "$ref": "#/components/schemas/Sale"
+            },
+            "type": "array"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "sale": {
+            "$ref": "#/components/schemas/Sale",
+            "description": "What was sold. Missing until someone fills it in"
+          },
+          "version": {
+            "description": "Goes up with every change to this day. Send it along to make the next one",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "version",
+          "cancelled"
+        ],
+        "type": "object"
+      },
+      "DayTotal": {
+        "additionalProperties": false,
+        "properties": {
+          "closed": {
+            "description": "Whether the café was closed, so nobody has to fill in anything",
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "recorded": {
+            "description": "Whether someone has filled in what was sold",
+            "type": "boolean"
+          },
+          "total": {
+            "description": "In rupiah",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "recorded",
+          "closed",
+          "quantity",
+          "total"
         ],
         "type": "object"
       },
@@ -847,7 +934,9 @@
                 "reservations",
                 "reservation_settings",
                 "products",
-                "prices"
+                "prices",
+                "sales",
+                "sales_reports"
               ],
               "type": "string"
             },
@@ -877,7 +966,9 @@
                 "reservations",
                 "reservation_settings",
                 "products",
-                "prices"
+                "prices",
+                "sales",
+                "sales_reports"
               ],
               "type": "string"
             },
@@ -887,6 +978,91 @@
         "required": [
           "name",
           "permissions"
+        ],
+        "type": "object"
+      },
+      "Sale": {
+        "additionalProperties": false,
+        "properties": {
+          "cancellation": {
+            "$ref": "#/components/schemas/Cancellation"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "items": {
+            "description": "The most popular first",
+            "items": {
+              "$ref": "#/components/schemas/SoldItem"
+            },
+            "type": "array"
+          },
+          "quantity": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "savedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "savedBy": {
+            "description": "Name of the employee who saved it last",
+            "type": "string"
+          },
+          "total": {
+            "description": "In rupiah",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "items",
+          "quantity",
+          "total",
+          "savedBy",
+          "savedAt"
+        ],
+        "type": "object"
+      },
+      "SalesCancellation": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "SalesInput": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "All that was sold. Something that is missing, or 0, was not",
+            "items": {
+              "$ref": "#/components/schemas/SoldItemInput"
+            },
+            "maxItems": 2000,
+            "type": "array"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "items"
         ],
         "type": "object"
       },
@@ -923,6 +1099,59 @@
         },
         "required": [
           "soldOut"
+        ],
+        "type": "object"
+      },
+      "SoldItem": {
+        "additionalProperties": false,
+        "properties": {
+          "price": {
+            "description": "What one cost at that moment, in rupiah",
+            "format": "int64",
+            "type": "integer"
+          },
+          "product": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "variant": {
+            "description": "Empty if the product has only one",
+            "type": "string"
+          },
+          "variantId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "variantId",
+          "product",
+          "variant",
+          "quantity",
+          "price"
+        ],
+        "type": "object"
+      },
+      "SoldItemInput": {
+        "additionalProperties": false,
+        "properties": {
+          "quantity": {
+            "format": "int32",
+            "maximum": 9999,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "variantId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity"
         ],
         "type": "object"
       },
@@ -972,7 +1201,9 @@
                 "reservations",
                 "reservation_settings",
                 "products",
-                "prices"
+                "prices",
+                "sales",
+                "sales_reports"
               ],
               "type": "string"
             },
@@ -2333,6 +2564,182 @@
           }
         },
         "summary": "Change a role's name or what it may do"
+      }
+    },
+    "/sales": {
+      "get": {
+        "operationId": "list-sales",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day",
+            "explode": false,
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "The last day",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DayTotal"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List days with how much was sold"
+      }
+    },
+    "/sales/{date}": {
+      "get": {
+        "operationId": "get-sales",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DaySales"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get what was sold on a day"
+      },
+      "put": {
+        "operationId": "save-sales",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Record what was sold on a day, or correct it"
+      }
+    },
+    "/sales/{date}/cancellation": {
+      "put": {
+        "operationId": "cancel-sales",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesCancellation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Cancel what was recorded for a day"
       }
     },
     "/variants/{id}/sold-out": {

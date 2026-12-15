@@ -17,6 +17,14 @@ const texts: Record<Permission, { label: string; hint: string }> = {
     label: "Harga produk",
     hint: "Atur harganya. Adanya di formulir produk, jadi centang Produk juga.",
   },
+  sales: {
+    label: "Penjualan",
+    hint: "Isi berapa yang terjual tiap hari. Bisa diperbaiki sampai besoknya.",
+  },
+  sales_reports: {
+    label: "Laporan penjualan",
+    hint: "Lihat pemasukan semua hari, perbaiki yang lama, dan batalkan yang salah. Adanya di halaman Penjualan, jadi centang itu juga.",
+  },
   employees: {
     label: "Karyawan",
     hint: "Tambah, ubah, dan nonaktifkan karyawan, kecuali yang aksesnya lebih luas, seperti pemilik.",

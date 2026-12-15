@@ -19,6 +19,8 @@ export const dika: User = {
     "reservation_settings",
     "products",
     "prices",
+    "sales",
+    "sales_reports",
   ],
 };
 

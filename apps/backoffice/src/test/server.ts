@@ -10,11 +10,12 @@ vi.stubGlobal("fetch", async (request: Request) => {
   const { pathname, search } = new URL(request.url);
   const route = `${request.method} ${pathname}`;
   const answer = answers.get(route + search) ?? answers.get(route);
-  if (!answer) throw new Error(`The test has no answer for ${route}${search}`);
 
   const sent = await request.text();
   const earlier = requests.get(route) ?? [];
   requests.set(route, [...earlier, sent ? JSON.parse(sent) : undefined]);
+
+  if (!answer) throw new Error(`The test has no answer for ${route}${search}`);
   const { status = 200, body } = answer;
   return new Response(body === undefined ? null : JSON.stringify(body), {
     status,
