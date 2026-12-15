@@ -383,3 +383,48 @@ func TestStartingRoles(t *testing.T) {
 		apitest.Expect(t, device.Send(http.MethodGet, path(day(-2)), nil), want, "")
 	}
 }
+
+func TestReport(t *testing.T) {
+	t.Parallel()
+	cafe := open(t)
+	report := func(by apitest.Device, from, to string) apitest.Response {
+		return by.Send(http.MethodGet, fmt.Sprintf("/sales/report?from=%s&to=%s", from, to), nil)
+	}
+	empty := apitest.Read[sales.Report](t, report(cafe.dika, day(-1), day(0)))
+	if empty.FirstDay != "" || len(empty.Days) != 2 || len(empty.Items) != 0 {
+		t.Errorf("before anything was sold: %+v", empty)
+	}
+
+	cafe.save(cafe.dika, day(-5), sold{"Tubruk": 9})
+	cafe.save(cafe.dika, day(-2), sold{"Latte, Panas": 3, "Tubruk": 1})
+	cafe.save(cafe.dika, day(-1), sold{"Latte, Panas": 2, "Latte, Dingin": 5})
+	// Only what counts, at the price of that day.
+	cafe.Exec("UPDATE product_variants SET price = price * 2")
+	cafe.save(cafe.dika, day(0), sold{"Latte, Dingin": 1})
+	apitest.Expect(t, cafe.tryCancel(cafe.dika, day(0), 1, "Salah tanggal"), http.StatusNoContent, "")
+
+	got := apitest.Read[sales.Report](t, report(cafe.dika, day(-2), day(0)))
+	if got.FirstDay != day(-5) {
+		t.Errorf("first day %s, want %s", got.FirstDay, day(-5))
+	}
+	if len(got.Days) != 3 || got.Days[0].Total != 72000 || got.Days[1].Total != 150000 || got.Days[2].Recorded {
+		t.Errorf("days %+v", got.Days)
+	}
+	want := []sales.ItemTotal{
+		// With as many sold, what brought in more comes first.
+		{VariantID: cafe.variant("Latte, Dingin"), Category: "Kopi", Product: "Latte", Variant: "Dingin", Quantity: 5, Total: 110000},
+		{VariantID: cafe.variant("Latte, Panas"), Category: "Kopi", Product: "Latte", Variant: "Panas", Quantity: 5, Total: 100000},
+		{VariantID: cafe.variant("Tubruk"), Category: "Kopi", Product: "Tubruk", Quantity: 1, Total: 12000},
+	}
+	if !slices.Equal(got.Items, want) {
+		t.Errorf("items\n got %+v\nwant %+v", got.Items, want)
+	}
+
+	// 2024 has a leap day.
+	if year := apitest.Read[sales.Report](t, report(cafe.dika, "2024-01-01", "2024-12-31")); len(year.Days) != 366 {
+		t.Errorf("a year has %d days", len(year.Days))
+	}
+	apitest.Expect(t, report(cafe.dika, "2024-01-01", "2025-01-01"), http.StatusUnprocessableEntity, "paling lama setahun")
+	apitest.Expect(t, report(cafe.dika, day(0), day(1)), http.StatusUnprocessableEntity, "belum tiba")
+	apitest.Expect(t, report(cafe.sari, day(0), day(0)), http.StatusForbidden, "tidak punya akses")
+}

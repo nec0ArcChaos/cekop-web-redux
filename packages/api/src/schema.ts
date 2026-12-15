@@ -521,6 +521,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sales/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get what was sold in a period, per day and per menu item */
+        get: operations["get-sales-report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sales/{date}": {
         parameters: {
             query?: never;
@@ -694,6 +711,21 @@ export interface components {
             /** @description Name of the field in the request body */
             name: string;
         };
+        ItemTotal: {
+            category: string;
+            product: string;
+            /** Format: int64 */
+            quantity: number;
+            /**
+             * Format: int64
+             * @description In rupiah, at the prices of the days it was sold
+             */
+            total: number;
+            /** @description Empty if the product has only one */
+            variant: string;
+            /** Format: int64 */
+            variantId: number;
+        };
         LoginInputBody: {
             password: string;
             username: string;
@@ -737,6 +769,17 @@ export interface components {
             name: string;
             /** @description All of them. One that is missing is removed */
             variants: components["schemas"]["VariantInput"][];
+        };
+        Report: {
+            /** @description Every day of the period */
+            days: components["schemas"]["DayTotal"][];
+            /**
+             * Format: date
+             * @description The first day that anyone filled in. Missing until someone does
+             */
+            firstDay?: string;
+            /** @description What was sold, the most first. What nobody bought is not in it */
+            items: components["schemas"]["ItemTotal"][];
         };
         Reservation: {
             /** @description Name of the employee who wrote it down. Missing if it came from the website */
@@ -2162,6 +2205,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DayTotal"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "get-sales-report": {
+        parameters: {
+            query: {
+                from: string;
+                /** @description The last day */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
                 };
             };
             /** @description Error */

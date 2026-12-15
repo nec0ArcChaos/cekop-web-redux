@@ -82,3 +82,29 @@ WHERE sale_id = $1;
 -- name: AddSaleItems :copyfrom
 INSERT INTO sale_items (sale_id, variant_id, quantity, price)
 VALUES ($1, $2, $3, $4);
+
+-- name: ListItemTotals :many
+-- How many of each were sold from one day to another, the most first.
+SELECT
+    v.id AS variant_id,
+    c.name AS category,
+    p.name AS product,
+    v.name AS variant,
+    sum(i.quantity)::bigint AS quantity,
+    sum(i.quantity * i.price)::bigint AS total
+FROM sale_items i
+JOIN sales s ON s.id = i.sale_id
+JOIN product_variants v ON v.id = i.variant_id
+JOIN products p ON p.id = v.product_id
+JOIN categories c ON c.id = p.category_id
+WHERE s.cancelled_at IS NULL AND s.day BETWEEN @from_day AND @until_day
+GROUP BY v.id, c.name, p.name, v.name
+ORDER BY quantity DESC, total DESC, lower(p.name), v.id;
+
+-- name: FindFirstSalesDay :one
+-- The first day that someone filled in, which is when the records start.
+SELECT day
+FROM sales
+WHERE cancelled_at IS NULL
+ORDER BY day
+LIMIT 1;

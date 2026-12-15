@@ -36,6 +36,14 @@ func (s *Service) Register(api huma.API) {
 	}, s.handleSave)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "get-sales-report",
+		Method:      http.MethodGet,
+		Path:        "/sales/report",
+		Summary:     "Get what was sold in a period, per day and per menu item",
+		Metadata:    auth.Require(auth.SeeSalesReports),
+	}, s.handleReport)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "cancel-sales",
 		Method:      http.MethodPut,
 		Path:        "/sales/{date}/cancellation",
@@ -59,6 +67,23 @@ func (s *Service) handleList(ctx context.Context, input *listInput) (*listOutput
 		return nil, err
 	}
 	return &listOutput{Body: days}, nil
+}
+
+type reportInput struct {
+	From string `query:"from" format:"date" required:"true"`
+	To   string `query:"to" format:"date" required:"true" doc:"The last day"`
+}
+
+type reportOutput struct {
+	Body Report
+}
+
+func (s *Service) handleReport(ctx context.Context, input *reportInput) (*reportOutput, error) {
+	report, err := s.report(ctx, auth.CurrentUser(ctx), input.From, input.To)
+	if err != nil {
+		return nil, err
+	}
+	return &reportOutput{Body: report}, nil
 }
 
 type getInput struct {

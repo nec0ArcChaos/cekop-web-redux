@@ -1,0 +1,23 @@
+.missing {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--tint);
+  line-height: 1.5;
+}
+
+.missing ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The accent is too light on this background. */
+.missing a {
+  color: var(--ink);
+  font-weight: 600;
+}

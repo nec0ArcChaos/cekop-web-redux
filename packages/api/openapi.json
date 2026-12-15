@@ -339,6 +339,43 @@
         ],
         "type": "object"
       },
+      "ItemTotal": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "product": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total": {
+            "description": "In rupiah, at the prices of the days it was sold",
+            "format": "int64",
+            "type": "integer"
+          },
+          "variant": {
+            "description": "Empty if the product has only one",
+            "type": "string"
+          },
+          "variantId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "variantId",
+          "category",
+          "product",
+          "variant",
+          "quantity",
+          "total"
+        ],
+        "type": "object"
+      },
       "LoginInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -478,6 +515,35 @@
           "name",
           "categoryId",
           "variants"
+        ],
+        "type": "object"
+      },
+      "Report": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "description": "Every day of the period",
+            "items": {
+              "$ref": "#/components/schemas/DayTotal"
+            },
+            "type": "array"
+          },
+          "firstDay": {
+            "description": "The first day that anyone filled in. Missing until someone does",
+            "format": "date",
+            "type": "string"
+          },
+          "items": {
+            "description": "What was sold, the most first. What nobody bought is not in it",
+            "items": {
+              "$ref": "#/components/schemas/ItemTotal"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "items"
         ],
         "type": "object"
       },
@@ -2619,6 +2685,58 @@
           }
         },
         "summary": "List days with how much was sold"
+      }
+    },
+    "/sales/report": {
+      "get": {
+        "operationId": "get-sales-report",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day",
+            "explode": false,
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "The last day",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get what was sold in a period, per day and per menu item"
       }
     },
     "/sales/{date}": {

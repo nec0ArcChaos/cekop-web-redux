@@ -23,7 +23,7 @@ const texts: Record<Permission, { label: string; hint: string }> = {
   },
   sales_reports: {
     label: "Laporan penjualan",
-    hint: "Lihat pemasukan semua hari, perbaiki yang lama, dan batalkan yang salah. Adanya di halaman Penjualan, jadi centang itu juga.",
+    hint: "Buka laporan dan pemasukan semua hari. Untuk memperbaiki hari yang lama dan membatalkan yang salah, centang Penjualan juga.",
   },
   employees: {
     label: "Karyawan",

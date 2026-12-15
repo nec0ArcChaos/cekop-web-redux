@@ -19,6 +19,7 @@ import { ReservationPage } from "../features/reservations/reservation-page.tsx";
 import { ReservationsPage } from "../features/reservations/reservations-page.tsx";
 import { AddRolePage } from "../features/roles/add-role-page.tsx";
 import { RolePage } from "../features/roles/role-page.tsx";
+import { ReportPage } from "../features/reports/report-page.tsx";
 import { RolesPage } from "../features/roles/roles-page.tsx";
 import { DayPage } from "../features/sales/day-page.tsx";
 import { RecordSalesPage } from "../features/sales/record-sales-page.tsx";
@@ -59,6 +60,10 @@ export const routes: RouteObject[] = [
               { path: "/penjualan/:date", element: <DayPage /> },
               { path: "/penjualan/:date/isi", element: <RecordSalesPage /> },
             ],
+          },
+          {
+            element: <RequirePermission permission="sales_reports" />,
+            children: [{ path: "/laporan", element: <ReportPage /> }],
           },
           {
             element: <RequirePermission permission="reservations" />,

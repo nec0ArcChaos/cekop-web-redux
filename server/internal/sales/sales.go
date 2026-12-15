@@ -113,7 +113,10 @@ func (s *Service) days(ctx context.Context, user auth.User, from, to string) ([]
 	if last.After(first.AddDate(0, 0, maxDays-1)) {
 		return nil, errTooManyDays
 	}
+	return s.listDays(ctx, first, last)
+}
 
+func (s *Service) listDays(ctx context.Context, first, last time.Time) ([]DayTotal, error) {
 	rows, err := s.queries.ListDayTotals(ctx, dbgen.ListDayTotalsParams{FromDay: first, UntilDay: last})
 	if err != nil {
 		return nil, err

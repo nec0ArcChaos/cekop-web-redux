@@ -8,8 +8,8 @@ type Period = { to: string; label: string };
 type PeriodNavProps = {
   /** The period that is on the page, such as "Desember 2026". */
   title: string;
-  previous: Period;
-  /** Leave it out if there is nothing after this one. */
+  /** Leave these out where there is nothing before or after it. */
+  previous?: Period;
   next?: Period;
 };
 
@@ -17,9 +17,13 @@ type PeriodNavProps = {
 export function PeriodNav({ title, previous, next }: PeriodNavProps) {
   return (
     <div className={styles.period}>
-      <Arrow period={previous}>
-        <ChevronLeft size={20} aria-hidden="true" />
-      </Arrow>
+      {previous ? (
+        <Arrow period={previous}>
+          <ChevronLeft size={20} aria-hidden="true" />
+        </Arrow>
+      ) : (
+        <span />
+      )}
       <p>{title}</p>
       {next && (
         <Arrow period={next}>

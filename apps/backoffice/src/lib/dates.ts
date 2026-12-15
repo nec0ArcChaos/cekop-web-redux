@@ -33,6 +33,10 @@ export function addMonths(month: string, months: number): string {
 
 export const firstDayOf = (month: string) => `${month}-01`;
 
+/** Weeks start on Monday. */
+export const mondayOf = (date: string) =>
+  addDays(date, -((new Date(date).getUTCDay() + 6) % 7));
+
 export const lastDayOf = (month: string) =>
   addDays(firstDayOf(addMonths(month, 1)), -1);
 
@@ -55,6 +59,7 @@ const dateOnly = dateFormat({ day: "numeric", month: "long", year: "numeric" });
 const dayAndMonth = dateFormat({ day: "numeric", month: "short" });
 const weekday = dateFormat({ weekday: "short" });
 const monthAndYear = dateFormat({ month: "long", year: "numeric" });
+const shortMonth = dateFormat({ month: "short" });
 
 /** "Sabtu, 19 Desember 2026" */
 export const formatLongDate = (date: string) => longDate.format(new Date(date));
@@ -81,6 +86,18 @@ export const formatPeriod = (first: string, last: string) =>
   first === last
     ? formatLongDate(first)
     : dateOnly.formatRange(new Date(first), new Date(last));
+
+/** "19 Des" */
+export const formatDayAndMonth = (date: string) =>
+  dayAndMonth.format(new Date(date));
+
+/** "Desember 2026", for a month such as "2026-12". */
+export const formatMonth = (month: string) =>
+  monthAndYear.format(new Date(month));
+
+/** "Des" */
+export const formatShortMonth = (month: string) =>
+  shortMonth.format(new Date(month));
 
 /** "Sab" */
 export const formatWeekday = (date: string) => weekday.format(new Date(date));

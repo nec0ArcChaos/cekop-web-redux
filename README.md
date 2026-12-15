@@ -101,6 +101,14 @@ An item counts for the price it has when it is first filled in for a day. It kee
 
 The permission **Penjualan** opens today and yesterday. Admins, bartenders and cashiers have it from the start. With **Laporan penjualan**, someone also sees the earlier days and the income per month, and can correct or cancel any day. Owners and admins have that. Cancelling needs a reason. What was cancelled no longer counts, but it stays on the page of that day.
 
+### Sales reports
+
+The page **Laporan** is for whoever has **Laporan penjualan**. It shows the income with one bar per day, per week or per month, and the menu items from most to least sold, including the ones nobody bought. Each number is compared with the period before, over as many days, so half a month is compared with the first half of the month before.
+
+Days that nobody filled in are marked in the graph and listed above it, because they make the numbers smaller than they were. Closed days are not counted as missing.
+
+**Unduh untuk Excel** downloads the menu list as a CSV file. Text that a spreadsheet would read as a formula is saved as plain text.
+
 ### Changing the API or the database
 
 Run `pnpm generate` after changing an API route, a query or a migration, and commit what it writes. It updates `server/internal/dbgen` and `packages/api`, so the type check shows every place that has to change too.

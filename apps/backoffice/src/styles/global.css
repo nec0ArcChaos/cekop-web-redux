@@ -9,6 +9,7 @@
   --ink: #12306b;
   --ink-soft: #3d5a99;
   --accent: #2962f0;
+  --chart: #2962f0;
   --on-accent: #ffffff;
   --error: #c2304d;
   --error-tint: #ffecef;
@@ -28,6 +29,8 @@
     --ink: #eaf3ff;
     --ink-soft: #a9c3f5;
     --accent: #7ba6ff;
+    /* The accent is too light for the bars of a graph. */
+    --chart: #6c9bfb;
     --on-accent: #0c1a3d;
     --error: #ff9db0;
     --error-tint: #45264f;

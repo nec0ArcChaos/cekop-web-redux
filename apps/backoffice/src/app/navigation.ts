@@ -1,6 +1,7 @@
 import type { Permission, User } from "@cerita-kopi/api";
 import {
   CalendarHeart,
+  ChartColumnBig,
   Coffee,
   House,
   ReceiptText,
@@ -37,6 +38,12 @@ const navigation: NavigationItem[] = [
     label: "Penjualan",
     icon: ReceiptText,
     permission: "sales",
+  },
+  {
+    to: "/laporan",
+    label: "Laporan",
+    icon: ChartColumnBig,
+    permission: "sales_reports",
   },
   {
     to: "/karyawan",

@@ -1,0 +1,58 @@
+.items {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+/* A name and a number, the bar below them, then the details. */
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  padding-block: 0.75rem;
+  line-height: 1.45;
+}
+
+.item + .item {
+  border-top: 1px solid var(--line);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.quantity {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.track {
+  grid-column: 1 / -1;
+  height: 0.5rem;
+  border-radius: 1rem;
+  background: var(--tint);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 1rem;
+  background: var(--chart);
+}
+
+.total,
+.change {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.change {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.125rem;
+  font-variant-numeric: tabular-nums;
+}

@@ -83,6 +83,22 @@ func (q *Queries) EditSale(ctx context.Context, arg EditSaleParams) error {
 	return err
 }
 
+const findFirstSalesDay = `-- name: FindFirstSalesDay :one
+SELECT day
+FROM sales
+WHERE cancelled_at IS NULL
+ORDER BY day
+LIMIT 1
+`
+
+// The first day that someone filled in, which is when the records start.
+func (q *Queries) FindFirstSalesDay(ctx context.Context) (time.Time, error) {
+	row := q.db.QueryRow(ctx, findFirstSalesDay)
+	var day time.Time
+	err := row.Scan(&day)
+	return day, err
+}
+
 const findSales = `-- name: FindSales :many
 SELECT
     s.id, s.day, s.saved_by, s.saved_at, s.cancelled_by, s.cancelled_at, s.cancel_reason, s.version,
@@ -177,6 +193,66 @@ func (q *Queries) ListDayTotals(ctx context.Context, arg ListDayTotalsParams) ([
 			&i.Day,
 			&i.Recorded,
 			&i.Closed,
+			&i.Quantity,
+			&i.Total,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listItemTotals = `-- name: ListItemTotals :many
+SELECT
+    v.id AS variant_id,
+    c.name AS category,
+    p.name AS product,
+    v.name AS variant,
+    sum(i.quantity)::bigint AS quantity,
+    sum(i.quantity * i.price)::bigint AS total
+FROM sale_items i
+JOIN sales s ON s.id = i.sale_id
+JOIN product_variants v ON v.id = i.variant_id
+JOIN products p ON p.id = v.product_id
+JOIN categories c ON c.id = p.category_id
+WHERE s.cancelled_at IS NULL AND s.day BETWEEN $1 AND $2
+GROUP BY v.id, c.name, p.name, v.name
+ORDER BY quantity DESC, total DESC, lower(p.name), v.id
+`
+
+type ListItemTotalsParams struct {
+	FromDay  time.Time
+	UntilDay time.Time
+}
+
+type ListItemTotalsRow struct {
+	VariantID int64
+	Category  string
+	Product   string
+	Variant   string
+	Quantity  int64
+	Total     int64
+}
+
+// How many of each were sold from one day to another, the most first.
+func (q *Queries) ListItemTotals(ctx context.Context, arg ListItemTotalsParams) ([]ListItemTotalsRow, error) {
+	rows, err := q.db.Query(ctx, listItemTotals, arg.FromDay, arg.UntilDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListItemTotalsRow{}
+	for rows.Next() {
+		var i ListItemTotalsRow
+		if err := rows.Scan(
+			&i.VariantID,
+			&i.Category,
+			&i.Product,
+			&i.Variant,
 			&i.Quantity,
 			&i.Total,
 		); err != nil {
