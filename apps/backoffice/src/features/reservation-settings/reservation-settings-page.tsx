@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Loaded } from "../../components/loaded.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page } from "../../components/page.tsx";
 import { ClosingsSection } from "./closings-section.tsx";
 import { MessagesSection } from "./messages-section.tsx";

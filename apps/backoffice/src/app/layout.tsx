@@ -7,8 +7,8 @@ import {
   ScrollRestoration,
   useLocation,
 } from "react-router";
-import { Logo } from "../components/logo.tsx";
-import { ThemeButton } from "../components/theme-button.tsx";
+import { Logo } from "@cerita-kopi/ui/logo.tsx";
+import { ThemeButton } from "@cerita-kopi/ui/theme-button.tsx";
 import { LogoutButton } from "../features/auth/logout-button.tsx";
 import { useUser } from "../features/auth/session.ts";
 import { navigationOf, type NavigationItem } from "./navigation.ts";

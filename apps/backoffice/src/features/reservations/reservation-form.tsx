@@ -4,11 +4,11 @@ import {
   type ReservationDay,
 } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
-import { Form, SubmitButton } from "../../components/form.tsx";
-import { Loaded } from "../../components/loaded.tsx";
-import { SelectField } from "../../components/select-field.tsx";
-import { TextAreaField } from "../../components/text-area-field.tsx";
-import { TextField } from "../../components/text-field.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
+import { SelectField } from "@cerita-kopi/ui/select-field.tsx";
+import { TextAreaField } from "@cerita-kopi/ui/text-area-field.tsx";
+import { TextField } from "@cerita-kopi/ui/text-field.tsx";
 import { addDays, formatShortDate } from "../../lib/dates.ts";
 import type { PreparationField, ReservationField } from "./form-values.ts";
 import { formatPhone } from "./messages.ts";

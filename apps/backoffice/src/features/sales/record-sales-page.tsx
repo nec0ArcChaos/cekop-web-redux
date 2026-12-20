@@ -2,8 +2,8 @@ import type { Category, DaySales } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { ButtonLink } from "../../components/button.tsx";
-import { Loaded } from "../../components/loaded.tsx";
+import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import {
   formatLongDate,

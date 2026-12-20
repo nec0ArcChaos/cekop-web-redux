@@ -1,8 +1,8 @@
 import type { Product, Variant } from "@cerita-kopi/api";
-import { ActionButton } from "../../components/action-button.tsx";
+import { ActionButton } from "@cerita-kopi/ui/action-button.tsx";
 import { ActionList, ActionRow } from "../../components/action-list.tsx";
-import { ButtonLink } from "../../components/button.tsx";
-import { Notice } from "../../components/notice.tsx";
+import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
+import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { useUser } from "../auth/session.ts";
 import { formatPrice } from "./format-price.ts";

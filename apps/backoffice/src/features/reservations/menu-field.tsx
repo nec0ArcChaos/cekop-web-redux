@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
-import { Field, type FieldProps } from "../../components/field.tsx";
-import form from "../../components/form.module.css";
+import { Field, type FieldProps } from "@cerita-kopi/ui/field.tsx";
+import form from "@cerita-kopi/ui/form.module.css";
 import { joinMenu, splitMenu } from "./menu-choices.ts";
 import { MenuWindow } from "./menu-window.tsx";
 

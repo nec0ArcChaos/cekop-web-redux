@@ -1,9 +1,9 @@
 import type { Employee, EmployeeInput } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
-import { Form, SubmitButton } from "../../components/form.tsx";
-import { Loaded } from "../../components/loaded.tsx";
-import { SelectField } from "../../components/select-field.tsx";
-import { TextField } from "../../components/text-field.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
+import { SelectField } from "@cerita-kopi/ui/select-field.tsx";
+import { TextField } from "@cerita-kopi/ui/text-field.tsx";
 import { useUser } from "../auth/session.ts";
 import { rolesQuery } from "../roles/roles.ts";
 

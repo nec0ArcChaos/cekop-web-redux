@@ -1,4 +1,4 @@
-import { Form, SubmitButton } from "../../components/form.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
 import { EntryPage } from "./entry-page.tsx";
 import { LogoutButton } from "./logout-button.tsx";
 import { NewPasswordField } from "./new-password-field.tsx";

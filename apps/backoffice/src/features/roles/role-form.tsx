@@ -1,7 +1,7 @@
 import type { Permission, Role, RoleInput } from "@cerita-kopi/api";
-import { CheckboxGroup } from "../../components/checkbox-group.tsx";
-import { Form, SubmitButton } from "../../components/form.tsx";
-import { TextField } from "../../components/text-field.tsx";
+import { CheckboxGroup } from "@cerita-kopi/ui/checkbox-group.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
+import { TextField } from "@cerita-kopi/ui/text-field.tsx";
 import { permissionOptions } from "./permissions.ts";
 
 type RoleFormProps = {

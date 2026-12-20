@@ -1,9 +1,9 @@
 import type { Reservation, ReservationOptions } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
-import { ButtonLink } from "../../components/button.tsx";
+import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { Details } from "../../components/details.tsx";
-import { Loaded } from "../../components/loaded.tsx";
-import { Notice } from "../../components/notice.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
+import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { formatLongDate } from "../../lib/dates.ts";
 import { formatRupiah } from "../../lib/money.ts";

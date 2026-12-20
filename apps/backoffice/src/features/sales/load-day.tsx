@@ -2,9 +2,9 @@ import { ApiError, type DaySales } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, type ReactNode } from "react";
 import { useParams } from "react-router";
-import { Loaded } from "../../components/loaded.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page } from "../../components/page.tsx";
-import { Waiting } from "../../components/waiting.tsx";
+import { Waiting } from "@cerita-kopi/ui/waiting.tsx";
 import { isDate } from "../../lib/dates.ts";
 import { dayQuery } from "./sales.ts";
 

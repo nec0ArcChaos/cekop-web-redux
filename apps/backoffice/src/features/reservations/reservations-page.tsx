@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { ButtonLink } from "../../components/button.tsx";
-import { Loaded } from "../../components/loaded.tsx";
+import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { addDays, daysBetween, formatLongDate } from "../../lib/dates.ts";
 import { useToday } from "../../lib/use-today.ts";

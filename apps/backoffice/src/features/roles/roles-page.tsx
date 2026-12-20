@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { ButtonLink } from "../../components/button.tsx";
+import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { LinkList, LinkRow } from "../../components/link-list.tsx";
-import { Loaded } from "../../components/loaded.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page } from "../../components/page.tsx";
 import { describeAccess } from "./permissions.ts";
 import { rolesQuery } from "./roles.ts";

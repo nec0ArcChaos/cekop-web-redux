@@ -1,5 +1,5 @@
 import type { Reservation } from "@cerita-kopi/api";
-import { Button } from "../../components/button.tsx";
+import { Button } from "@cerita-kopi/ui/button.tsx";
 import { Section } from "../../components/page.tsx";
 import { statusActions, type Status } from "./status.ts";
 import styles from "./status-section.module.css";

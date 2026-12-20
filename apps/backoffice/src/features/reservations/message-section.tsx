@@ -1,5 +1,5 @@
 import type { Reservation, ReservationMessages } from "@cerita-kopi/api";
-import { ButtonLink } from "../../components/button.tsx";
+import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { Section } from "../../components/page.tsx";
 import { MessageBubble } from "./message-bubble.tsx";
 import { chatLink, messageFor } from "./messages.ts";

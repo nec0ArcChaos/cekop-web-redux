@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, useLocation } from "react-router";
-import { Waiting } from "../components/waiting.tsx";
+import { Waiting } from "@cerita-kopi/ui/waiting.tsx";
 import { ChoosePasswordPage } from "../features/auth/choose-password-page.tsx";
 import { meQuery, UserContext } from "../features/auth/session.ts";
 import { Layout } from "./layout.tsx";

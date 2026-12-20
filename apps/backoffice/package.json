@@ -11,8 +11,7 @@
   },
   "dependencies": {
     "@cerita-kopi/api": "workspace:*",
-    "@fontsource-variable/fredoka": "5.3.1",
-    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+    "@cerita-kopi/ui": "workspace:*",
     "@tanstack/react-query": "5.108.7",
     "lucide-react": "1.91.0",
     "react": "19.3.1",

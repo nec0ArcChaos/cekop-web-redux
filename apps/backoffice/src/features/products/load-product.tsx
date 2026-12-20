@@ -2,7 +2,7 @@ import type { Category, Product } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, type ReactNode } from "react";
 import { useParams } from "react-router";
-import { Loaded } from "../../components/loaded.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page } from "../../components/page.tsx";
 import { menuQuery } from "./products.ts";
 

@@ -1,3 +1,6 @@
+@import "@fontsource-variable/fredoka/index.css";
+@import "@fontsource-variable/plus-jakarta-sans/index.css";
+
 :root {
   --font-display: "Fredoka Variable", sans-serif;
   --font-body: "Plus Jakarta Sans Variable", sans-serif;

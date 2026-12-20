@@ -1,9 +1,9 @@
 import type { Category, ProductInput } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ButtonLink } from "../../components/button.tsx";
-import { Loaded } from "../../components/loaded.tsx";
-import { Notice } from "../../components/notice.tsx";
+import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
+import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { ProductForm } from "./product-form.tsx";
 import { menuQuery, useAddProduct } from "./products.ts";

@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Download } from "lucide-react";
-import { Button } from "../../components/button.tsx";
+import { Button } from "@cerita-kopi/ui/button.tsx";
 import { downloadCsv, toCsv } from "../../lib/csv.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { formatNumber } from "../../lib/numbers.ts";

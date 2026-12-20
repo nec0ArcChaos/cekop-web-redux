@@ -1,8 +1,8 @@
 import type { ReservationMessages } from "@cerita-kopi/api";
 import { useState } from "react";
-import { Form, SubmitButton } from "../../components/form.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
 import { Section } from "../../components/page.tsx";
-import { TextAreaField } from "../../components/text-area-field.tsx";
+import { TextAreaField } from "@cerita-kopi/ui/text-area-field.tsx";
 import { useToday } from "../../lib/use-today.ts";
 import { MessageBubble } from "../reservations/message-bubble.tsx";
 import { fillIn } from "../reservations/messages.ts";

@@ -1,9 +1,9 @@
 import type { TemporaryLogin } from "@cerita-kopi/api";
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
-import { Button } from "../../components/button.tsx";
+import { Button } from "@cerita-kopi/ui/button.tsx";
 import { Details } from "../../components/details.tsx";
-import { Notice } from "../../components/notice.tsx";
+import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import styles from "./login-details.module.css";
 
 /** What to pass on to an employee who cannot log in yet. */

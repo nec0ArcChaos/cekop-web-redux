@@ -1,8 +1,8 @@
 import type { ReservationSchedule } from "@cerita-kopi/api";
-import { CheckboxGroup } from "../../components/checkbox-group.tsx";
-import { Form, SubmitButton } from "../../components/form.tsx";
+import { CheckboxGroup } from "@cerita-kopi/ui/checkbox-group.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
 import { Section } from "../../components/page.tsx";
-import { TextField } from "../../components/text-field.tsx";
+import { TextField } from "@cerita-kopi/ui/text-field.tsx";
 import { useEditSchedule } from "./reservation-settings.ts";
 
 /** The server counts from Sunday, which is 0. Weeks here start on Monday. */

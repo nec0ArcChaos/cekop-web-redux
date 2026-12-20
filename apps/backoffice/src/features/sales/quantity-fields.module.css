@@ -31,7 +31,7 @@
 }
 
 .quantity {
-  composes: input from "../../components/form.module.css";
+  composes: input from "@cerita-kopi/ui/form.module.css";
   width: 4.5rem;
   text-align: right;
   font-variant-numeric: tabular-nums;

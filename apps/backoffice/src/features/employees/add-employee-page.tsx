@@ -1,4 +1,4 @@
-import { ButtonLink } from "../../components/button.tsx";
+import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { EmployeeForm } from "./employee-form.tsx";
 import { useAddEmployee } from "./employees.ts";

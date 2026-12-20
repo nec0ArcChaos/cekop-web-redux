@@ -1,8 +1,8 @@
 import type { Role } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
-import { ActionButton } from "../../components/action-button.tsx";
-import { Loaded } from "../../components/loaded.tsx";
+import { ActionButton } from "@cerita-kopi/ui/action-button.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { RoleForm } from "./role-form.tsx";
 import { rolesQuery, useDeleteRole, useEditRole } from "./roles.ts";

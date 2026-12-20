@@ -1,6 +1,6 @@
 import type { Category, CategoryInput } from "@cerita-kopi/api";
-import { Form, SubmitButton } from "../../components/form.tsx";
-import { TextField } from "../../components/text-field.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
+import { TextField } from "@cerita-kopi/ui/text-field.tsx";
 
 type CategoryFormProps = {
   /** Leave it out to add a new one. */

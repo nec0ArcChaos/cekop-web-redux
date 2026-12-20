@@ -1,6 +1,6 @@
 import type { DaySales } from "@cerita-kopi/api";
-import { ButtonLink } from "../../components/button.tsx";
-import { Notice } from "../../components/notice.tsx";
+import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
+import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { formatLongDate, formatMoment, monthOf } from "../../lib/dates.ts";
 import { useUser } from "../auth/session.ts";

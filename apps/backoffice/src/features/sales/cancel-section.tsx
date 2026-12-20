@@ -1,6 +1,6 @@
-import { Form, SubmitButton } from "../../components/form.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
 import { Section } from "../../components/page.tsx";
-import { TextField } from "../../components/text-field.tsx";
+import { TextField } from "@cerita-kopi/ui/text-field.tsx";
 
 type CancelSectionProps = { onCancel: (reason: string) => Promise<void> };
 

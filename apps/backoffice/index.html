@@ -11,7 +11,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
       // Before the page is drawn, so that dark mode does not start with a
-      // white flash. See src/components/theme.ts.
+      // white flash. See packages/ui/src/theme.ts.
       if (localStorage.getItem("theme") === "dark") {
         document.documentElement.dataset.theme = "dark";
       }

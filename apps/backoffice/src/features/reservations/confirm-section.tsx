@@ -1,5 +1,5 @@
 import type { Bartender, Preparation, Reservation } from "@cerita-kopi/api";
-import { Form, SubmitButton } from "../../components/form.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
 import { Section } from "../../components/page.tsx";
 import { readPreparation, type PreparationField } from "./form-values.ts";
 import { PreparationFields } from "./preparation-fields.tsx";

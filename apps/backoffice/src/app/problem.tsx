@@ -1,5 +1,5 @@
-import { Button } from "../components/button.tsx";
-import { Logo } from "../components/logo.tsx";
+import { Button } from "@cerita-kopi/ui/button.tsx";
+import { Logo } from "@cerita-kopi/ui/logo.tsx";
 import styles from "./problem.module.css";
 
 type ProblemProps = {

@@ -1,6 +1,6 @@
 import type { DayTotal } from "@cerita-kopi/api";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Loaded } from "../../components/loaded.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page } from "../../components/page.tsx";
 import { PeriodNav } from "../../components/period-nav.tsx";
 import {

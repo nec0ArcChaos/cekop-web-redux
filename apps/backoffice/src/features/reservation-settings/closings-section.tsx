@@ -1,12 +1,12 @@
 import type { Closing } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { ActionButton } from "../../components/action-button.tsx";
+import { ActionButton } from "@cerita-kopi/ui/action-button.tsx";
 import { ActionList, ActionRow } from "../../components/action-list.tsx";
-import { Form, SubmitButton } from "../../components/form.tsx";
-import { Loaded } from "../../components/loaded.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Section } from "../../components/page.tsx";
-import { TextField } from "../../components/text-field.tsx";
+import { TextField } from "@cerita-kopi/ui/text-field.tsx";
 import { formatPeriod, formatShortDate } from "../../lib/dates.ts";
 import { useToday } from "../../lib/use-today.ts";
 import { pageOn } from "../reservations/use-chosen-date.ts";

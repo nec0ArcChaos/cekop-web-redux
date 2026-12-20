@@ -1,5 +1,5 @@
 import type { Bartender, Reservation } from "@cerita-kopi/api";
-import { SelectField } from "../../components/select-field.tsx";
+import { SelectField } from "@cerita-kopi/ui/select-field.tsx";
 import { MenuField } from "./menu-field.tsx";
 
 type PreparationFieldsProps = {

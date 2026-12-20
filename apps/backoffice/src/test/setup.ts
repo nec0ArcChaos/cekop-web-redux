@@ -1,3 +1,5 @@
+import "@cerita-kopi/ui/test/dialog.ts";
+
 import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import { answer, resetServer } from "./server.ts";
@@ -6,15 +8,6 @@ import { answer, resetServer } from "./server.ts";
 vi.stubGlobal("scrollTo", () => {});
 Element.prototype.scrollIntoView = () => {};
 vi.stubGlobal("matchMedia", () => ({ matches: true }));
-
-// It has no windows on top of the page either.
-HTMLDialogElement.prototype.showModal = function () {
-  this.open = true;
-};
-HTMLDialogElement.prototype.close = function () {
-  this.open = false;
-  this.dispatchEvent(new Event("close"));
-};
 
 // The same as for `expect.poll` in vite.config.ts.
 configure({ asyncUtilTimeout: 5_000 });

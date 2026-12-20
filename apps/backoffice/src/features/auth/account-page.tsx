@@ -1,8 +1,8 @@
 import { Details } from "../../components/details.tsx";
-import { Form, SubmitButton } from "../../components/form.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
 import { Page, Section } from "../../components/page.tsx";
-import { PasswordField } from "../../components/password-field.tsx";
-import { ThemeButton } from "../../components/theme-button.tsx";
+import { PasswordField } from "@cerita-kopi/ui/password-field.tsx";
+import { ThemeButton } from "@cerita-kopi/ui/theme-button.tsx";
 import { LogoutButton } from "./logout-button.tsx";
 import { NewPasswordField } from "./new-password-field.tsx";
 import { useChangePassword, useUser } from "./session.ts";

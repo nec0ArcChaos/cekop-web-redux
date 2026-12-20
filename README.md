@@ -9,6 +9,7 @@ The public website, back office and point of sale for Cerita Kopi. The back offi
 | `apps/pos`        | Point of sale, installed on a tablet (React, Vite)    | http://localhost:5174/pos/    |
 | `server`          | API, and the only program that connects to PostgreSQL | http://localhost:8080         |
 | `packages/api`    | API client for the back office and the POS            |                               |
+| `packages/ui`     | Buttons, forms, windows and colors that both use      |                               |
 
 ## Requirements
 
@@ -73,7 +74,7 @@ Everyone else is added in the back office, on the page **Karyawan**. It shows a 
 
 What someone may do depends on their role. Owners decide that in **Karyawan** > **Atur peran**, and can add roles there too. Their own role may do everything and cannot be changed. Others who manage employees cannot give someone a role that goes further than their own, or change the account of someone who may do more.
 
-The back office is white, with the menu in the dark blue of the café. **Mode gelap** in the menu makes the whole page dark, on a phone it is on the page **Akun**. Each device remembers its own choice. The colors of both are in `src/styles/global.css`.
+The back office is white, with the menu in the dark blue of the café. **Mode gelap** in the menu makes the whole page dark, on a phone it is on the page **Akun**. Each device remembers its own choice. The colors of both are in `packages/ui/src/global.css`.
 
 Someone is logged out after 12 hours without using the back office, and after 7 days in any case. A page that is only left open does not count as using it.
 
@@ -183,7 +184,7 @@ The logo is drawn as vectors, so it stays sharp at any size. Its blue, `#3673c4`
 - `app/icon.svg`: browser tab
 - `app/apple-icon.png` (180 × 180): phone home screen
 
-The back office has its own copies in `apps/backoffice`: `src/components/logo.svg` and `public/favicon.svg`.
+The back office and the POS use `packages/ui/src/logo.svg`. The browser tab of the back office has `apps/backoffice/public/favicon.svg`.
 
 ### Publishing
 

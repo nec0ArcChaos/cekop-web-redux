@@ -1,7 +1,7 @@
 import type { Category, DaySales, SalesInput } from "@cerita-kopi/api";
 import { useState, type KeyboardEvent } from "react";
-import { Button } from "../../components/button.tsx";
-import { Form, SubmitButton } from "../../components/form.tsx";
+import { Button } from "@cerita-kopi/ui/button.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
 import { Section } from "../../components/page.tsx";
 import { formatRupiah } from "../../lib/money.ts";
 import { formatNumber, sum } from "../../lib/numbers.ts";

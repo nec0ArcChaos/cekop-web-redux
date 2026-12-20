@@ -1,7 +1,7 @@
 import type { DayTotal } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
 import { LinkList, LinkRow } from "../../components/link-list.tsx";
-import { Loaded } from "../../components/loaded.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { addDays, formatShortDate, nameOfDate } from "../../lib/dates.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { formatNumber } from "../../lib/numbers.ts";

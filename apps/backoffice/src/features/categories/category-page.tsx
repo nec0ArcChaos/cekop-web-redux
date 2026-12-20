@@ -1,8 +1,8 @@
 import type { Category } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router";
-import { ActionButton } from "../../components/action-button.tsx";
-import { Loaded } from "../../components/loaded.tsx";
+import { ActionButton } from "@cerita-kopi/ui/action-button.tsx";
+import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { menuQuery } from "../products/products.ts";
 import { useDeleteCategory, useEditCategory } from "./categories.ts";

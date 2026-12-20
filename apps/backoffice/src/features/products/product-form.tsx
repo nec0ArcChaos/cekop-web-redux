@@ -1,7 +1,7 @@
 import type { Category, Product, ProductInput } from "@cerita-kopi/api";
-import { Form, SubmitButton } from "../../components/form.tsx";
-import { SelectField } from "../../components/select-field.tsx";
-import { TextField } from "../../components/text-field.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
+import { SelectField } from "@cerita-kopi/ui/select-field.tsx";
+import { TextField } from "@cerita-kopi/ui/text-field.tsx";
 import { useUser } from "../auth/session.ts";
 import { readProduct, type ProductField } from "./form-values.ts";
 import { VariantFields } from "./variant-fields.tsx";

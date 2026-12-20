@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, useLocation } from "react-router";
-import { Form, SubmitButton } from "../../components/form.tsx";
-import { PasswordField } from "../../components/password-field.tsx";
-import { TextField } from "../../components/text-field.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
+import { PasswordField } from "@cerita-kopi/ui/password-field.tsx";
+import { TextField } from "@cerita-kopi/ui/text-field.tsx";
 import { EntryPage } from "./entry-page.tsx";
 import { meQuery, useLogin } from "./session.ts";
 
