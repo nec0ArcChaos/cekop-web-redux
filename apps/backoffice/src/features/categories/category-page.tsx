@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { ActionButton } from "@cerita-kopi/ui/action-button.tsx";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page, Section } from "../../components/page.tsx";
-import { menuQuery } from "../products/products.ts";
+import { menuQuery } from "@cerita-kopi/ui/menu/menu-query.ts";
 import { useDeleteCategory, useEditCategory } from "./categories.ts";
 import { CategoryForm } from "./category-form.tsx";
 

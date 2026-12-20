@@ -5,10 +5,10 @@ import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { useUser } from "@cerita-kopi/ui/auth/session.ts";
-import { formatPrice } from "./format-price.ts";
+import { formatPrice } from "@cerita-kopi/ui/menu/format-price.ts";
 import { LoadProduct, type Found } from "./load-product.tsx";
 import { useSetProductActive, useSetSoldOut } from "./products.ts";
-import { SoldOut } from "./sold-out.tsx";
+import { SoldOut } from "@cerita-kopi/ui/menu/sold-out.tsx";
 
 export function ProductPage() {
   return <LoadProduct>{(found) => <ShowProduct {...found} />}</LoadProduct>;

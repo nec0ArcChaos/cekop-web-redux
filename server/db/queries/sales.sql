@@ -1,18 +1,22 @@
 -- name: ListDayTotals :many
--- Has a row for every day, also if nobody has recorded what was sold.
+-- Has a row for every day, also if nothing is known about it.
 SELECT
     d.day::date AS day,
-    (s.id IS NOT NULL)::bool AS recorded,
+    (t.day IS NOT NULL)::bool AS recorded,
     EXISTS (
         SELECT 1 FROM closings c
         WHERE d.day BETWEEN c.first_day AND c.last_day
     ) AS closed,
-    coalesce(sum(i.quantity), 0)::bigint AS quantity,
-    coalesce(sum(i.quantity * i.price), 0)::bigint AS total
+    coalesce((
+        SELECT sum(i.quantity) FROM sold_items i
+        WHERE i.day = d.day
+    ), 0)::bigint AS quantity,
+    coalesce(t.total, 0)::bigint AS total,
+    coalesce(t.discount, 0)::bigint AS discount,
+    coalesce(t.cash, 0)::bigint AS cash,
+    coalesce(t.qris, 0)::bigint AS qris
 FROM generate_series(@from_day::date, @until_day::date, interval '1 day') AS d (day)
-LEFT JOIN sales s ON s.day = d.day AND s.cancelled_at IS NULL
-LEFT JOIN sale_items i ON i.sale_id = s.id
-GROUP BY d.day, s.id
+LEFT JOIN day_totals t ON t.day = d.day
 ORDER BY d.day;
 
 -- name: FindSales :many
@@ -92,19 +96,17 @@ SELECT
     v.name AS variant,
     sum(i.quantity)::bigint AS quantity,
     sum(i.quantity * i.price)::bigint AS total
-FROM sale_items i
-JOIN sales s ON s.id = i.sale_id
+FROM sold_items i
 JOIN product_variants v ON v.id = i.variant_id
 JOIN products p ON p.id = v.product_id
 JOIN categories c ON c.id = p.category_id
-WHERE s.cancelled_at IS NULL AND s.day BETWEEN @from_day AND @until_day
+WHERE i.day BETWEEN @from_day AND @until_day
 GROUP BY v.id, c.name, p.name, v.name
 ORDER BY quantity DESC, total DESC, lower(p.name), v.id;
 
 -- name: FindFirstSalesDay :one
--- The first day that someone filled in, which is when the records start.
+-- The first day with an order or a count, which is when the records start.
 SELECT day
-FROM sales
-WHERE cancelled_at IS NULL
+FROM day_totals
 ORDER BY day
 LIMIT 1;

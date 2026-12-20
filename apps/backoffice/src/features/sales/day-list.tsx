@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { LinkList, LinkRow } from "../../components/link-list.tsx";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { addDays, formatShortDate, nameOfDate } from "../../lib/dates.ts";
-import { formatRupiah } from "../../lib/money.ts";
+import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { formatNumber } from "../../lib/numbers.ts";
 import { useToday } from "../../lib/use-today.ts";
 import { daysQuery } from "./sales.ts";

@@ -1,4 +1,4 @@
-import { formatRupiah } from "../../lib/money.ts";
+import { formatRupiah } from "../money.ts";
 
 /** A price is 0 until someone sets it. */
 export const formatPrice = (price: number) =>

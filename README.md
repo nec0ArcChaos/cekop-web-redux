@@ -122,17 +122,23 @@ A product that the café stops selling is switched off instead of deleted, so it
 
 ### Sales
 
-When the café closes, staff fill in how many of each menu item were sold, on the page **Penjualan**. What they type stays in that browser tab until they save it, so leaving the page by accident does not lose it.
+The page **Penjualan** shows what was sold each day. The orders of the POS arrive there by themselves. The page of a day lists them, with how each was paid.
 
-An item counts for the price it has when it is first filled in for a day. It keeps that price when the day is corrected, and when the product gets another price later. So change prices and remove variants after the day has been filled in, not before.
+On a day without the POS, staff fill in how many of each menu item were sold when the café closes. What they type stays in that browser tab until they save it, so leaving the page by accident does not lose it.
+
+When filled in by hand, an item counts for the price it has when it is first filled in for a day. It keeps that price when the day is corrected, and when the product gets another price later. So change prices and remove variants after the day has been filled in, not before.
 
 The permission **Penjualan** opens today and yesterday. Admins, bartenders and cashiers have it from the start. With **Laporan penjualan**, someone also sees the earlier days and the income per month, and can correct or cancel any day. Owners and admins have that. Cancelling needs a reason. What was cancelled no longer counts, but it stays on the page of that day.
+
+When a day has both orders and a count by hand, only the orders count, and the count cannot be changed any more. The database does this in the views of `server/db/migrations/00012_day_totals.sql`, which the reports use as well.
 
 ### Sales reports
 
 The page **Laporan** is for whoever has **Laporan penjualan**. It shows the income with one bar per day, per week or per month, and the menu items from most to least sold, including the ones nobody bought. Each number is compared with the period before, over as many days, so half a month is compared with the first half of the month before.
 
-Days that nobody filled in are marked in the graph and listed above it, because they make the numbers smaller than they were. Closed days are not counted as missing.
+**Pembayaran di kasir** shows how much came in as cash and with QRIS, and how much discount was given. Only the POS knows this, so days that were filled in by hand are not in it. The income is after discounts. The list of menu items is before them, because a discount is on a whole order.
+
+Days without orders that nobody filled in are marked in the graph and listed above it, because they make the numbers smaller than they were. Closed days are not counted as missing.
 
 **Unduh untuk Excel** downloads the menu list as a CSV file. Text that a spreadsheet would read as a formula is saved as plain text.
 
@@ -142,7 +148,31 @@ The POS is a website that can be installed as an app, for a tablet in the café.
 
 After the first visit the pages stay on the tablet, so the app also opens without internet. When there is a new version, it shows **Perbarui**, and nothing changes until someone taps it. `pnpm dev:pos` leaves this out. To try it, run `pnpm --filter pos build` and then `pnpm --filter pos preview`.
 
-Once the POS is on the internet over HTTPS, [PWABuilder](https://www.pwabuilder.com) turns its address into an Android app (APK). Keep the signing key that comes with it in a safe place outside this repository. An update of the APK needs the same key. The pages themselves update without a new APK.
+The POS also sells without internet. Every paid order is first saved on the tablet and then sent, and the POS keeps trying until the server has it. The top of the screen shows how many orders did not get through. Tapping that lists them, with the reason if the server refused one. A refused order stays on the tablet until it is sent again with **Kirim sekarang**.
+
+- The order on the screen, the menu and the login are kept as well, so the app opens where it was. Logging in and out do need internet.
+- If the login has ended by the time there is internet again, the orders are sent after the next login. They still count for whoever made them.
+- The tablet numbers the orders itself, so two tablets that are offline both use the same numbers.
+- Orders that were not sent yet are only on the tablet. Removing the app or clearing its data loses them.
+
+How this works is in `apps/pos/src/features/outbox`.
+
+Once the POS is on the internet over HTTPS, its address can be turned into an Android app (APK). Keep the signing key of the APK in a safe place outside this repository, because an update needs the same key. The pages themselves update without a new APK.
+
+### Orders
+
+Taking orders needs the permission **Kasir (POS)**, which admins, bartenders and cashiers have from the start. Customers pay when they order, in cash or with the QRIS sticker. The POS cannot see whether a QRIS payment arrived, so staff check that themselves before they tap **Uang sudah masuk**. The receipt is only shown on the screen.
+
+A discount is an amount or a percentage off the whole order, and needs the permission **Diskon**. Only owners and admins have it from the start. A percentage is rounded up to a whole Rp 100. Each discount is recorded in the change log.
+
+The POS works out the total and the server checks it, so both do the same sum: `apps/pos/src/features/order/order.ts` and `server/internal/orders/add.go`. The server refuses an order when they differ.
+
+- The POS makes the id of an order, so an order that is sent twice counts once.
+- Each item keeps the price that the customer paid. When the menu had another price by then, the order is still accepted, and `order_items` has both.
+- Order numbers start at 1 every day. A day ends at 04.00, because sessions can last until after midnight.
+- The names of customers are erased after 30 days, see `server/internal/orders/orders.go`.
+
+The orders show up in **Penjualan** and **Laporan** within a minute.
 
 ### Changing the API or the database
 

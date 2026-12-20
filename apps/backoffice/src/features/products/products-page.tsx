@@ -6,9 +6,9 @@ import { LinkList, LinkRow } from "../../components/link-list.tsx";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { useUser } from "@cerita-kopi/ui/auth/session.ts";
-import { formatPrice } from "./format-price.ts";
-import { menuQuery } from "./products.ts";
-import { SoldOut } from "./sold-out.tsx";
+import { formatPrice } from "@cerita-kopi/ui/menu/format-price.ts";
+import { menuQuery } from "@cerita-kopi/ui/menu/menu-query.ts";
+import { SoldOut } from "@cerita-kopi/ui/menu/sold-out.tsx";
 
 export function ProductsPage() {
   const user = useUser();

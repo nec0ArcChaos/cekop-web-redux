@@ -6,7 +6,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from "react";
-import { formatRupiah } from "../../lib/money.ts";
+import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { formatCompact, formatNumber } from "../../lib/numbers.ts";
 import { ticksFor } from "./ticks.ts";
 import type { BucketTotal } from "./totals.ts";

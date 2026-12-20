@@ -7,10 +7,11 @@ import { closeDialog } from "@cerita-kopi/ui/close-dialog.ts";
 import { Dialog } from "@cerita-kopi/ui/dialog.tsx";
 import form from "@cerita-kopi/ui/form.module.css";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
-import { formatPrice } from "../products/format-price.ts";
-import { menuQuery } from "../products/products.ts";
-import { SoldOut } from "../products/sold-out.tsx";
-import { joinMenu, listChoices, matches } from "./menu-choices.ts";
+import { formatPrice } from "@cerita-kopi/ui/menu/format-price.ts";
+import { menuQuery } from "@cerita-kopi/ui/menu/menu-query.ts";
+import { SoldOut } from "@cerita-kopi/ui/menu/sold-out.tsx";
+import { listChoices, matches } from "@cerita-kopi/ui/menu/choices.ts";
+import { joinMenu } from "./menu-choices.ts";
 import styles from "./menu-window.module.css";
 
 type MenuWindowProps = {

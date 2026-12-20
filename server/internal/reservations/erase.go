@@ -15,20 +15,7 @@ const daysKept = 30
 // keptSince returns from when on a reservation still has those details.
 func keptSince() time.Time { return wib.Midnight(time.Now()).AddDate(0, 0, -daysKept) }
 
-// EraseRegularly erases them every hour, until the server stops.
-func (s *Service) EraseRegularly(ctx context.Context) {
-	for {
-		if err := s.Erase(ctx); err != nil && ctx.Err() == nil {
-			slog.Error("erase old stories", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(time.Hour):
-		}
-	}
-}
-
+// Erase removes the details of old reservations.
 func (s *Service) Erase(ctx context.Context) error {
 	erased, err := s.queries.EraseReservationDetails(ctx, keptSince())
 	if erased > 0 {

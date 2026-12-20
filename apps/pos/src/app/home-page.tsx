@@ -1,13 +1,14 @@
 import { useUser } from "@cerita-kopi/ui/auth/session.ts";
-import { usePageTitle } from "@cerita-kopi/ui/use-page-title.ts";
+import { OrderPage } from "../features/order/order-page.tsx";
+import styles from "./home-page.module.css";
 
 export function HomePage() {
-  const { name } = useUser();
-  usePageTitle("Kasir");
+  const { permissions } = useUser();
+  if (permissions.includes("orders")) return <OrderPage />;
   return (
-    <>
-      <h1>Halo, {name}</h1>
-      <p>Pesanan belum bisa dibuat di sini.</p>
-    </>
+    <div className={styles.page}>
+      <h1>Kamu belum bisa memakai kasir</h1>
+      <p>Minta pemilik memberi peranmu akses Kasir (POS) di back office.</p>
+    </div>
   );
 }

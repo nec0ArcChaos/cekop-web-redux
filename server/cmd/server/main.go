@@ -24,6 +24,7 @@ import (
 
 	"ceritakopi/server/internal/api"
 	"ceritakopi/server/internal/gateway"
+	"ceritakopi/server/internal/orders"
 	"ceritakopi/server/internal/platform/config"
 	"ceritakopi/server/internal/platform/database"
 	"ceritakopi/server/internal/platform/httpserver"
@@ -88,7 +89,7 @@ func serve(envFile string) error {
 		return fmt.Errorf("listen for the website: %w", err)
 	}
 	slog.Info("server ready", "address", backOffice.Addr(), "gateway", website.Addr())
-	go reservations.NewService(db).EraseRegularly(ctx)
+	go eraseRegularly(ctx, reservations.NewService(db), orders.NewService(db))
 
 	servers := []struct {
 		listener net.Listener
@@ -116,6 +117,23 @@ func serve(envFile string) error {
 		errs = append(errs, s.server.Shutdown(shutdownCtx))
 	}
 	return errors.Join(errs...)
+}
+
+// eraseRegularly removes personal data that is no longer needed. It does so every
+// hour, until the server stops.
+func eraseRegularly(ctx context.Context, services ...interface{ Erase(context.Context) error }) {
+	for {
+		for _, service := range services {
+			if err := service.Erase(ctx); err != nil && ctx.Err() == nil {
+				slog.Error("erase old personal data", "error", err)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Hour):
+		}
+	}
 }
 
 // withDatabase runs a command that needs the database but not the server.

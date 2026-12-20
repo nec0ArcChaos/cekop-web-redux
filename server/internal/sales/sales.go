@@ -1,5 +1,5 @@
-// Package sales records what the café sells. The staff count it every day when
-// they close.
+// Package sales adds up what the café sells each day. It comes from the orders
+// of the POS. On a day without any, staff can count it by hand.
 package sales
 
 import (
@@ -36,18 +36,23 @@ func NewService(db *pgxpool.Pool) *Service {
 // DayTotal is how much was sold on a day.
 type DayTotal struct {
 	Date     string `json:"date" format:"date"`
-	Recorded bool   `json:"recorded" doc:"Whether someone has filled in what was sold"`
+	Recorded bool   `json:"recorded" doc:"Whether the POS had orders, or someone filled in what was sold"`
 	Closed   bool   `json:"closed" doc:"Whether the café was closed, so nobody has to fill in anything"`
 	Quantity int64  `json:"quantity"`
-	Total    int64  `json:"total" doc:"In rupiah"`
+	Total    int64  `json:"total" doc:"What customers paid, in rupiah"`
+	Discount int64  `json:"discount" doc:"How much less that is than the items cost. Only the POS knows it"`
+	Cash     int64  `json:"cash" doc:"The part of the total that was paid in cash. Only the POS knows it"`
+	QRIS     int64  `json:"qris" doc:"The part of the total that was paid with QRIS. Only the POS knows it"`
 }
 
-// DaySales is everything that was recorded for a day.
+// DaySales is everything that was recorded for a day. If the POS had orders, only
+// those count.
 type DaySales struct {
-	Date      string `json:"date" format:"date"`
-	Version   int32  `json:"version" doc:"Goes up with every change to this day. Send it along to make the next one"`
-	Sale      *Sale  `json:"sale,omitempty" doc:"What was sold. Missing until someone fills it in"`
-	Cancelled []Sale `json:"cancelled" doc:"What was filled in before, but does not count any more"`
+	Date      string    `json:"date" format:"date"`
+	POS       *POSSales `json:"pos,omitempty" doc:"What the POS recorded. Missing if it had no orders"`
+	Version   int32     `json:"version" doc:"Goes up with every change by hand to this day. Send it along to make the next one"`
+	Sale      *Sale     `json:"sale,omitempty" doc:"What was filled in by hand. It only counts if the POS had no orders"`
+	Cancelled []Sale    `json:"cancelled" doc:"What was filled in before, but does not count any more"`
 }
 
 // Sale is what someone recorded as sold.
@@ -129,6 +134,9 @@ func (s *Service) listDays(ctx context.Context, first, last time.Time) ([]DayTot
 			Closed:   row.Closed,
 			Quantity: row.Quantity,
 			Total:    row.Total,
+			Discount: row.Discount,
+			Cash:     row.Cash,
+			QRIS:     row.Qris,
 		}
 	}
 	return days, nil
@@ -155,7 +163,12 @@ func getDay(ctx context.Context, queries *dbgen.Queries, date string) (DaySales,
 		return DaySales{}, err
 	}
 
-	found := DaySales{Date: date, Cancelled: []Sale{}}
+	pos, err := posSales(ctx, queries, day)
+	if err != nil {
+		return DaySales{}, err
+	}
+
+	found := DaySales{Date: date, POS: pos, Cancelled: []Sale{}}
 	for _, row := range rows {
 		sale := Sale{ID: row.Sale.ID, Items: []SoldItem{}, SavedBy: row.SavedBy, SavedAt: row.Sale.SavedAt}
 		for _, item := range items {

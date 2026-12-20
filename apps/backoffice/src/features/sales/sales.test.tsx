@@ -2,6 +2,7 @@ import type {
   Category,
   DaySales,
   DayTotal,
+  POSSales,
   Sale,
   User,
 } from "@cerita-kopi/api";
@@ -94,6 +95,9 @@ const unrecorded = (date: string): DayTotal => ({
   closed: false,
   quantity: 0,
   total: 0,
+  discount: 0,
+  cash: 0,
+  qris: 0,
 });
 const total = (date: string, quantity: number, total: number): DayTotal => ({
   ...unrecorded(date),
@@ -148,7 +152,7 @@ test("shows today and yesterday to whoever fills them in", async () => {
   expect(await listed()).toEqual(recent);
 
   await userEvent.click(await link("Penjualan"));
-  await screen.findByText(/^Kalau kafe sudah tutup/);
+  await screen.findByText(/^Pesanan dari kasir masuk sendiri/);
   expect(await listed()).toEqual(recent);
   expect(screen.queryByRole("navigation", { name: "Bulan" })).toBeNull();
 });
@@ -408,3 +412,68 @@ test.each(["/penjualan", "/penjualan/2026-12-14", "/penjualan/2026-12-14/isi"])(
     await heading("Kamu belum punya akses ke halaman ini");
   },
 );
+
+const pos: POSSales = {
+  items: [
+    soldLatte(32, "Dingin", 2, 22_000),
+    soldLatte(31, "Panas", 1, 20_000),
+    soldLatte(31, "Panas", 1, 19_000),
+  ],
+  quantity: 4,
+  total: 74_000,
+  discount: 9_000,
+  cash: 39_800,
+  qris: 34_200,
+  orders: [
+    {
+      id: 502,
+      number: 2,
+      madeBy: "Sari",
+      madeAt: "2026-12-14T05:30:00Z",
+      customerName: "Rina",
+      service: "takeaway",
+      items: [
+        soldLatte(32, "Dingin", 1, 22_000),
+        soldLatte(31, "Panas", 1, 20_000),
+      ],
+      discount: 4_200,
+      discountPercent: 10,
+      total: 37_800,
+      payment: "qris",
+    },
+  ],
+};
+
+test("shows what the POS recorded, which nobody has to fill in", async () => {
+  answer("GET /api/sales/2026-12-14", { body: { ...empty, pos } });
+  openPage("/penjualan/2026-12-14/isi", dika);
+  await heading("Senin, 14 Desember 2026");
+  const textOf = (element: Element) => element.textContent.replace(/\s/g, " ");
+
+  expect(
+    screen.getByText(/pesanan dari kasir/).textContent.replace(/\s/g, " "),
+  ).toBe("1 pesanan dari kasir. Tunai Rp 39.800, QRIS Rp 34.200.");
+  expect(screen.getAllByRole("row").slice(-3).map(textOf)).toEqual([
+    "Jumlah4Rp 83.000",
+    "Diskon−Rp 9.000",
+    "PemasukanRp 74.000",
+  ]);
+  const orders = screen
+    .getByRole("heading", { name: "Pesanan" })
+    .closest("section") as HTMLElement;
+  expect(textOf(within(orders).getByRole("listitem"))).toBe(
+    "Nomor 2, Rina14 Des jam 12:30, oleh SariBawa pulang, QRISRp 37.800" +
+      "1 × Latte, Dingin1 × Latte, PanasDiskon 10%: −Rp 4.200",
+  );
+  for (const name of ["Ubah", "Isi penjualan"])
+    expect(screen.queryByRole("link", { name })).toBeNull();
+});
+
+test("says that a count by hand no longer counts", async () => {
+  answer("GET /api/sales/2026-12-14", { body: { ...recorded, pos } });
+  openPage("/penjualan/2026-12-14", dika);
+  await heading("Diisi dengan tangan");
+  expect(screen.getByText(/^Tidak dihitung, karena/)).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Ubah" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Batalkan/ })).toBeNull();
+});

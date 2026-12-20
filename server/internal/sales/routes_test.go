@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"ceritakopi/server/internal/api/apitest"
+	"ceritakopi/server/internal/orders"
 	"ceritakopi/server/internal/platform/wib"
 	"ceritakopi/server/internal/products"
 	"ceritakopi/server/internal/sales"
@@ -427,4 +428,107 @@ func TestReport(t *testing.T) {
 	apitest.Expect(t, report(cafe.dika, "2024-01-01", "2025-01-01"), http.StatusUnprocessableEntity, "paling lama setahun")
 	apitest.Expect(t, report(cafe.dika, day(0), day(1)), http.StatusUnprocessableEntity, "belum tiba")
 	apitest.Expect(t, report(cafe.sari, day(0), day(0)), http.StatusForbidden, "tidak punya akses")
+}
+
+// order sends one from the POS for yesterday, such as 2 Latte, Panas. It costs
+// what is on the menu, less the discount.
+func (c cafe) order(id int, payment string, discount int64, sold sold) {
+	c.t.Helper()
+	noon, err := wib.At(day(-1), "12:00")
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	order := orders.OrderInput{
+		Number:   int32(id),
+		MadeBy:   c.dika.UserID(),
+		MadeAt:   noon.Add(time.Duration(id) * time.Minute),
+		Service:  "dine_in",
+		Discount: discount,
+		Total:    -discount,
+		Payment:  payment,
+	}
+	for _, category := range c.menu() {
+		for _, product := range category.Products {
+			for _, variant := range product.Variants {
+				quantity := sold[strings.TrimSuffix(product.Name+", "+variant.Name, ", ")]
+				if quantity == 0 {
+					continue
+				}
+				order.Items = append(order.Items, orders.OrderItemInput{VariantID: variant.ID, Quantity: quantity, Price: variant.Price})
+				order.Total += int64(quantity) * variant.Price
+			}
+		}
+	}
+	if payment == "cash" {
+		order.CashReceived = order.Total
+	}
+	path := fmt.Sprintf("/orders/0193e1a0-0000-7000-8000-%012d", id)
+	apitest.Expect(c.t, c.dika.Send(http.MethodPut, path, order), http.StatusNoContent, "")
+}
+
+func TestOrdersCount(t *testing.T) {
+	t.Parallel()
+	cafe := open(t)
+	cafe.order(1, "cash", 0, sold{"Latte, Panas": 2, "Tubruk": 1}) // 52000
+	cafe.order(2, "qris", 2000, sold{"Latte, Dingin": 3})          // 64000
+	cafe.Exec("UPDATE product_variants SET price = 25000 WHERE price = 20000")
+	cafe.order(3, "cash", 5000, sold{"Latte, Panas": 1, "Tubruk": 3}) // 56000
+
+	got := cafe.get(day(-1))
+	if got.POS == nil || got.Sale != nil {
+		t.Fatalf("got %+v", got)
+	}
+	expectSold(t, &sales.Sale{Items: got.POS.Items}, "4 Tubruk @12000", "3 Latte, Dingin @22000", "2 Latte, Panas @20000", "1 Latte, Panas @25000")
+	if pos := got.POS; pos.Quantity != 10 || pos.Total != 172000 || pos.Discount != 7000 || pos.Cash != 108000 || pos.QRIS != 64000 {
+		t.Errorf("got %+v", pos)
+	}
+	latest := got.POS.Orders[0]
+	if len(got.POS.Orders) != 3 || latest.Number != 3 || latest.MadeBy != "Dika" || latest.Total != 56000 || len(latest.Items) != 2 {
+		t.Errorf("orders %+v", got.POS.Orders)
+	}
+
+	want := sales.DayTotal{Date: day(-1), Recorded: true, Quantity: 10, Total: 172000, Discount: 7000, Cash: 108000, QRIS: 64000}
+	days := apitest.Read[[]sales.DayTotal](t, cafe.sari.Send(http.MethodGet, fmt.Sprintf("/sales?from=%s&to=%s", day(-1), day(0)), nil))
+	if days[0] != want || days[1].Recorded {
+		t.Errorf("days %+v, want %+v first", days, want)
+	}
+	report := apitest.Read[sales.Report](t, cafe.dika.Send(http.MethodGet, fmt.Sprintf("/sales/report?from=%s&to=%s", day(-1), day(0)), nil))
+	if report.FirstDay != day(-1) || report.Days[0] != want {
+		t.Errorf("report %+v", report)
+	}
+	// Each item is there once, at the prices it had, without the discounts.
+	var items []string
+	for _, item := range report.Items {
+		items = append(items, fmt.Sprintf("%d %s %s = %d", item.Quantity, item.Product, item.Variant, item.Total))
+	}
+	if want := []string{"4 Tubruk  = 48000", "3 Latte Dingin = 66000", "3 Latte Panas = 65000"}; !slices.Equal(items, want) {
+		t.Errorf("items %q, want %q", items, want)
+	}
+}
+
+// A count by hand would be the same sales again.
+func TestOrdersTakeThePlaceOfACount(t *testing.T) {
+	t.Parallel()
+	cafe := open(t)
+	total := func() int64 {
+		t.Helper()
+		return apitest.Read[[]sales.DayTotal](t, cafe.dika.Send(http.MethodGet, fmt.Sprintf("/sales?from=%s&to=%s", day(-1), day(-1)), nil))[0].Total
+	}
+	before := cafe.save(cafe.sari, day(-1), sold{"Tubruk": 4})
+	if got := total(); got != 48000 {
+		t.Errorf("counted by hand: %d", got)
+	}
+	cafe.order(1, "cash", 0, sold{"Tubruk": 5})
+	if got := total(); got != 60000 {
+		t.Errorf("with an order: %d, want 60000", got)
+	}
+
+	// It stays visible, but nobody can change it any more.
+	got := cafe.get(day(-1))
+	expectSold(t, got.Sale, "4 Tubruk @12000")
+	apitest.Expect(t, cafe.sari.Send(http.MethodPut, path(day(-1)), cafe.input(before.Version, sold{"Tubruk": 5})), http.StatusConflict, "sudah masuk dari kasir")
+	apitest.Expect(t, cafe.tryCancel(cafe.dika, day(-1), before.Version, "Sudah dari kasir"), http.StatusNoContent, "")
+	if got := total(); got != 60000 {
+		t.Errorf("after cancelling the count: %d, want 60000", got)
+	}
 }

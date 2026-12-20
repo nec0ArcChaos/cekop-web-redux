@@ -1,0 +1,40 @@
+.segmented {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: var(--radius);
+}
+
+.option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+
+.option:has(:checked) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.option:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .option:not(:has(:checked)):hover {
+    background: var(--tint);
+  }
+}

@@ -1,0 +1,68 @@
+import type { Order, POSSales } from "@cerita-kopi/api";
+import { itemName } from "@cerita-kopi/ui/menu/item-name.ts";
+import { formatRupiah } from "@cerita-kopi/ui/money.ts";
+import {
+  nameOfDiscount,
+  paymentNames,
+  serviceNames,
+} from "@cerita-kopi/ui/order-names.ts";
+import { ActionList, ActionRow } from "../../components/action-list.tsx";
+import { Section } from "../../components/page.tsx";
+import { formatMoment } from "../../lib/dates.ts";
+import { formatNumber } from "../../lib/numbers.ts";
+import { SoldItems } from "./sold-items.tsx";
+
+/** What the POS recorded for a day. */
+export function POSSection({ pos }: { pos: POSSales }) {
+  const { orders, cash, qris } = pos;
+  return (
+    <Section
+      title="Terjual"
+      intro={`${formatNumber(orders.length)} pesanan dari kasir. ${paymentNames.cash} ${formatRupiah(cash)}, ${paymentNames.qris} ${formatRupiah(qris)}.`}
+    >
+      <SoldItems sold={pos} />
+    </Section>
+  );
+}
+
+export function OrdersSection({ orders }: { orders: Order[] }) {
+  return (
+    <Section title="Pesanan" intro="Yang terakhir di atas.">
+      <ActionList>
+        {orders.map((order) => (
+          <OrderRow key={order.id} order={order} />
+        ))}
+      </ActionList>
+    </Section>
+  );
+}
+
+function OrderRow({ order }: { order: Order }) {
+  const { number, customerName, madeBy, madeAt, service, payment } = order;
+  const { items, discount, discountPercent, total } = order;
+
+  return (
+    <ActionRow
+      title={[`Nomor ${number}`, customerName].filter(Boolean).join(", ")}
+      note={
+        <>
+          {formatMoment(madeAt)}, oleh {madeBy}
+          <br />
+          {serviceNames[service]}, {paymentNames[payment]}
+        </>
+      }
+      action={<strong>{formatRupiah(total)}</strong>}
+    >
+      {items.map(({ variantId, product, variant, quantity }) => (
+        <p key={variantId}>
+          {quantity} × {itemName(product, variant)}
+        </p>
+      ))}
+      {discount > 0 && (
+        <p>
+          {nameOfDiscount(discountPercent)}: −{formatRupiah(discount)}
+        </p>
+      )}
+    </ActionRow>
+  );
+}

@@ -1,5 +1,5 @@
 import type { Category, Product, SoldItem } from "@cerita-kopi/api";
-import { itemName } from "./item-name.ts";
+import { itemName } from "@cerita-kopi/ui/menu/item-name.ts";
 
 /** Something on the menu of which someone can fill in how many were sold. */
 export type MenuRow = {

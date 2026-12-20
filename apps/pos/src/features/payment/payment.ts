@@ -1,0 +1,29 @@
+import type { User } from "@cerita-kopi/api";
+import { calculate, type Order } from "../order/order.ts";
+
+export type Payment = { method: "cash"; received: number } | { method: "qris" };
+
+/** The customer has paid, so it no longer changes. */
+export type PaidOrder = {
+  /** Made here, so that the server recognizes an order that is sent again. */
+  id: string;
+  /** Starts at 1 every day. */
+  number: number;
+  /** Who took it. Someone else can be logged in once it is sent. */
+  cashier: Pick<User, "id" | "name">;
+  madeAt: Date;
+  order: Order;
+  payment: Payment;
+};
+
+/** What the customer gets back, in rupiah. */
+export const changeOf = ({ order, payment }: PaidOrder) =>
+  payment.method === "cash" ? payment.received - calculate(order).total : 0;
+
+const notes = [10_000, 20_000, 50_000, 100_000];
+
+/** What customers are likely to hand over if they do not have the exact amount. */
+export function likelyAmounts(total: number): number[] {
+  const amounts = notes.map((note) => Math.ceil(total / note) * note);
+  return [...new Set(amounts)].filter((amount) => amount > total);
+}

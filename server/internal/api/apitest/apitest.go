@@ -238,6 +238,12 @@ func (d Device) ExpectMe(status int, text string) {
 	Expect(d.t, d.Send(http.MethodGet, "/me", nil), status, text)
 }
 
+// UserID returns the ID of who is logged in on this device.
+func (d Device) UserID() int64 {
+	d.t.Helper()
+	return Read[auth.User](d.t, d.Send(http.MethodGet, "/me", nil)).ID
+}
+
 // Expect checks a response: its status, and some text that has to be in it.
 func Expect(t *testing.T, got Response, status int, text string) {
 	t.Helper()

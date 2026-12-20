@@ -193,6 +193,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the number of the last order today */
+        get: operations["get-orders-today"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save an order that has been paid
+         * @description Sending the same order again changes nothing.
+         */
+        put: operations["add-order"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products": {
         parameters: {
             query?: never;
@@ -666,26 +703,43 @@ export interface components {
             cancelled: components["schemas"]["Sale"][];
             /** Format: date */
             date: string;
-            /** @description What was sold. Missing until someone fills it in */
+            /** @description What the POS recorded. Missing if it had no orders */
+            pos?: components["schemas"]["POSSales"];
+            /** @description What was filled in by hand. It only counts if the POS had no orders */
             sale?: components["schemas"]["Sale"];
             /**
              * Format: int32
-             * @description Goes up with every change to this day. Send it along to make the next one
+             * @description Goes up with every change by hand to this day. Send it along to make the next one
              */
             version: number;
         };
         DayTotal: {
+            /**
+             * Format: int64
+             * @description The part of the total that was paid in cash. Only the POS knows it
+             */
+            cash: number;
             /** @description Whether the café was closed, so nobody has to fill in anything */
             closed: boolean;
             /** Format: date */
             date: string;
+            /**
+             * Format: int64
+             * @description How much less that is than the items cost. Only the POS knows it
+             */
+            discount: number;
+            /**
+             * Format: int64
+             * @description The part of the total that was paid with QRIS. Only the POS knows it
+             */
+            qris: number;
             /** Format: int64 */
             quantity: number;
-            /** @description Whether someone has filled in what was sold */
+            /** @description Whether the POS had orders, or someone filled in what was sold */
             recorded: boolean;
             /**
              * Format: int64
-             * @description In rupiah
+             * @description What customers paid, in rupiah
              */
             total: number;
         };
@@ -735,7 +789,7 @@ export interface components {
             quantity: number;
             /**
              * Format: int64
-             * @description In rupiah, at the prices of the days it was sold
+             * @description In rupiah, at the prices of the days it was sold and without discounts
              */
             total: number;
             /** @description Empty if the product has only one */
@@ -746,6 +800,135 @@ export interface components {
         LoginInputBody: {
             password: string;
             username: string;
+        };
+        Order: {
+            /** @description Empty if nobody asked, and after 30 days */
+            customerName: string;
+            /**
+             * Format: int64
+             * @description In rupiah
+             */
+            discount: number;
+            /**
+             * Format: int32
+             * @description Only if the discount was a percentage
+             */
+            discountPercent?: number;
+            /** Format: int64 */
+            id: number;
+            items: components["schemas"]["OrderItem"][];
+            /** Format: date-time */
+            madeAt: string;
+            /** @description Name of the employee */
+            madeBy: string;
+            /**
+             * Format: int32
+             * @description Starts at 1 every day
+             */
+            number: number;
+            /** @enum {string} */
+            payment: "cash" | "qris";
+            /** @enum {string} */
+            service: "dine_in" | "takeaway";
+            /**
+             * Format: int64
+             * @description What the customer paid, in rupiah
+             */
+            total: number;
+        };
+        OrderInput: {
+            /**
+             * Format: int64
+             * @description What the customer handed over. Only for cash
+             */
+            cashReceived?: number;
+            /** @description Empty if nobody asked */
+            customerName: string;
+            /**
+             * Format: int64
+             * @description Off the whole order, in rupiah
+             */
+            discount: number;
+            /**
+             * Format: int32
+             * @description Only if the discount is a percentage. It is rounded up to a whole Rp 100
+             */
+            discountPercent?: number;
+            items: components["schemas"]["OrderItemInput"][];
+            /** Format: date-time */
+            madeAt: string;
+            /**
+             * Format: int64
+             * @description ID of the employee. Someone else can send the order later
+             */
+            madeBy: number;
+            /**
+             * Format: int32
+             * @description Starts at 1 every day
+             */
+            number: number;
+            /** @enum {string} */
+            payment: "cash" | "qris";
+            /** @enum {string} */
+            service: "dine_in" | "takeaway";
+            /**
+             * Format: int64
+             * @description What the customer paid, in rupiah
+             */
+            total: number;
+        };
+        OrderItem: {
+            /**
+             * Format: int64
+             * @description What the customer paid for one, in rupiah
+             */
+            price: number;
+            product: string;
+            /** Format: int32 */
+            quantity: number;
+            /** @description Empty if the product has only one */
+            variant: string;
+            /** Format: int64 */
+            variantId: number;
+        };
+        OrderItemInput: {
+            /**
+             * Format: int64
+             * @description What the customer paid for one, in rupiah
+             */
+            price: number;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int64 */
+            variantId: number;
+        };
+        POSSales: {
+            /**
+             * Format: int64
+             * @description The part of the total that was paid in cash
+             */
+            cash: number;
+            /**
+             * Format: int64
+             * @description How much less that is than the items cost
+             */
+            discount: number;
+            /** @description The most popular first. Something that had two prices is in it twice */
+            items: components["schemas"]["SoldItem"][];
+            /** @description The latest first */
+            orders: components["schemas"]["Order"][];
+            /**
+             * Format: int64
+             * @description The part of the total that was paid with QRIS
+             */
+            qris: number;
+            /** Format: int64 */
+            quantity: number;
+            /**
+             * Format: int64
+             * @description What customers paid, in rupiah
+             */
+            total: number;
         };
         Preparation: {
             /** Format: int64 */
@@ -792,7 +975,7 @@ export interface components {
             days: components["schemas"]["DayTotal"][];
             /**
              * Format: date
-             * @description The first day that anyone filled in. Missing until someone does
+             * @description The first day of which anything is known. Missing until something is sold
              */
             firstDay?: string;
             /** @description What was sold, the most first. What nobody bought is not in it */
@@ -998,11 +1181,11 @@ export interface components {
             name: string;
             /** @description Whether this is the owner's role, which cannot be changed */
             owner: boolean;
-            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports" | "orders" | "discounts")[];
         };
         RoleInput: {
             name: string;
-            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports" | "orders" | "discounts")[];
         };
         Sale: {
             cancellation?: components["schemas"]["Cancellation"];
@@ -1068,6 +1251,23 @@ export interface components {
             password: string;
             username: string;
         };
+        Today: {
+            /**
+             * Format: date
+             * @description A new one starts at 04.00
+             */
+            day: string;
+            /**
+             * Format: int32
+             * @description 0 if there is no order yet
+             */
+            lastNumber: number;
+            /**
+             * Format: date-time
+             * @description The clock of a tablet can be wrong
+             */
+            now: string;
+        };
         User: {
             /** Format: int64 */
             id: number;
@@ -1076,7 +1276,7 @@ export interface components {
             owner: boolean;
             /** @description Whether the user still has to choose a password. Nothing else is allowed until then */
             passwordTemporary: boolean;
-            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports" | "orders" | "discounts")[];
             /** @description Name of the role */
             role: string;
             username: string;
@@ -1505,6 +1705,69 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Category"][];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "get-orders-today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Today"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "add-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A new one for every order, made by the POS */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

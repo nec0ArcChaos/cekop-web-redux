@@ -15,7 +15,7 @@ const sari: User = {
   role: "Kasir",
   passwordTemporary: false,
   owner: false,
-  permissions: ["sales"],
+  permissions: ["orders"],
 };
 
 function openApp() {
@@ -33,13 +33,14 @@ test("logs in with the account of the back office", async () => {
   openApp();
   await heading("Masuk ke kasir");
 
+  answer("GET /api/menu", { body: [] });
   answer("POST /api/login", { body: sari });
   answer("GET /api/me", { body: sari });
   await userEvent.type(screen.getByLabelText("Username"), "sari");
   await userEvent.type(screen.getByLabelText("Password"), "kopi susu");
   await userEvent.click(screen.getByRole("button", { name: "Masuk" }));
 
-  await heading("Halo, Sari");
+  await heading("Menu");
   expect(sentTo("POST /api/login")).toEqual({
     username: "sari",
     password: "kopi susu",
@@ -59,7 +60,14 @@ test("says so when the server cannot be reached", async () => {
   openApp();
   await heading("Kasir belum bisa dibuka");
 
+  answer("GET /api/menu", { body: [] });
   answer("GET /api/me", { body: sari });
   await userEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
-  await heading("Halo, Sari");
+  await heading("Menu");
+});
+
+test("only takes orders from who may do that", async () => {
+  answer("GET /api/me", { body: { ...sari, permissions: ["sales"] } });
+  openApp();
+  await heading("Kamu belum bisa memakai kasir");
 });

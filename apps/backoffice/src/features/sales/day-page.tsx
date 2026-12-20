@@ -7,6 +7,7 @@ import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { CancelSection } from "./cancel-section.tsx";
 import { CancelledSection } from "./cancelled-section.tsx";
 import { LoadDay } from "./load-day.tsx";
+import { OrdersSection, POSSection } from "./pos-sections.tsx";
 import { useCancelSales } from "./sales.ts";
 import { SoldItems } from "./sold-items.tsx";
 import { pageOfMonth } from "./use-chosen-month.ts";
@@ -17,7 +18,7 @@ export function DayPage() {
 
 function ShowDay({ day }: { day: DaySales }) {
   const user = useUser();
-  const { date, version, sale, cancelled } = day;
+  const { date, pos, version, sale, cancelled } = day;
   const cancel = useCancelSales(date);
   const form = `/penjualan/${date}/isi`;
 
@@ -26,7 +27,8 @@ function ShowDay({ day }: { day: DaySales }) {
       title={formatLongDate(date)}
       parent={{ to: pageOfMonth(monthOf(date)), label: "Penjualan" }}
       actions={
-        sale && (
+        sale &&
+        !pos && (
           <ButtonLink look="secondary" to={form}>
             Ubah
           </ButtonLink>
@@ -36,14 +38,21 @@ function ShowDay({ day }: { day: DaySales }) {
       {cancel.isSuccess && (
         <Notice kind="success">Penjualannya sudah dibatalkan.</Notice>
       )}
-      {sale ? (
+      {pos && <POSSection pos={pos} />}
+      {sale && (
         <Section
-          title="Terjual"
-          intro={`Disimpan oleh ${sale.savedBy}, ${formatMoment(sale.savedAt)}`}
+          title={pos ? "Diisi dengan tangan" : "Terjual"}
+          intro={[
+            pos && "Tidak dihitung, karena yang dihitung pesanan dari kasir.",
+            `Disimpan oleh ${sale.savedBy}, ${formatMoment(sale.savedAt)}`,
+          ]
+            .filter(Boolean)
+            .join(" ")}
         >
-          <SoldItems sale={sale} />
+          <SoldItems sold={sale} />
         </Section>
-      ) : (
+      )}
+      {!pos && !sale && (
         <Section title="Belum diisi">
           <p>Isi berapa yang terjual di tanggal ini.</p>
           <div>
@@ -51,7 +60,7 @@ function ShowDay({ day }: { day: DaySales }) {
           </div>
         </Section>
       )}
-      {sale && user.permissions.includes("sales_reports") && (
+      {sale && !pos && user.permissions.includes("sales_reports") && (
         <CancelSection
           onCancel={async (reason) => {
             await cancel.mutateAsync({ version, reason });
@@ -59,6 +68,7 @@ function ShowDay({ day }: { day: DaySales }) {
         />
       )}
       {cancelled.length > 0 && <CancelledSection sales={cancelled} />}
+      {pos && <OrdersSection orders={pos.orders} />}
     </Page>
   );
 }

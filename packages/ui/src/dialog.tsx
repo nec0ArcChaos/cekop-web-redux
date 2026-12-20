@@ -7,6 +7,8 @@ type DialogProps = {
   title: string;
   /** Also called when someone presses Escape. Stop showing the window then. */
   onClose: () => void;
+  /** Only as high as what is in it. */
+  compact?: boolean;
   children: ReactNode;
 };
 
@@ -14,7 +16,7 @@ type DialogProps = {
  * A window on top of the page. It opens as soon as it is shown. Close it with
  * `closeDialog`, which puts the focus back where it was.
  */
-export function Dialog({ title, onClose, children }: DialogProps) {
+export function Dialog({ title, onClose, compact, children }: DialogProps) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -26,14 +28,16 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   return (
     <dialog
       ref={dialog}
-      className={styles.dialog}
+      className={compact ? styles.compact : styles.dialog}
       aria-labelledby={id}
       tabIndex={-1}
       onClose={onClose}
       onKeyDown={(event) => {
         // The window can be inside a form, which Enter in a field would send.
-        const inField = event.target instanceof HTMLInputElement;
-        if (event.key === "Enter" && inField) event.preventDefault();
+        const { target, currentTarget } = event;
+        const form = target instanceof HTMLInputElement && target.form;
+        if (event.key === "Enter" && form && form.contains(currentTarget))
+          event.preventDefault();
       }}
     >
       <div className={styles.header}>

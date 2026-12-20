@@ -29,6 +29,14 @@ type Closing struct {
 	Reason   string
 }
 
+type DayTotal struct {
+	Day      time.Time
+	Total    int64
+	Discount int64
+	Cash     int64
+	Qris     int64
+}
+
 type Employee struct {
 	ID                int64
 	Name              string
@@ -38,6 +46,32 @@ type Employee struct {
 	Active            bool
 	CreatedAt         time.Time
 	PasswordTemporary bool
+}
+
+type Order struct {
+	ID              int64
+	Uuid            string
+	Day             time.Time
+	Number          int32
+	MadeBy          int64
+	MadeAt          time.Time
+	ReceivedAt      time.Time
+	CustomerName    string
+	Service         string
+	Discount        int64
+	DiscountPercent *int32
+	Total           int64
+	Payment         string
+	CashReceived    *int64
+	SentBy          int64
+}
+
+type OrderItem struct {
+	OrderID   int64
+	VariantID int64
+	Quantity  int32
+	Price     int64
+	MenuPrice int64
 }
 
 type Product struct {
@@ -120,4 +154,11 @@ type Session struct {
 	EmployeeID int64
 	CreatedAt  time.Time
 	ExpiresAt  time.Time
+}
+
+type SoldItem struct {
+	Day       time.Time
+	VariantID int64
+	Quantity  int32
+	Price     int64
 }

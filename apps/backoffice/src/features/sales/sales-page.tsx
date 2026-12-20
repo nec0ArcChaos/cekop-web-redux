@@ -10,7 +10,7 @@ import {
   lastDayOf,
   monthOf,
 } from "../../lib/dates.ts";
-import { formatRupiah } from "../../lib/money.ts";
+import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { formatNumber, sum } from "../../lib/numbers.ts";
 import { useToday } from "../../lib/use-today.ts";
 import { useUser } from "@cerita-kopi/ui/auth/session.ts";
@@ -25,7 +25,7 @@ export function SalesPage() {
   return (
     <Page
       title="Penjualan"
-      intro="Kalau kafe sudah tutup, isi berapa yang terjual hari itu."
+      intro="Pesanan dari kasir masuk sendiri. Kalau kasir tidak dipakai, isi berapa yang terjual setelah kafe tutup."
     >
       {user.permissions.includes("sales_reports") ? (
         <SalesOfMonth />

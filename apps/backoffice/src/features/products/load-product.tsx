@@ -4,7 +4,7 @@ import { Fragment, type ReactNode } from "react";
 import { useParams } from "react-router";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page } from "../../components/page.tsx";
-import { menuQuery } from "./products.ts";
+import { menuQuery } from "@cerita-kopi/ui/menu/menu-query.ts";
 
 export type Found = {
   product: Product;

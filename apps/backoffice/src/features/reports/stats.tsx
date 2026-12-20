@@ -2,7 +2,7 @@ import type { Report } from "@cerita-kopi/api";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatLongDate, formatPeriod } from "../../lib/dates.ts";
-import { formatRupiah } from "../../lib/money.ts";
+import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { formatNumber, sum } from "../../lib/numbers.ts";
 import type { Span } from "./periods.ts";
 import styles from "./stats.module.css";
@@ -50,7 +50,7 @@ export function Stats({ report, earlier, earlierSpan }: StatsProps) {
           now.recorded > 0 ? Math.round(now.total / now.recorded) : 0,
         )}
       >
-        <p>Dari {formatNumber(now.recorded)} hari yang sudah diisi.</p>
+        <p>Dari {formatNumber(now.recorded)} hari yang ada catatannya.</p>
       </Stat>
     </div>
   );

@@ -3,7 +3,7 @@ import { useState, type KeyboardEvent } from "react";
 import { Button } from "@cerita-kopi/ui/button.tsx";
 import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
 import { Section } from "../../components/page.tsx";
-import { formatRupiah } from "../../lib/money.ts";
+import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { formatNumber, sum } from "../../lib/numbers.ts";
 import { listMenuRows } from "./menu-rows.ts";
 import { QuantityFields } from "./quantity-fields.tsx";

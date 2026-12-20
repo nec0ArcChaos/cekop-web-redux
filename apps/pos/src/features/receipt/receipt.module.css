@@ -1,0 +1,61 @@
+.receipt {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: var(--card-edge);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt > * + * {
+  padding-top: 1rem;
+  border-top: 1px dashed var(--field-line);
+}
+
+.header,
+.thanks {
+  text-align: center;
+}
+
+.header h1 {
+  font-size: 2.25rem;
+}
+
+.small {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.rows {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.rows div,
+.items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.rows dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.items {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding-inline: 0;
+  padding-bottom: 0;
+  list-style: none;
+}
+
+.items li > p {
+  flex: none;
+}

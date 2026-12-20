@@ -1,5 +1,5 @@
 import type { ProductInput, VariantInput } from "@cerita-kopi/api";
-import { readRupiah } from "../../lib/money.ts";
+import { readRupiah } from "@cerita-kopi/ui/money.ts";
 
 /**
  * The name of a field about one of the variants. The server uses the same names

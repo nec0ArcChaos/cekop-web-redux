@@ -6,7 +6,7 @@ import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { formatLongDate } from "../../lib/dates.ts";
-import { formatRupiah } from "../../lib/money.ts";
+import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { ConfirmSection } from "./confirm-section.tsx";
 import { LoadReservation } from "./load-reservation.tsx";
 import { MessageSection } from "./message-section.tsx";

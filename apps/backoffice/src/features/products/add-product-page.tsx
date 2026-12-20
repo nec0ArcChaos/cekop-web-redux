@@ -6,7 +6,8 @@ import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { ProductForm } from "./product-form.tsx";
-import { menuQuery, useAddProduct } from "./products.ts";
+import { menuQuery } from "@cerita-kopi/ui/menu/menu-query.ts";
+import { useAddProduct } from "./products.ts";
 
 export function AddProductPage() {
   const menu = useQuery(menuQuery);

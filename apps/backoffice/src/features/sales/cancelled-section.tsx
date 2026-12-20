@@ -33,7 +33,7 @@ function CancelledRow({ sale }: { sale: Sale }) {
         </>
       }
     >
-      <SoldItems sale={sale} />
+      <SoldItems sold={sale} />
     </ActionRow>
   );
 }

@@ -8,10 +8,11 @@ import { PeriodNav } from "../../components/period-nav.tsx";
 import { formatPeriod } from "../../lib/dates.ts";
 import { useToday } from "../../lib/use-today.ts";
 import { useUser } from "@cerita-kopi/ui/auth/session.ts";
-import { menuQuery } from "../products/products.ts";
+import { menuQuery } from "@cerita-kopi/ui/menu/menu-query.ts";
 import { IncomeChart } from "./income-chart.tsx";
 import { ItemRanking } from "./item-ranking.tsx";
 import { MissingDays } from "./missing-days.tsx";
+import { Payments } from "./payments.tsx";
 import {
   groupings,
   keyNextTo,
@@ -134,7 +135,7 @@ function ReportOf({ period, spans, report, earlier, menu }: ReportOfProps) {
   if (!firstDay) {
     return (
       <Section title="Belum ada penjualan">
-        <p>Laporannya muncul setelah penjualan pertama diisi.</p>
+        <p>Laporannya muncul setelah ada penjualan pertama.</p>
         {permissions.includes("sales") && (
           <div>
             <ButtonLink to="/penjualan">Isi penjualan</ButtonLink>
@@ -160,9 +161,10 @@ function ReportOf({ period, spans, report, earlier, menu }: ReportOfProps) {
           buckets={totalsOf(period.buckets, days, firstDay, today)}
         />
       </Section>
+      <Payments days={days} />
       <Section
         title="Menu"
-        intro={`Yang paling banyak terjual di atas. Panahnya dibanding ${compared}.`}
+        intro={`Yang paling banyak terjual di atas, sebelum diskon. Panahnya dibanding ${compared}.`}
       >
         <ItemRanking
           items={rankItems(report.items, earlier.items, menu)}

@@ -42,11 +42,14 @@ export function useLogin() {
   });
 }
 
-export function useLogout() {
+export function useLogout(onLoggedOut?: () => Promise<void>) {
   return useMutation({
     mutationFn: () => call(api.POST("/logout")),
     // Loading the page again leaves nothing of this user in memory.
-    onSuccess: () => window.location.assign(import.meta.env.BASE_URL),
+    onSuccess: async () => {
+      await onLoggedOut?.();
+      window.location.assign(import.meta.env.BASE_URL);
+    },
   });
 }
 

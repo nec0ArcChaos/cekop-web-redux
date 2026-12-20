@@ -76,6 +76,9 @@ function days(
       closed: false,
       quantity: 4,
       total: 100_000,
+      discount: 0,
+      cash: 0,
+      qris: 0,
       ...other[date],
     });
   }
@@ -159,8 +162,11 @@ test("compares this month so far with as many days of the month before", async (
     "Terjual44Turun 21% dari 56 di 1–14 November 2026.",
   );
   expect(await stat("Rata-rata per hari")).toBe(
-    "Rata-rata per hariRp 100.000Dari 11 hari yang sudah diisi.",
+    "Rata-rata per hariRp 100.000Dari 11 hari yang ada catatannya.",
   );
+
+  // Everything was counted by hand, so nobody knows how it was paid.
+  expect(screen.queryByText("Pembayaran di kasir")).toBeNull();
 
   // Not today, which is not over, and not the day the café was closed.
   await screen.findByText(/^1 hari belum diisi/);
@@ -259,6 +265,21 @@ test("downloads the menu for a spreadsheet", async () => {
       "Donat,Makanan,0,0,4\r\n",
   );
   click.mockRestore();
+});
+
+test("shows how customers paid at the POS", async () => {
+  report("2026-12-01", "2026-12-14", {
+    other: {
+      "2026-12-13": { cash: 60_000, qris: 40_000, discount: 5_000 },
+      "2026-12-14": { cash: 100_000 },
+    },
+  });
+  openPage("/laporan", dika);
+  expect(await stat("Pembayaran di kasir")).toBe(
+    "Pembayaran di kasirTunaiRp 160.000QRISRp 40.000" +
+      "Diskon yang diberikanRp 5.000" +
+      "Rp 1.200.000 lagi diisi dengan tangan, jadi cara bayarnya tidak tercatat.",
+  );
 });
 
 test("waits for the first sales", async () => {

@@ -7,7 +7,7 @@ import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { createQueryClient } from "@cerita-kopi/ui/query-client.ts";
 import { routes } from "./app/routes.tsx";
-import { markUnattendedRequests } from "./app/unattended.ts";
+import { markUnattendedRequests } from "@cerita-kopi/ui/unattended.ts";
 
 markUnattendedRequests();
 const queryClient = createQueryClient();

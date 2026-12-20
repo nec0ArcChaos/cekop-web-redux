@@ -117,7 +117,10 @@ function fieldsOf(form: HTMLFormElement): FieldElement[] {
   ];
 }
 
-/** Checks the rules in the HTML, such as `required` and `minLength`. */
+/**
+ * Checks the rules in the HTML, such as `required` and `minLength`, and what a
+ * field says with `setCustomValidity`.
+ */
 function findMistakes(form: HTMLFormElement): Mistakes {
   const found: Mistakes = {};
   for (const field of fieldsOf(form)) {
@@ -128,6 +131,8 @@ function findMistakes(form: HTMLFormElement): Mistakes {
       field.value.length < field.minLength
     ) {
       found[field.name] = `Minimal ${field.minLength} karakter.`;
+    } else if (field.validity.customError) {
+      found[field.name] = field.validationMessage;
     }
   }
   return found;

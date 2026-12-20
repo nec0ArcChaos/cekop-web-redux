@@ -4,18 +4,9 @@ import {
   type ProductEdit,
   type ProductInput,
 } from "@cerita-kopi/api";
-import { queryOptions, useMutation } from "@tanstack/react-query";
+import { menuQuery } from "@cerita-kopi/ui/menu/menu-query.ts";
+import { useMutation } from "@tanstack/react-query";
 import { useRefresh } from "../../lib/use-refresh.ts";
-
-/**
- * All products by category, also the ones that are no longer sold. Asks again
- * every 30 seconds, because anyone can say that something is sold out.
- */
-export const menuQuery = queryOptions({
-  queryKey: ["menu"],
-  queryFn: () => call(api.GET("/menu")),
-  refetchInterval: 30_000,
-});
 
 export function useAddProduct() {
   return useMutation({

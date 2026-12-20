@@ -10,6 +10,12 @@
   color: var(--ink);
 }
 
+.compact {
+  composes: dialog;
+  height: fit-content;
+  max-height: calc(100dvh - 2rem);
+}
+
 .dialog[open] {
   display: flex;
   flex-direction: column;

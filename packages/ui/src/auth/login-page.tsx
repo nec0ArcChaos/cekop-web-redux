@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { Form, SubmitButton } from "../form.tsx";
 import { PasswordField } from "../password-field.tsx";
@@ -9,9 +10,11 @@ import { meQuery, useLogin } from "./session.ts";
 type LoginPageProps = {
   /** The title, which says what someone logs in to. */
   title: string;
+  /** Shown above the form. */
+  notice?: ReactNode;
 };
 
-export function LoginPage({ title }: LoginPageProps) {
+export function LoginPage({ title, notice }: LoginPageProps) {
   const me = useQuery(meQuery);
   const login = useLogin();
   const location = useLocation();
@@ -20,6 +23,7 @@ export function LoginPage({ title }: LoginPageProps) {
 
   return (
     <EntryPage title={title}>
+      {notice}
       <Form<"username" | "password">
         onSubmit={async ({ username, password }) => {
           await login.mutateAsync({ username, password });

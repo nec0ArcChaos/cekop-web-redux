@@ -41,6 +41,9 @@ type SalesCancellation struct {
 // save records what was sold on a day, or corrects it.
 func (s *Service) save(ctx context.Context, by auth.User, date string, input SalesInput) error {
 	return s.change(ctx, by, date, input.Version, func(queries *dbgen.Queries, before DaySales) error {
+		if before.POS != nil {
+			return errFromPOS
+		}
 		if before.Sale == nil {
 			items, err := withPrices(ctx, queries, nil, input.Items)
 			if err != nil {

@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Download } from "lucide-react";
 import { Button } from "@cerita-kopi/ui/button.tsx";
 import { downloadCsv, toCsv } from "../../lib/csv.ts";
-import { formatRupiah } from "../../lib/money.ts";
+import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { formatNumber } from "../../lib/numbers.ts";
 import type { Span } from "./periods.ts";
 import type { RankedItem } from "./ranking.ts";

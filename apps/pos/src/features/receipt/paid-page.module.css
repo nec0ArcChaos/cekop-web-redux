@@ -1,0 +1,24 @@
+.page {
+  display: grid;
+  gap: 1.25rem;
+  width: min(26rem, 100%);
+  margin-inline: auto;
+}
+
+/* Above the receipt, so that it is in sight however long that is. */
+.next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  line-height: 1.35;
+}
+
+.next strong {
+  display: block;
+  font: 600 1.75rem/1.2 var(--font-display);
+}
+
+.next button {
+  flex: none;
+}

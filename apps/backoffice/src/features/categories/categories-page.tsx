@@ -4,7 +4,7 @@ import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { LinkList, LinkRow } from "../../components/link-list.tsx";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page } from "../../components/page.tsx";
-import { menuQuery } from "../products/products.ts";
+import { menuQuery } from "@cerita-kopi/ui/menu/menu-query.ts";
 
 export function CategoriesPage() {
   const menu = useQuery(menuQuery);

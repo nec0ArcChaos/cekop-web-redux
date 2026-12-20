@@ -1,5 +1,5 @@
 import type { Category, ItemTotal } from "@cerita-kopi/api";
-import { itemName } from "../sales/item-name.ts";
+import { itemName } from "@cerita-kopi/ui/menu/item-name.ts";
 
 /** A menu item with how many were sold, then and in the period before. */
 export type RankedItem = {

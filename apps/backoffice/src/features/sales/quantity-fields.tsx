@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { formatPrice } from "../products/format-price.ts";
+import { formatPrice } from "@cerita-kopi/ui/menu/format-price.ts";
 import type { MenuRow } from "./menu-rows.ts";
 import type { Quantities } from "./use-quantities.ts";
 import styles from "./quantity-fields.module.css";

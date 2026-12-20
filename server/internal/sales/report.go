@@ -20,7 +20,7 @@ var errTooLongReport = apierror.New(http.StatusUnprocessableEntity, "Pilih palin
 
 // Report is what was sold in a period, for the graphs and the download.
 type Report struct {
-	FirstDay string      `json:"firstDay,omitempty" format:"date" doc:"The first day that anyone filled in. Missing until someone does"`
+	FirstDay string      `json:"firstDay,omitempty" format:"date" doc:"The first day of which anything is known. Missing until something is sold"`
 	Days     []DayTotal  `json:"days" doc:"Every day of the period"`
 	Items    []ItemTotal `json:"items" doc:"What was sold, the most first. What nobody bought is not in it"`
 }
@@ -32,7 +32,7 @@ type ItemTotal struct {
 	Product   string `json:"product"`
 	Variant   string `json:"variant" doc:"Empty if the product has only one"`
 	Quantity  int64  `json:"quantity"`
-	Total     int64  `json:"total" doc:"In rupiah, at the prices of the days it was sold"`
+	Total     int64  `json:"total" doc:"In rupiah, at the prices of the days it was sold and without discounts"`
 }
 
 func (s *Service) report(ctx context.Context, user auth.User, from, to string) (Report, error) {

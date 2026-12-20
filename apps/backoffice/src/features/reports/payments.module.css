@@ -1,0 +1,17 @@
+.payments {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.payments div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.payments dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

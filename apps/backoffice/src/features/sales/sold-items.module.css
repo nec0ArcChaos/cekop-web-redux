@@ -34,8 +34,11 @@
 }
 
 .items tfoot :is(th, td) {
-  padding-bottom: 0;
   font-weight: 700;
+}
+
+.items tfoot tr:last-child :is(th, td) {
+  padding-bottom: 0;
 }
 
 /* Keeps most words in one piece on a very small phone. */
