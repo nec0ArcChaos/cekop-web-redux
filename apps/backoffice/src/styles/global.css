@@ -1,40 +1,46 @@
 :root {
-  color-scheme: light dark;
+  --font-display: "Fredoka Variable", sans-serif;
+  --font-body: "Plus Jakarta Sans Variable", sans-serif;
+  --radius: 0.75rem;
 
-  --page: #f1f6ff;
+  color-scheme: light;
+
+  --page: #ffffff;
   --surface: #ffffff;
-  --tint: #dfebff;
-  --line: #cbdcf7;
-  --field-line: #7089c4;
-  --ink: #12306b;
-  --ink-soft: #3d5a99;
-  --accent: #2962f0;
-  --chart: #2962f0;
+  --tint: #e8f0fa;
+  --line: #d3dfee;
+  --field-line: #7089b5;
+  --ink: #1b3a68;
+  --ink-soft: #4a6388;
+  --accent: #3673c4;
+  --chart: #3673c4;
   --on-accent: #ffffff;
   --error: #c2304d;
   --error-tint: #ffecef;
 
-  --font-display: "Fredoka Variable", sans-serif;
-  --font-body: "Plus Jakarta Sans Variable", sans-serif;
-  --radius: 0.75rem;
+  /* Cards have the color of the page, so a line sets them apart. */
+  --card-edge: 0 0 0 1px var(--line);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #0c1a3d;
-    --surface: #14275a;
-    --tint: #233f86;
-    --line: #2a4180;
-    --field-line: #7089c4;
-    --ink: #eaf3ff;
-    --ink-soft: #a9c3f5;
-    --accent: #7ba6ff;
-    /* The accent is too light for the bars of a graph. */
-    --chart: #6c9bfb;
-    --on-accent: #0c1a3d;
-    --error: #ff9db0;
-    --error-tint: #45264f;
-  }
+/* On the whole page in dark mode, and always on the menu. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  color: var(--ink);
+
+  --page: #0c1a3d;
+  --surface: #14275a;
+  --tint: #233f86;
+  --line: #2a4180;
+  --field-line: #7089c4;
+  --ink: #eaf3ff;
+  --ink-soft: #a9c3f5;
+  --accent: #7ba6ff;
+  /* The accent is too light for the bars of a graph. */
+  --chart: #6c9bfb;
+  --on-accent: #0c1a3d;
+  --error: #ff9db0;
+  --error-tint: #45264f;
+  --card-edge: none;
 }
 
 *,

@@ -14,34 +14,10 @@
 }
 
 .headline {
-  margin-top: 0.75rem;
-  font-size: clamp(2.75rem, 1.7rem + 4.6vw, 4.625rem);
-  line-height: 1.08;
-}
-
-.headline > span {
   display: block;
-}
-
-.underlined {
-  position: relative;
-  display: inline-block;
-}
-
-.underlined svg {
-  position: absolute;
-  inset: auto 0 -0.14em;
-  width: 100%;
-  height: 0.2em;
-  overflow: visible;
-}
-
-.underlined path {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 0.09em;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
+  width: min(100%, 33rem);
+  height: auto;
+  margin-top: 1rem;
 }
 
 .lead {

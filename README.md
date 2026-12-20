@@ -73,6 +73,8 @@ Everyone else is added in the back office, on the page **Karyawan**. It shows a 
 
 What someone may do depends on their role. Owners decide that in **Karyawan** > **Atur peran**, and can add roles there too. Their own role may do everything and cannot be changed. Others who manage employees cannot give someone a role that goes further than their own, or change the account of someone who may do more.
 
+The back office is white, with the menu in the dark blue of the café. **Mode gelap** in the menu makes the whole page dark, on a phone it is on the page **Akun**. Each device remembers its own choice. The colors of both are in `src/styles/global.css`.
+
 Someone is logged out after 12 hours without using the back office, and after 7 days in any case. A page that is only left open does not count as using it.
 
 ### Reservations
@@ -169,15 +171,19 @@ The café's details, WhatsApp number, the address of the reservation gateway and
 
 The picture shown when the link is shared is `src/app/opengraph-image.png` (1200 × 630). It is a still of the top of the page, so replace it when the headline or illustration changes.
 
+### Headline
+
+The headline is a drawing, `sections/headline.svg`, because the license of its font, TAN Nimbus, does not allow the font file in a public repository. To change the words, draw them again in that font as outlines, and change the `alt` text in `sections/hero.tsx` with them.
+
 ### Logo
 
-The current logo is temporary. Replace it in these files in `apps/landing/src`:
+The logo is drawn as vectors, so it stays sharp at any size. Its blue, `#3673c4`, is also the main color of the website, see `app/globals.css`. These files in `apps/landing/src` hold it:
 
-- `components/cup-icon.tsx`: header and footer
+- `components/logo.svg`: header
 - `app/icon.svg`: browser tab
 - `app/apple-icon.png` (180 × 180): phone home screen
 
-The back office has its own copies in `apps/backoffice`: `src/components/cup-icon.tsx` and `public/favicon.svg`.
+The back office has its own copies in `apps/backoffice`: `src/components/logo.svg` and `public/favicon.svg`.
 
 ### Publishing
 

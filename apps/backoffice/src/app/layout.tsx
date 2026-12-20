@@ -8,6 +8,7 @@ import {
   useLocation,
 } from "react-router";
 import { Logo } from "../components/logo.tsx";
+import { ThemeButton } from "../components/theme-button.tsx";
 import { LogoutButton } from "../features/auth/logout-button.tsx";
 import { useUser } from "../features/auth/session.ts";
 import { navigationOf, type NavigationItem } from "./navigation.ts";
@@ -20,7 +21,7 @@ export function Layout() {
 
   return (
     <div className={styles.layout}>
-      <nav className={styles.menu} aria-label="Menu">
+      <nav className={styles.menu} aria-label="Menu" data-theme="dark">
         <div className={styles.logo}>
           <Logo />
         </div>
@@ -46,6 +47,7 @@ export function Layout() {
             <p>{user.name}</p>
             <p className={styles.role}>{user.role}</p>
           </div>
+          <ThemeButton />
           <LogoutButton />
         </div>
       </nav>

@@ -46,6 +46,7 @@
   padding: 1.25rem;
   border-radius: 1rem;
   background: var(--surface);
+  box-shadow: var(--card-edge);
 }
 
 @media (min-width: 48rem) {

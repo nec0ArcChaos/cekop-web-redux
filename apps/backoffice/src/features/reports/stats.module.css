@@ -11,6 +11,7 @@
   padding: 1rem 1.25rem;
   border-radius: 1rem;
   background: var(--surface);
+  box-shadow: var(--card-edge);
 }
 
 .stat h2 {

@@ -1,11 +1,10 @@
-import { CupIcon } from "./cup-icon.tsx";
 import styles from "./logo.module.css";
+import logo from "./logo.svg";
 
-/** Temporary logo, the same one as on the website. */
 export function Logo() {
   return (
     <span className={styles.logo}>
-      <CupIcon size={32} />
+      <img src={logo} alt="" width={56} height={56} />
       Cerita Kopi
     </span>
   );

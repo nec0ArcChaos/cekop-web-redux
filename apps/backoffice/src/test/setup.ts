@@ -28,6 +28,8 @@ beforeEach(() => {
 afterEach(async () => {
   cleanup();
   sessionStorage.clear();
+  localStorage.clear();
+  delete document.documentElement.dataset.theme;
   // Requests that the page was about to send would count for the next test.
   await new Promise((resolve) => setTimeout(resolve));
   resetServer();

@@ -4,6 +4,7 @@
   padding: 0.5rem 0.25rem 1.25rem;
   border-radius: 1rem;
   background: var(--surface);
+  box-shadow: var(--card-edge);
   text-align: center;
 }
 

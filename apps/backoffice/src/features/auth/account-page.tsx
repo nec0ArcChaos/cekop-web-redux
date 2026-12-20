@@ -2,6 +2,7 @@ import { Details } from "../../components/details.tsx";
 import { Form, SubmitButton } from "../../components/form.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { PasswordField } from "../../components/password-field.tsx";
+import { ThemeButton } from "../../components/theme-button.tsx";
 import { LogoutButton } from "./logout-button.tsx";
 import { NewPasswordField } from "./new-password-field.tsx";
 import { useChangePassword, useUser } from "./session.ts";
@@ -20,7 +21,8 @@ export function AccountPage() {
             Peran: user.role,
           }}
         />
-        <div className={styles.logout}>
+        <div className={styles.onPhone}>
+          <ThemeButton />
           <LogoutButton />
         </div>
       </Section>

@@ -144,3 +144,19 @@ test("goes to the login page when the session has ended", async () => {
 
   await heading("Masuk ke back office");
 });
+
+test("switches to dark mode and back, and remembers it", async () => {
+  openPage("/akun", dika);
+  const menu = within(await screen.findByRole("navigation"));
+  const page = document.documentElement;
+
+  await userEvent.click(menu.getByRole("button", { name: "Mode gelap" }));
+  expect(page.dataset.theme).toBe("dark");
+  expect(localStorage.getItem("theme")).toBe("dark");
+
+  // The one on the page itself, which a phone shows, has changed with it.
+  const [, onPhone] = screen.getAllByRole("button", { name: "Mode terang" });
+  await userEvent.click(onPhone);
+  expect(page.dataset.theme).toBe("light");
+  expect(localStorage.getItem("theme")).toBe("light");
+});

@@ -1,6 +1,12 @@
-/* On a computer this button is in the menu. */
+.onPhone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* On a computer these buttons are in the menu. */
 @media (min-width: 48rem) {
-  .logout {
+  .onPhone {
     display: none;
   }
 }
