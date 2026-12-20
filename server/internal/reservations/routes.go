@@ -33,7 +33,7 @@ func (s *Service) Register(api huma.API) {
 		OperationID: "list-reservation-days",
 		Method:      http.MethodGet,
 		Path:        "/reservations/days",
-		Summary:     "List days with the places that are taken",
+		Summary:     "List days with their sessions, and which of them are taken",
 		Metadata:    auth.Require(auth.ManageReservations),
 	}, s.handleDays)
 

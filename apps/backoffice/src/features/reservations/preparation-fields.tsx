@@ -1,18 +1,15 @@
 import type { Bartender, Reservation } from "@cerita-kopi/api";
-import { MoneyField } from "../../components/money-field.tsx";
 import { SelectField } from "../../components/select-field.tsx";
-import { TextField } from "../../components/text-field.tsx";
+import { MenuField } from "./menu-field.tsx";
 
 type PreparationFieldsProps = {
   reservation: Reservation;
-  delivery: boolean;
   bartenders: Bartender[];
 };
 
 /** What the staff choose because of the story. */
 export function PreparationFields({
-  reservation: { bartenderId, bartender, menu, total },
-  delivery,
+  reservation: { bartenderId, bartender, menu },
   bartenders,
 }: PreparationFieldsProps) {
   const hasLeft =
@@ -34,24 +31,12 @@ export function PreparationFields({
           </option>
         ))}
       </SelectField>
-      <TextField
+      <MenuField
         label="Menu"
         name="menu"
-        hint="Dari daftar menu biasa, yang cocok dengan ceritanya."
+        hint="Yang cocok dengan ceritanya. Boleh lebih dari satu."
         defaultValue={menu}
-        maxLength={200}
-        autoComplete="off"
-        required
       />
-      {delivery && (
-        <MoneyField
-          label="Total harga"
-          name="total"
-          hint="Dalam rupiah, misalnya 25000."
-          defaultValue={total || ""}
-          required
-        />
-      )}
     </>
   );
 }

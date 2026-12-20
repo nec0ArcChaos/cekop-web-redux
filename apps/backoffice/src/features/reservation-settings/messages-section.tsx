@@ -12,27 +12,13 @@ import styles from "./messages-section.module.css";
 type MessageName = keyof ReservationMessages;
 
 /** The server only accepts these names between braces. */
+const allDetails =
+  "{nama}, {nomor}, {alamat}, {cerita}, {tanggal}, {jam}, {menu}";
+
 const fields: { name: MessageName; label: string; names: string }[] = [
-  {
-    name: "visit",
-    label: "Dikonfirmasi, datang ke kafe",
-    names: "{nama}, {tanggal}, {jam}, {menu}",
-  },
-  {
-    name: "delivery",
-    label: "Dikonfirmasi, diantar",
-    names: "{nama}, {tanggal}, {jam}, {menu}, {total}",
-  },
-  {
-    name: "onTheWay",
-    label: "Sedang diantar",
-    names: "{nama}, {tanggal}, {jam}, {menu}, {total}",
-  },
-  {
-    name: "declined",
-    label: "Ditolak",
-    names: "{nama}, {tanggal}, {jam}",
-  },
+  { name: "confirmed", label: "Dikonfirmasi", names: allDetails },
+  { name: "onTheWay", label: "Bartender berangkat", names: allDetails },
+  { name: "declined", label: "Ditolak", names: "{nama}, {tanggal}, {jam}" },
 ];
 
 export function MessagesSection({
@@ -79,10 +65,13 @@ function MessageField({ name, label, names, defaultValue }: MessageFieldProps) {
   const [text, setText] = useState(defaultValue);
   const example = fillIn(text.trim(), {
     name: "Rina",
+    whatsapp: "6281234567890",
+    address: "Jl. Kenanga 5, Bandung",
+    story: "Lagi capek kuliah.",
     date: today,
-    time: "13:00",
+    time: "19:00",
+    end: "22:00",
     menu: "kopi susu gula aren",
-    total: 25_000,
   });
 
   return (

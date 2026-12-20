@@ -1,5 +1,5 @@
-// Package reservations manages the sessions that customers book: when they come,
-// how they feel, and what they get to drink because of it.
+// Package reservations manages the curhat sessions: when a bartender visits a
+// customer, how they feel, and what they get to drink because of it.
 package reservations
 
 import (
@@ -31,17 +31,17 @@ type Reservation struct {
 	Status      Status   `json:"status"`
 	Next        []Status `json:"next" doc:"What the status can be changed into. Confirming has a route of its own"`
 	Editable    bool     `json:"editable" doc:"Whether something still has to happen. After that, only the status can change"`
-	Date        string   `json:"date" format:"date"`
-	Time        string   `json:"time" doc:"Such as 13:00, in WIB"`
+	Date        string   `json:"date" format:"date" doc:"The date that the session starts on"`
+	Time        string   `json:"time" doc:"When the session starts, such as 19:00, in WIB"`
+	End         string   `json:"end" doc:"When the session ends, in WIB. It can be on the next day"`
 	Name        string   `json:"name"`
-	Delivery    bool     `json:"delivery"`
 	WhatsApp    string   `json:"whatsapp" doc:"Only digits, starting with the country code. Empty if it is not known"`
-	Address     string   `json:"address" doc:"Where a delivery goes"`
+	Address     string   `json:"address" doc:"Where the bartender goes"`
 	Story       string   `json:"story" doc:"How the customer feels. The menu is chosen because of it"`
 	BartenderID int64    `json:"bartenderId,omitempty" doc:"Missing until the reservation is confirmed"`
 	Bartender   string   `json:"bartender,omitempty" doc:"Name of the bartender"`
 	Menu        string   `json:"menu" doc:"Empty until the reservation is confirmed"`
-	Total       int64    `json:"total" doc:"What a delivery costs, in rupiah"`
+	Total       int64    `json:"total" doc:"What the customer pays, in rupiah"`
 	AddedBy     string   `json:"addedBy,omitempty" doc:"Name of the employee who wrote it down. Missing if it came from the website"`
 	Erased      bool     `json:"erased" doc:"Whether the visit is so long ago that the story, number and address are gone"`
 }
@@ -81,12 +81,12 @@ func find(ctx context.Context, queries *dbgen.Queries, filter dbgen.FindReservat
 			ID:          row.ID,
 			Version:     row.Version,
 			Status:      status,
-			Next:        status.next(row.Delivery),
+			Next:        status.next(),
 			Editable:    status.open(),
 			Date:        wib.Date(row.StartsAt),
 			Time:        wib.Clock(row.StartsAt),
+			End:         wib.Clock(row.EndsAt),
 			Name:        row.Name,
-			Delivery:    row.Delivery,
 			WhatsApp:    row.Whatsapp,
 			Address:     row.Address,
 			Story:       row.Story,
@@ -110,10 +110,11 @@ func valueOf[T any](pointer *T) T {
 }
 
 // ReservationOptions is what the staff need to answer a request: what the forms
-// let them choose from, and what customers get to read.
+// let them choose from, and what customers get to read. The sessions to choose
+// from are in the list of days.
 type ReservationOptions struct {
-	Times      []string            `json:"times"`
 	Bartenders []Bartender         `json:"bartenders" doc:"All employees, because anyone can help out behind the bar"`
+	Notice     int32               `json:"notice" doc:"How many hours after a request its session starts, at least. Staff can choose any session, but the form suggests the one that a request would get"`
 	Messages   ReservationMessages `json:"messages"`
 }
 
@@ -130,8 +131,8 @@ func (s *Service) options(ctx context.Context) (ReservationOptions, error) {
 	}
 	bartenders, err := listBartenders(ctx, s.queries)
 	return ReservationOptions{
-		Times:      settings.Schedule.Times,
 		Bartenders: bartenders,
+		Notice:     settings.Schedule.Notice,
 		Messages:   settings.Messages,
 	}, err
 }

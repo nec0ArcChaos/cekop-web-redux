@@ -35,9 +35,10 @@ export function Form<Field extends string>({
 
   function showMistakes(form: HTMLFormElement, found: Mistakes) {
     setMistakes(found);
-    fieldsOf(form)
-      .find((field) => found[field.name])
-      ?.focus();
+    const first = fieldsOf(form).find((field) => found[field.name]);
+    // A hidden field has a button right after it, which fills it in.
+    const target = first?.type === "hidden" ? first.nextElementSibling : first;
+    if (target instanceof HTMLElement) target.focus();
   }
 
   function forget() {

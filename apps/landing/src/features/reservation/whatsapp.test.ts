@@ -4,12 +4,9 @@ import type { Reservation } from "./types";
 import { reservationMessage, whatsappLink } from "./whatsapp";
 
 const reservation: Reservation = {
-  date: "2026-12-19",
-  time: "13:00",
   name: "Rina",
-  whatsapp: "",
-  delivery: false,
-  address: "",
+  whatsapp: "0812-3456-7890",
+  address: "Jl. Kenanga 5, Bandung",
   story: "Lagi capek kuliah.",
 };
 
@@ -19,19 +16,12 @@ test("writes the reservation as a readable message", () => {
       "Halo Cerita Kopi, saya mau reservasi sesi curhat.",
       "",
       "Nama: Rina",
-      "Tanggal: Sabtu, 19 Desember 2026",
-      "Jam: 13:00 WIB",
+      "Nomor WhatsApp: 0812-3456-7890",
+      "Alamat: Jl. Kenanga 5, Bandung",
       "",
       "Perasaan saya hari ini:",
       "Lagi capek kuliah.",
     ].join("\n"),
-  );
-});
-
-test("says where a delivery goes", () => {
-  const delivery = { ...reservation, delivery: true, address: "Jl. Mawar 3" };
-  expect(reservationMessage(delivery)).toContain(
-    "Jam: 13:00 WIB\nDiantar ke: Jl. Mawar 3\n\n",
   );
 });
 

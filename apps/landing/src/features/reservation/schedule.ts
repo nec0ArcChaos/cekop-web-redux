@@ -1,61 +1,54 @@
-const DAY = 24 * 60 * 60 * 1000;
-const WIB_OFFSET = 7 * 60 * 60 * 1000;
+/** When the sessions are, as set in the back office. */
+export type Schedule = {
+  /** 0 is Sunday and 6 is Saturday. */
+  weekdays: readonly number[];
+  /** When the sessions start, in WIB, for example "19:00". */
+  times: readonly string[];
+  /** How long a session lasts. */
+  hours: number;
+};
 
-// WIB is UTC+7 all year. Shifting the clock and then reading it as UTC gives
-// the café's date and time, whatever time zone the visitor's device uses.
-function wibTimestamp(now: number): string {
-  return new Date(now + WIB_OFFSET).toISOString();
+const dayNames = [
+  "Minggu",
+  "Senin",
+  "Selasa",
+  "Rabu",
+  "Kamis",
+  "Jumat",
+  "Sabtu",
+];
+
+// The week starts on Monday in Indonesia.
+const fromMonday = (day: number) => (day + 6) % 7;
+
+/** "a dan b", or "a, b, dan c". */
+function listOf(items: readonly string[], word: "dan" | "atau"): string {
+  if (items.length <= 2) return items.join(` ${word} `);
+  return `${items.slice(0, -1).join(", ")}, ${word} ${items.at(-1)}`;
 }
 
-function wibDate(now: number): string {
-  return wibTimestamp(now).slice(0, "2026-12-19".length);
+/** "tiap Jumat dan Sabtu", or "tiap hari". */
+export function describeDays(weekdays: readonly number[]): string {
+  if (weekdays.length === dayNames.length) return "tiap hari";
+  const days = [...weekdays]
+    .sort((a, b) => fromMonday(a) - fromMonday(b))
+    .map((day) => dayNames[day]);
+  return `tiap ${listOf(days, "dan")}`;
 }
 
-/** The times on a date that have not started yet. */
-export function openTimes(
-  times: readonly string[],
-  date: string,
-  now: number,
-): string[] {
-  const currentMinute = wibTimestamp(now).slice(0, "2026-12-19T13:00".length);
-  return times.filter((time) => `${date}T${time}` > currentMinute);
+/** "19.00–22.00 atau 23.00–02.00" */
+export function describeTimes(times: readonly string[], hours: number): string {
+  const sessions = [...times]
+    .sort()
+    .map((time) => `${dotted(time)}–${dotted(endOf(time, hours))}`);
+  return listOf(sessions, "atau");
 }
 
-/** The next dates that can be booked. Skips today once its last time has passed. */
-export function bookableDates(
-  times: readonly string[],
-  count: number,
-  now: number,
-): string[] {
-  const todayIsOpen = openTimes(times, wibDate(now), now).length > 0;
-  const start = todayIsOpen ? now : now + DAY;
-  return Array.from({ length: count }, (_, i) => wibDate(start + i * DAY));
+// Sessions may go on past midnight.
+function endOf(time: string, hours: number): string {
+  const [hour, minute] = time.split(":");
+  const end = (Number(hour) + hours) % 24;
+  return `${String(end).padStart(2, "0")}:${minute}`;
 }
 
-function dateFormat(options: Intl.DateTimeFormatOptions) {
-  return new Intl.DateTimeFormat("id-ID", { ...options, timeZone: "UTC" });
-}
-
-const longDate = dateFormat({
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-const weekday = dateFormat({ weekday: "short" });
-const shortMonth = dateFormat({ month: "short" });
-const monthAndYear = dateFormat({ month: "long", year: "numeric" });
-
-/** "Sabtu, 19 Desember 2026" */
-export const formatLongDate = (date: string) => longDate.format(new Date(date));
-
-/** "Sab" */
-export const formatWeekday = (date: string) => weekday.format(new Date(date));
-
-/** "Des" */
-export const formatShortMonth = (date: string) =>
-  shortMonth.format(new Date(date));
-
-/** "Desember 2026", or both months when the dates span two. */
-export const formatMonths = (first: string, last: string) =>
-  monthAndYear.formatRange(new Date(first), new Date(last));
+const dotted = (time: string) => time.replace(":", ".");

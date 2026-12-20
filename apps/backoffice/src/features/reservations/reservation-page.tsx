@@ -12,6 +12,7 @@ import { LoadReservation } from "./load-reservation.tsx";
 import { MessageSection } from "./message-section.tsx";
 import { chatLink, formatPhone, openChat } from "./messages.ts";
 import { optionsQuery, useConfirm, useSetStatus } from "./reservations.ts";
+import { formatSession } from "./sessions.ts";
 import { StatusSection } from "./status-section.tsx";
 import { statusLabels } from "./status.ts";
 import { pageOn } from "./use-chosen-date.ts";
@@ -39,7 +40,7 @@ type ShowReservationProps = {
 };
 
 function ShowReservation({ reservation, options }: ShowReservationProps) {
-  const { id, version, status, editable, name, date, time } = reservation;
+  const { id, version, status, editable, name, date, time, end } = reservation;
   const { bartenders, messages } = options;
   const confirm = useConfirm(id);
   const setStatus = useSetStatus(id);
@@ -53,7 +54,7 @@ function ShowReservation({ reservation, options }: ShowReservationProps) {
   return (
     <Page
       title={name}
-      intro={`${formatLongDate(date)}, jam ${time}`}
+      intro={`${formatLongDate(date)}, ${formatSession(time, end)}`}
       parent={{ to: pageOn(date), label: "Reservasi" }}
       actions={
         editable && (
@@ -104,7 +105,7 @@ function ShowReservation({ reservation, options }: ShowReservationProps) {
 }
 
 function DetailsSection({ reservation }: { reservation: Reservation }) {
-  const { status, delivery, address, whatsapp } = reservation;
+  const { status, address, whatsapp } = reservation;
   const { bartender, menu, total, addedBy } = reservation;
 
   return (
@@ -112,7 +113,6 @@ function DetailsSection({ reservation }: { reservation: Reservation }) {
       <Details
         items={{
           Status: statusLabels[status],
-          Cara: delivery ? "Diantar" : "Datang ke kafe",
           Alamat: address,
           WhatsApp: whatsapp && (
             <a href={chatLink(whatsapp)} target="_blank" rel="noreferrer">

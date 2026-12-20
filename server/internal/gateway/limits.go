@@ -13,9 +13,9 @@ import (
 // are known, new ones have to wait.
 const maxVisitors = 10_000
 
-// limits keep a visitor from asking too much. Looking at the calendar is cheap,
-// but every request that is sent takes a place, which the staff have to give
-// back by hand. The real customers of a small café send one or two.
+// limits keep a visitor from asking too much. Asking whether a session is free
+// is cheap, but every request that is sent takes a session, which the staff have
+// to give back by hand. The real customers of a small café send one or two.
 type limits struct {
 	reads, sends *limit
 	now          func() time.Time

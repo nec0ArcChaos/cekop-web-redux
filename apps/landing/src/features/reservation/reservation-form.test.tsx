@@ -2,22 +2,20 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import type { Calendar } from "./gateway";
+import { site } from "@/config/site";
+import type { Availability } from "./gateway";
 import { ReservationForm } from "./reservation-form";
+import { describeDays, describeTimes } from "./schedule";
+import type { Reservation } from "./types";
 
 const gateway = "https://gateway.test";
-const times = ["10:00", "13:00", "16:00", "19:00"];
 
-const calendar: Calendar = {
-  days: [
-    { date: "2026-12-18", status: "open", times: ["13:00", "16:00", "19:00"] },
-    { date: "2026-12-19", status: "full", times: [] },
-    { date: "2026-12-20", status: "closed", times: [] },
-    { date: "2026-12-21", status: "open", times },
-  ],
-  times,
-  places: 5,
-  delivery: false,
+// Not the schedule in site.ts, so that the tests can tell them apart.
+const availability: Availability = {
+  open: true,
+  weekdays: [0, 6],
+  times: ["16:00", "19:00"],
+  hours: 2,
   replyTime: "Kami balas di jam buka.",
 };
 
@@ -40,8 +38,6 @@ const sentRequests = () =>
   requests.filter(({ route }) => route === "POST /reservations");
 
 beforeEach(() => {
-  // It is Friday at noon in the café.
-  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-18T05:00:00Z") });
   answers.clear();
   requests.length = 0;
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
@@ -57,58 +53,69 @@ beforeEach(() => {
     return new Response(text, { status: response.status });
   });
   vi.spyOn(window, "open").mockReturnValue(null);
-  answer("GET /reservations/calendar", { status: 200, body: calendar });
+  answer("GET /reservations/availability", { status: 200, body: availability });
 });
 
-type Filled = { date?: string; time?: string; whatsapp?: string };
+/** Waits until the form describes the sessions of the gateway. */
+const loaded = () => screen.findByText(/tiap Sabtu dan Minggu/);
 
-async function fillIn({
-  date = "Jumat, 18 Desember 2026",
-  time = "13:00",
-  whatsapp = "0812-3456-7890",
-}: Filled = {}) {
-  await userEvent.click(await screen.findByRole("radio", { name: date }));
-  await userEvent.click(screen.getByRole("radio", { name: time }));
-  await userEvent.type(screen.getByLabelText("Nama panggilan"), "Rina");
-  if (whatsapp) {
-    await userEvent.type(screen.getByLabelText("Nomor WhatsApp"), whatsapp);
+const labels = {
+  name: "Nama",
+  whatsapp: "Nomor WhatsApp",
+  address: "Alamat",
+  story: "Gimana perasaan kamu hari ini?",
+};
+
+async function fillIn(changes: Partial<Reservation> = {}) {
+  const reservation: Reservation = {
+    name: "Rina",
+    whatsapp: "0812-3456-7890",
+    address: "Jl. Kenanga 5, Bandung",
+    story: "Lagi capek kuliah.",
+    ...changes,
+  };
+  for (const [field, label] of Object.entries(labels)) {
+    const value = reservation[field as keyof Reservation];
+    if (value) await userEvent.type(screen.getByLabelText(label), value);
   }
-  await userEvent.type(
-    screen.getByLabelText("Gimana perasaan kamu hari ini?"),
-    "Lagi capek kuliah.",
-  );
 }
 
 const send = () =>
   userEvent.click(screen.getByRole("button", { name: "Kirim reservasi" }));
 
-const radio = (name: string) =>
-  screen.getByRole<HTMLInputElement>("radio", { name });
+const sendThroughWhatsApp = () =>
+  userEvent.click(screen.getByRole("button", { name: "Lanjut ke WhatsApp" }));
 
 function openedMessage(): string {
   const [link] = vi.mocked(window.open).mock.calls[0];
   return new URL(String(link)).searchParams.get("text") ?? "";
 }
 
+test("describes the sessions as the café set them", async () => {
+  render(<ReservationForm gateway={gateway} />);
+  await screen.findByText(
+    "Sesi ada tiap Sabtu dan Minggu, 16.00–18.00 atau 19.00–21.00 WIB. Bartender kami datang ke alamatmu. Jadwalnya kami atur sesuai urutan daftar dan kami kabari lewat WhatsApp.",
+  );
+});
+
 test("sends the request to the café", async () => {
   answer("POST /reservations", { status: 201 });
   render(<ReservationForm gateway={gateway} />);
-  await fillIn();
+  await loaded();
+  await fillIn({ name: " Rina " });
   await send();
 
   await screen.findByRole("heading", { name: "Reservasimu sudah kami terima" });
-  screen.getByText("Jumat, 18 Desember 2026, 13:00 WIB");
   screen.getByText(
-    "Konfirmasinya kami kirim lewat WhatsApp ke 0812-3456-7890. Kami balas di jam buka.",
+    "Jadwal sesimu kami kirim lewat WhatsApp ke 0812-3456-7890 setelah kami cek. Kami balas di jam buka.",
   );
   expect(sentRequests()).toEqual([
     {
       route: "POST /reservations",
       body: {
-        date: "2026-12-18",
-        time: "13:00",
         name: "Rina",
         whatsapp: "0812-3456-7890",
+        address: "Jl. Kenanga 5, Bandung",
         story: "Lagi capek kuliah.",
       },
     },
@@ -116,27 +123,45 @@ test("sends the request to the café", async () => {
   expect(window.open).not.toHaveBeenCalled();
 });
 
-test("shows which days are full or closed", async () => {
+test("every field is needed, without a mark on its label", async () => {
   render(<ReservationForm gateway={gateway} />);
-  await screen.findByRole("radio", { name: "Jumat, 18 Desember 2026" });
-  expect(radio("Jumat, 18 Desember 2026").disabled).toBe(false);
-  const full = radio("Sabtu, 19 Desember 2026, reservasi penuh");
-  expect(full.disabled).toBe(true);
-  expect(radio("Minggu, 20 Desember 2026, tutup").disabled).toBe(true);
-  screen.getByText("Tutup");
-  screen.getByText(
-    "Maksimal 5 reservasi per hari. Tanggal yang abu-abu sudah penuh.",
-  );
+  await loaded();
+  for (const label of Object.values(labels)) {
+    const field = screen.getByLabelText(label);
+    expect(field.getAttribute("aria-required")).toBe("true");
+  }
+  expect(document.querySelector("form")?.textContent).not.toContain("*");
 
-  // Phones have no hover, so a tap shows the bubble.
-  const day = full.closest("label")!;
-  await userEvent.click(day);
-  expect(day.hasAttribute("data-tapped")).toBe(true);
-  expect(day.textContent).toContain("Reservasi Penuh!");
+  await send();
+  screen.getByText("Isi namamu dulu ya.");
+  screen.getByText("Isi nomor WhatsApp-mu, ya. Kami membalas lewat situ.");
+  screen.getByText("Tulis alamatnya dulu ya.");
+  screen.getByText("Cerita sedikit dulu ya, satu kata juga boleh.");
+  const name = screen.getByLabelText("Nama");
+  expect(document.activeElement).toBe(name);
+  expect(name.getAttribute("aria-describedby")).toBe("name-error");
+  expect(sentRequests()).toEqual([]);
+
+  // A warning goes once its field is filled in.
+  await userEvent.type(name, "Rina");
+  expect(screen.queryByText("Isi namamu dulu ya.")).toBeNull();
+  screen.getByText("Tulis alamatnya dulu ya.");
+});
+
+test("spaces alone do not count", async () => {
+  render(<ReservationForm gateway={gateway} />);
+  await loaded();
+  await fillIn({ address: "   " });
+  await send();
+
+  screen.getByText("Tulis alamatnya dulu ya.");
+  expect(document.activeElement).toBe(screen.getByLabelText("Alamat"));
+  expect(sentRequests()).toEqual([]);
 });
 
 test("checks the number before it uses up a request", async () => {
   render(<ReservationForm gateway={gateway} />);
+  await loaded();
   await fillIn({ whatsapp: "0812" });
   await send();
 
@@ -147,9 +172,10 @@ test("checks the number before it uses up a request", async () => {
 
 test("points at what the café refused", async () => {
   const message =
-    "Nomor ini sudah punya reservasi di tanggal itu. Kalau mau mengubahnya, kabari kami lewat WhatsApp.";
+    "Nomor ini sudah punya reservasi yang belum selesai. Kalau mau mengubahnya, kabari kami lewat WhatsApp.";
   refuse("POST /reservations", 422, message, "whatsapp");
   render(<ReservationForm gateway={gateway} />);
+  await loaded();
   await fillIn();
   await send();
 
@@ -157,111 +183,62 @@ test("points at what the café refused", async () => {
   expect(document.activeElement).toBe(screen.getByLabelText("Nomor WhatsApp"));
 });
 
-test("a day that filled up meanwhile turns grey", async () => {
-  render(<ReservationForm gateway={gateway} />);
-  await fillIn();
-  // Someone else took the last place.
-  const [today, ...later] = calendar.days;
-  const full = { ...today, status: "full", times: [] };
-  answer("GET /reservations/calendar", {
-    status: 200,
-    body: { ...calendar, days: [full, ...later] },
-  });
-  refuse("POST /reservations", 422, "Tanggal ini sudah penuh.", "date");
-  await send();
-
-  await screen.findByRole("radio", {
-    name: "Jumat, 18 Desember 2026, reservasi penuh",
-  });
-  screen.getByText("Tanggal ini sudah penuh.");
-  screen.getByText("Tinggal pilih tanggal.");
-});
-
 test("a mistake about no field is shown above the button", async () => {
-  answer("GET /reservations/calendar", {
-    status: 200,
-    body: { ...calendar, delivery: true },
-  });
-  refuse(
-    "POST /reservations",
-    422,
-    "Untuk sekarang kami belum bisa mengantar.",
-    "delivery",
-  );
+  const message =
+    "Maaf, semua sesi untuk sekarang sudah terisi. Coba lagi beberapa hari lagi, ya.";
+  refuse("POST /reservations", 422, message);
   render(<ReservationForm gateway={gateway} />);
-  await userEvent.click(await screen.findByRole("radio", { name: "Diantar" }));
-  await userEvent.type(
-    await screen.findByLabelText("Alamat pengantaran"),
-    "Jl. Mawar 3",
-  );
-  await fillIn();
-  answer("GET /reservations/calendar", { status: 200, body: calendar });
-  await send();
-
-  expect((await screen.findByRole("alert")).textContent).toBe(
-    "Untuk sekarang kami belum bisa mengantar.",
-  );
-  // The calendar no longer offers it.
-  await screen.findByRole("group", { name: "Jam kedatangan (WIB)" });
-  expect(screen.queryByRole("radio", { name: "Diantar" })).toBeNull();
-});
-
-test("takes a delivery when the café offers one", async () => {
-  answer("GET /reservations/calendar", {
-    status: 200,
-    body: { ...calendar, delivery: true },
-  });
-  answer("POST /reservations", { status: 201 });
-  render(<ReservationForm gateway={gateway} />);
-  await userEvent.click(await screen.findByRole("radio", { name: "Diantar" }));
-  screen.getByRole("group", { name: "Jam diantar (WIB)" });
+  await loaded();
   await fillIn();
   await send();
 
-  screen.getByText("Tulis alamatnya dulu ya.");
-  const address = screen.getByLabelText("Alamat pengantaran");
-  expect(document.activeElement).toBe(address);
-  await userEvent.type(address, "Jl. Mawar 3, Bandung");
-  await send();
-
-  await screen.findByText("Jumat, 18 Desember 2026, 13:00 WIB, diantar");
-  expect(sentRequests()[0].body).toMatchObject({
-    delivery: true,
-    address: "Jl. Mawar 3, Bandung",
-  });
+  expect((await screen.findByRole("alert")).textContent).toBe(message);
 });
 
-test("offers no delivery unless the café does", async () => {
+test("says so before anyone fills it in when every session is taken", async () => {
+  answer("GET /reservations/availability", {
+    status: 200,
+    body: { ...availability, open: false },
+  });
   render(<ReservationForm gateway={gateway} />);
-  await screen.findByRole("radio", { name: "Jumat, 18 Desember 2026" });
-  expect(screen.queryByRole("radio", { name: "Diantar" })).toBeNull();
+
+  await screen.findByRole("heading", { name: "Sesinya sedang penuh" });
+  const chat = screen.getByRole("link", { name: "Chat kami di WhatsApp" });
+  expect(chat.getAttribute("href")).toBe(`https://wa.me/${site.whatsapp}`);
+  expect(screen.queryByLabelText("Nama")).toBeNull();
 });
 
 test("without a gateway, the request goes through WhatsApp", async () => {
   render(<ReservationForm gateway="" />);
-  expect(screen.queryByLabelText("Nomor WhatsApp")).toBeNull();
-  await fillIn({ date: "Sabtu, 19 Desember 2026", whatsapp: "" });
-  await userEvent.click(
-    screen.getByRole("button", { name: "Lanjut ke WhatsApp" }),
+  // It describes the sessions in site.ts instead.
+  const { weekdays, times, hours } = site.reservation;
+  screen.getByText(
+    `Sesi ada ${describeDays(weekdays)}, ${describeTimes(times, hours)} WIB.`,
+    { exact: false },
   );
+  await fillIn();
+  await sendThroughWhatsApp();
 
   await screen.findByRole("heading", { name: "Satu langkah lagi" });
-  expect(openedMessage()).toContain("Tanggal: Sabtu, 19 Desember 2026");
+  expect(openedMessage()).toContain(
+    "Nama: Rina\nNomor WhatsApp: 0812-3456-7890\nAlamat: Jl. Kenanga 5, Bandung\n\nPerasaan saya hari ini:\nLagi capek kuliah.",
+  );
   expect(requests).toEqual([]);
+
+  // What was filled in is still there.
+  await userEvent.click(screen.getByRole("button", { name: "Ubah reservasi" }));
+  expect(screen.getByLabelText<HTMLInputElement>("Nama").value).toBe("Rina");
 });
 
 test("uses WhatsApp when the gateway does not answer", async () => {
-  answer("GET /reservations/calendar", "offline");
+  answer("GET /reservations/availability", "offline");
   render(<ReservationForm gateway={gateway} />);
   await screen.findByRole("button", { name: "Lanjut ke WhatsApp" });
-  expect(screen.queryByLabelText("Nomor WhatsApp")).toBeNull();
+  await fillIn();
+  await sendThroughWhatsApp();
 
-  // Without the calendar, the form does not know which days are full.
-  await fillIn({ date: "Sabtu, 19 Desember 2026", whatsapp: "" });
-  await userEvent.click(
-    screen.getByRole("button", { name: "Lanjut ke WhatsApp" }),
-  );
   await screen.findByRole("heading", { name: "Satu langkah lagi" });
+  expect(sentRequests()).toEqual([]);
 });
 
 test.each([
@@ -287,26 +264,25 @@ test.each([
   async (_, response, notice) => {
     answer("POST /reservations", response);
     render(<ReservationForm gateway={gateway} />);
+    await loaded();
     await fillIn();
     await send();
 
     expect((await screen.findByRole("alert")).textContent).toBe(notice);
-    expect(screen.queryByLabelText("Nomor WhatsApp")).toBeNull();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Lanjut ke WhatsApp" }),
-    );
+    await sendThroughWhatsApp();
     await screen.findByRole("heading", { name: "Satu langkah lagi" });
     expect(openedMessage()).toContain(
-      "Nama: Rina\nTanggal: Jumat, 18 Desember 2026\nJam: 13:00 WIB",
+      "Nama: Rina\nNomor WhatsApp: 0812-3456-7890",
     );
   },
 );
 
-test("loads the days again when the page comes back after a while", async () => {
+test("asks again when the page comes back after a while", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-18T05:00:00Z") });
   render(<ReservationForm gateway={gateway} />);
-  await screen.findByRole("radio", { name: "Jumat, 18 Desember 2026" });
+  await loaded();
   const loads = () =>
-    requests.filter(({ route }) => route === "GET /reservations/calendar")
+    requests.filter(({ route }) => route === "GET /reservations/availability")
       .length;
   expect(loads()).toBe(1);
 
@@ -314,7 +290,13 @@ test("loads the days again when the page comes back after a while", async () => 
   document.dispatchEvent(new Event("visibilitychange"));
   expect(loads()).toBe(1);
 
+  // Meanwhile, the last session was taken.
+  answer("GET /reservations/availability", {
+    status: 200,
+    body: { ...availability, open: false },
+  });
   vi.setSystemTime(new Date("2026-12-18T05:06:00Z"));
   document.dispatchEvent(new Event("visibilitychange"));
-  await vi.waitFor(() => expect(loads()).toBe(2));
+  await screen.findByRole("heading", { name: "Sesinya sedang penuh" });
+  expect(loads()).toBe(2);
 });

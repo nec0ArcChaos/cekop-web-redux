@@ -1,33 +1,29 @@
 import type { Preparation, ReservationInput } from "@cerita-kopi/api";
-import { readRupiah } from "../../lib/money.ts";
+import { readSession } from "./sessions.ts";
 
 /** The names of the fields about the customer. */
 export type ReservationField =
-  "date" | "time" | "name" | "way" | "address" | "whatsapp" | "story";
+  "session" | "name" | "address" | "whatsapp" | "story";
 
 /** The names of the fields that the staff fill in to confirm. */
-export type PreparationField = "bartenderId" | "menu" | "total";
+export type PreparationField = "bartenderId" | "menu";
 
 /** Some fields are only in the form when they are needed. */
 type Values<Field extends string> = Partial<Record<Field, string>>;
 
 export function readReservation({
-  date = "",
-  time = "",
+  session = "",
   name = "",
-  way,
   address = "",
   whatsapp = "",
   story = "",
 }: Values<ReservationField>): ReservationInput {
-  const delivery = way === "delivery";
-  return { date, time, name, delivery, address, whatsapp, story };
+  return { ...readSession(session), name, address, whatsapp, story };
 }
 
 export function readPreparation({
   bartenderId,
   menu = "",
-  total = "",
 }: Values<PreparationField>): Preparation {
-  return { bartenderId: Number(bartenderId), menu, total: readRupiah(total) };
+  return { bartenderId: Number(bartenderId), menu };
 }

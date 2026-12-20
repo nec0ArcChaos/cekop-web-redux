@@ -3,109 +3,58 @@
 import { useRef, useState, type SubmitEvent } from "react";
 import button from "@/components/button.module.css";
 import { site } from "@/config/site";
-import { DatePicker } from "./date-picker";
-import { daysOfCalendar, daysOfSchedule, type Day } from "./days";
-import { DeliveryChoice } from "./delivery-choice";
-import { sendReservation, type Calendar } from "./gateway";
+import { sendReservation } from "./gateway";
 import { RequestSent } from "./request-sent";
-import { formatLongDate } from "./schedule";
+import { describeDays, describeTimes, type Schedule } from "./schedule";
+import { SessionsFull } from "./sessions-full";
 import { TextField } from "./text-field";
-import { TimePicker } from "./time-picker";
 import type { Reservation } from "./types";
-import { useCalendar } from "./use-calendar";
-import { useNow } from "./use-now";
-import { chatLink, whatsappLink } from "./whatsapp";
+import { useAvailability } from "./use-availability";
+import { whatsappLink } from "./whatsapp";
 import { WhatsappHandoff } from "./whatsapp-handoff";
 import { isWhatsAppNumber } from "./whatsapp-number";
 import styles from "./reservation-form.module.css";
 
-// What the form offers when it cannot reach the gateway.
-const withoutGateway = site.reservation;
-
 // In the order of the page, so that the first mistake gets the focus.
-const fields = [
-  "date",
-  "time",
-  "address",
-  "name",
-  "whatsapp",
-  "story",
-] as const;
+const fields = ["name", "whatsapp", "address", "story"] as const;
 type Field = (typeof fields)[number];
 type Errors = Partial<Record<Field, string>>;
 
 const isField = (name: string): name is Field =>
   (fields as readonly string[]).includes(name);
 
-const empty: Reservation = {
-  date: "",
-  time: "",
-  name: "",
-  whatsapp: "",
-  delivery: false,
-  address: "",
-  story: "",
-};
+const empty: Reservation = { name: "", whatsapp: "", address: "", story: "" };
 
 const unreachable =
   "Reservasimu tidak bisa terkirim dari sini. Kirim lewat WhatsApp saja, ya, pesannya sudah kami siapkan.";
 
 type Sent =
-  | { via: "gateway"; schedule: string; whatsapp: string; replyTime: string }
-  | { via: "whatsapp"; schedule: string; link: string };
+  | { via: "gateway"; whatsapp: string; replyTime: string }
+  | { via: "whatsapp"; link: string };
 
-function describeSchedule(date: string, time: string, delivery: boolean) {
-  if (date && time) {
-    return `${formatLongDate(date)}, ${time} WIB${delivery ? ", diantar" : ""}`;
-  }
-  if (date) return "Tinggal pilih jam.";
-  if (time) return "Tinggal pilih tanggal.";
-  return "Pilih tanggal dan jam dulu ya.";
-}
-
-function findErrors(reservation: Reservation, needsNumber: boolean): Errors {
-  const { date, time, delivery, address, name, whatsapp, story } = reservation;
+// Everything is needed: the café answers through the number, and the
+// bartender goes to the address.
+function findErrors(reservation: Reservation): Errors {
+  const { name, whatsapp, address, story } = reservation;
   const errors: Errors = {};
-  if (!date) errors.date = "Pilih tanggalnya dulu ya.";
-  if (!time) errors.time = "Pilih jamnya dulu ya.";
-  if (delivery && !address) errors.address = "Tulis alamatnya dulu ya.";
-  if (name.length < 2) errors.name = "Nama minimal 2 huruf.";
-  if (needsNumber && !whatsapp) {
+  if (!name) errors.name = "Isi namamu dulu ya.";
+  if (!whatsapp) {
     errors.whatsapp = "Isi nomor WhatsApp-mu, ya. Kami membalas lewat situ.";
-  } else if (needsNumber && !isWhatsAppNumber(whatsapp)) {
+  } else if (!isWhatsAppNumber(whatsapp)) {
     errors.whatsapp = "Cek lagi nomornya, misalnya 0812-3456-7890.";
   }
+  if (!address) errors.address = "Tulis alamatnya dulu ya.";
   if (!story) errors.story = "Cerita sedikit dulu ya, satu kata juga boleh.";
   return errors;
 }
 
-type ScheduleHintProps = { days: Day[]; calendar: Calendar | null };
-
-function ScheduleHint({ days, calendar }: ScheduleHintProps) {
-  if (days.length > 0 && !days.some((day) => day.status === "open")) {
-    return (
-      <p className={styles.hint}>
-        Belum ada tanggal yang bisa dipilih.{" "}
-        <a href={chatLink} target="_blank" rel="noopener">
-          Kabari kami lewat WhatsApp
-        </a>
-        , ya.
-      </p>
-    );
-  }
-  if (!calendar) {
-    return (
-      <p className={styles.hint}>
-        Maksimal {withoutGateway.maxPerDay} reservasi per hari. Kalau harinya
-        sudah penuh, admin akan mengabari lewat WhatsApp.
-      </p>
-    );
-  }
+function Sessions({ schedule }: { schedule: Schedule }) {
+  const { weekdays, times, hours } = schedule;
   return (
-    <p className={styles.hint}>
-      Maksimal {calendar.places} reservasi per hari.
-      {days.some((day) => day.status === "full") &&
-        " Tanggal yang abu-abu sudah penuh."}
+    <p className={styles.sessions}>
+      Sesi ada {describeDays(weekdays)}, {describeTimes(times, hours)} WIB.
+      Bartender kami datang ke alamatmu. Jadwalnya kami atur sesuai urutan
+      daftar dan kami kabari lewat WhatsApp.
     </p>
   );
 }
@@ -116,8 +65,7 @@ type ReservationFormProps = {
 };
 
 export function ReservationForm({ gateway }: ReservationFormProps) {
-  const now = useNow();
-  const { calendar, unavailable, reload } = useCalendar(gateway);
+  const { availability, unavailable } = useAvailability(gateway);
   const [draft, setDraft] = useState(empty);
   const [errors, setErrors] = useState<Errors>({});
   // Shown above the button: why the request goes through WhatsApp after all,
@@ -129,28 +77,8 @@ export function ReservationForm({ gateway }: ReservationFormProps) {
   const form = useRef<HTMLFormElement>(null);
 
   const throughGateway = !unavailable && !refused;
-  const loading = calendar === null && !unavailable;
 
-  // A choice can expire while the page stays open, so check it on every render.
-  let days: Day[] = [];
-  if (now !== null && calendar) days = daysOfCalendar(calendar, now);
-  else if (now !== null && !loading) {
-    days = daysOfSchedule(withoutGateway.times, withoutGateway.daysAhead, now);
-  }
-  const day = days.find(
-    (option) => option.date === draft.date && option.status === "open",
-  );
-  const times = calendar?.times ?? withoutGateway.times;
-  const available = day?.times ?? times;
-  const date = day?.date ?? "";
-  const time = available.includes(draft.time) ? draft.time : "";
-  const delivery = Boolean(calendar?.delivery) && draft.delivery;
-  const schedule = describeSchedule(date, time, delivery);
-
-  function update<K extends keyof Reservation>(
-    field: K,
-    value: Reservation[K],
-  ) {
+  function update(field: Field, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
@@ -160,9 +88,7 @@ export function ReservationForm({ gateway }: ReservationFormProps) {
     setErrors(found);
     const first = fields.find((field) => found[field]);
     if (first === undefined) return false;
-    form.current
-      ?.querySelector<HTMLElement>(`[name="${first}"]:enabled`)
-      ?.focus();
+    form.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
     return true;
   }
 
@@ -170,15 +96,12 @@ export function ReservationForm({ gateway }: ReservationFormProps) {
     event.preventDefault();
     if (sending) return;
     const reservation: Reservation = {
-      date,
-      time,
       name: draft.name.trim(),
-      whatsapp: throughGateway ? draft.whatsapp.trim() : "",
-      delivery,
-      address: delivery ? draft.address.trim() : "",
+      whatsapp: draft.whatsapp.trim(),
+      address: draft.address.trim(),
       story: draft.story.trim(),
     };
-    if (showMistakes(findErrors(reservation, throughGateway))) return;
+    if (showMistakes(findErrors(reservation))) return;
 
     if (throughGateway) {
       void send(reservation);
@@ -186,7 +109,7 @@ export function ReservationForm({ gateway }: ReservationFormProps) {
     }
     const link = whatsappLink(reservation);
     window.open(link, "_blank", "noopener");
-    setSent({ via: "whatsapp", schedule, link });
+    setSent({ via: "whatsapp", link });
   }
 
   async function send(reservation: Reservation) {
@@ -198,20 +121,15 @@ export function ReservationForm({ gateway }: ReservationFormProps) {
     if (answer.status === "sent") {
       setSent({
         via: "gateway",
-        schedule,
         whatsapp: reservation.whatsapp,
-        replyTime: calendar?.replyTime ?? "",
+        replyTime: availability?.replyTime ?? "",
       });
     } else if (answer.status === "invalid") {
-      // Someone may have taken the last place, or the café changed what it
-      // offers, so the calendar is out of date.
-      const { date, time, delivery } = answer.fields;
-      if (date || time || delivery) reload();
-
       const found: Errors = {};
       for (const [name, message] of Object.entries(answer.fields)) {
         if (isField(name)) found[name] = message;
       }
+      // Such as that the last session was taken meanwhile.
       if (!showMistakes(found)) setNotice(answer.detail);
     } else {
       // WhatsApp still works.
@@ -221,23 +139,12 @@ export function ReservationForm({ gateway }: ReservationFormProps) {
   }
 
   if (sent?.via === "gateway") {
-    return (
-      <RequestSent
-        schedule={sent.schedule}
-        whatsapp={sent.whatsapp}
-        replyTime={sent.replyTime}
-      />
-    );
+    return <RequestSent whatsapp={sent.whatsapp} replyTime={sent.replyTime} />;
   }
   if (sent?.via === "whatsapp") {
-    return (
-      <WhatsappHandoff
-        link={sent.link}
-        schedule={sent.schedule}
-        onEdit={() => setSent(null)}
-      />
-    );
+    return <WhatsappHandoff link={sent.link} onEdit={() => setSent(null)} />;
   }
+  if (availability?.open === false) return <SessionsFull />;
 
   let action = "Lanjut ke WhatsApp";
   if (sending) action = "Mengirim…";
@@ -245,73 +152,60 @@ export function ReservationForm({ gateway }: ReservationFormProps) {
 
   return (
     <form ref={form} className={styles.form} onSubmit={handleSubmit} noValidate>
-      <div className={styles.column}>
-        <DatePicker
-          days={days}
-          count={withoutGateway.daysAhead}
-          selected={date}
-          error={errors.date}
-          onSelect={(value) => update("date", value)}
-        />
-        <TimePicker
-          label={delivery ? "Jam diantar (WIB)" : "Jam kedatangan (WIB)"}
-          times={times}
-          openTimes={available}
-          selected={time}
-          error={errors.time}
-          onSelect={(value) => update("time", value)}
-        />
-        <ScheduleHint days={days} calendar={calendar} />
-        {calendar?.delivery && (
-          <DeliveryChoice
-            delivery={delivery}
-            address={draft.address}
-            addressError={errors.address}
-            onDelivery={(value) => update("delivery", value)}
-            onAddress={(value) => update("address", value)}
-          />
-        )}
-      </div>
+      {/* Until the gateway answers, and without it, as in site.ts. */}
+      <Sessions schedule={availability ?? site.reservation} />
 
       <div className={styles.column}>
         <TextField
           name="name"
-          label="Nama panggilan"
-          hint="Boleh nama samaran kok."
-          autoComplete="nickname"
+          label="Nama"
+          autoComplete="name"
           maxLength={40}
+          required
           value={draft.name}
           error={errors.name}
           onChange={(value) => update("name", value)}
         />
-        {throughGateway && (
-          <TextField
-            name="whatsapp"
-            type="tel"
-            label="Nomor WhatsApp"
-            hint="Konfirmasinya kami kirim ke sini."
-            autoComplete="tel"
-            maxLength={30}
-            value={draft.whatsapp}
-            error={errors.whatsapp}
-            onChange={(value) => update("whatsapp", value)}
-          />
-        )}
+        <TextField
+          name="whatsapp"
+          type="tel"
+          label="Nomor WhatsApp"
+          hint="Jadwal sesimu kami kirim ke sini."
+          autoComplete="tel"
+          maxLength={30}
+          required
+          value={draft.whatsapp}
+          error={errors.whatsapp}
+          onChange={(value) => update("whatsapp", value)}
+        />
+        <TextField
+          name="address"
+          label="Alamat"
+          hint="Ke sini bartender kami datang. Tulis patokannya juga, ya."
+          autoComplete="street-address"
+          rows={3}
+          maxLength={300}
+          required
+          value={draft.address}
+          error={errors.address}
+          onChange={(value) => update("address", value)}
+        />
+      </div>
+
+      <div className={styles.column}>
         <TextField
           name="story"
           label="Gimana perasaan kamu hari ini?"
           hint="Satu kata juga boleh, misal: capek. Menumu kami siapkan dari ceritamu."
           rows={4}
           maxLength={500}
+          required
           value={draft.story}
           error={errors.story}
           onChange={(value) => update("story", value)}
         />
 
         <div className={styles.submit}>
-          <p className={styles.schedule} aria-live="polite">
-            {schedule}
-          </p>
           {notice && (
             <p className={styles.notice} role="alert">
               {notice}

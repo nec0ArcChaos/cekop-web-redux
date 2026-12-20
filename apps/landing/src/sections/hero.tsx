@@ -29,7 +29,7 @@ export function Hero() {
         </p>
         <div className={styles.actions}>
           <a className={button.primary} href="#reservasi">
-            Pilih jadwalku
+            Daftar sesi curhat
           </a>
           <a className={button.secondary} href="#cara">
             Gimana caranya?

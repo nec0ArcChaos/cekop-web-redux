@@ -4,16 +4,11 @@ import styles from "./reservation-form.module.css";
 
 type WhatsappHandoffProps = {
   link: string;
-  schedule: string;
   onEdit: () => void;
 };
 
 /** Shown after WhatsApp opens. The café only gets the message once it is sent. */
-export function WhatsappHandoff({
-  link,
-  schedule,
-  onEdit,
-}: WhatsappHandoffProps) {
+export function WhatsappHandoff({ link, onEdit }: WhatsappHandoffProps) {
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -29,10 +24,9 @@ export function WhatsappHandoff({
         Pesan reservasimu sudah siap di WhatsApp. Tekan kirim di sana supaya
         reservasinya kami terima.
       </p>
-      <p className={styles.schedule}>{schedule}</p>
       <p className={styles.hint}>
-        Setelah itu kami siapkan menu dan bartendernya, lalu admin mengirim
-        konfirmasi lewat WhatsApp.
+        Setelah itu kami atur jadwal sesimu sesuai urutan daftar, lalu admin
+        mengirim konfirmasinya lewat WhatsApp.
       </p>
       <div className={styles.actions}>
         <a

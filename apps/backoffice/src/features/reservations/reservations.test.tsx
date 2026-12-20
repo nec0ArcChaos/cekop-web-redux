@@ -1,4 +1,5 @@
 import type {
+  Category,
   Reservation,
   ReservationDay,
   ReservationOptions,
@@ -6,6 +7,7 @@ import type {
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { addDays } from "../../lib/dates.ts";
 import { heading, openPage, sari } from "../../test/app.tsx";
 import { answer, refuse, requestCount, sentTo } from "../../test/server.ts";
 import { playChime } from "./chime.ts";
@@ -19,11 +21,11 @@ const rina: Reservation = {
   next: ["declined", "cancelled"],
   editable: true,
   date: "2026-12-19",
-  time: "13:00",
+  time: "19:00",
+  end: "22:00",
   name: "Rina",
-  delivery: false,
   whatsapp: "6281234567890",
-  address: "",
+  address: "Jl. Melati No. 8",
   story: "Capek kuliah.",
   menu: "",
   total: 0,
@@ -34,45 +36,83 @@ const confirmed: Reservation = {
   ...rina,
   version: 2,
   status: "confirmed",
-  next: ["done", "no_show", "cancelled"],
+  next: ["on_the_way", "done", "no_show", "cancelled"],
   bartenderId: 2,
   bartender: "Sari",
   menu: "kopi susu gula aren",
 };
 
-const delivery: Reservation = {
-  ...confirmed,
-  next: ["on_the_way", "done", "cancelled"],
-  delivery: true,
-  address: "Jl. Melati No. 8",
-  total: 25_000,
-};
-
 const options: ReservationOptions = {
-  times: ["10:00", "13:00"],
   bartenders: [
     { id: 2, name: "Sari", role: "Bartender" },
     { id: 5, name: "Bayu", role: "Admin" },
   ],
+  notice: 24,
   messages: {
-    visit: "Sampai ketemu, {nama}!",
-    delivery: "Kami antar, {nama}.",
-    onTheWay: "Sudah di jalan, {nama}.",
+    confirmed: "Sampai ketemu {tanggal}, jam {jam}, {nama}!",
+    onTheWay: "Bartender kami berangkat, {nama}.",
     declined: "",
   },
 };
 
-/** Two weeks from the date, with one reservation on every day. */
+const menu: Category[] = [
+  {
+    id: 1,
+    name: "Kopi",
+    products: [
+      {
+        id: 3,
+        version: 1,
+        name: "Latte",
+        active: true,
+        variants: [
+          { id: 31, name: "Panas", price: 20_000, soldOut: false },
+          { id: 32, name: "Dingin", price: 22_000, soldOut: true },
+        ],
+      },
+      {
+        id: 4,
+        version: 1,
+        name: "Mocha",
+        active: false,
+        variants: [{ id: 41, name: "", price: 25_000, soldOut: false }],
+      },
+    ],
+  },
+  {
+    id: 3,
+    name: "Makanan",
+    products: [
+      {
+        id: 8,
+        version: 1,
+        name: "Roti bakar",
+        active: true,
+        variants: [{ id: 81, name: "", price: 15_000, soldOut: false }],
+      },
+    ],
+  },
+];
+
+/** The two sessions of Friday and Saturday, with the ones that are taken. */
+function sessions(...taken: string[]) {
+  return [
+    { time: "19:00", end: "22:00", taken: taken.includes("19:00") },
+    { time: "23:00", end: "02:00", taken: taken.includes("23:00") },
+  ];
+}
+
+/** Days from a date, which have sessions on Friday and Saturday. */
 function daysFrom(
   from: string,
+  count = 14,
   special: Record<string, Partial<ReservationDay>> = {},
 ): ReservationDay[] {
-  return Array.from({ length: 14 }, (_, i) => {
-    const moment = new Date(from);
-    moment.setUTCDate(moment.getUTCDate() + i);
-    const date = moment.toISOString().slice(0, 10);
-    const day = { date, taken: 1, places: 5, closed: false, reason: "" };
-    return { ...day, ...special[date] };
+  return Array.from({ length: count }, (_, i) => {
+    const date = addDays(from, i);
+    const weekend = [5, 6].includes(new Date(date).getUTCDay());
+    const day = { date, taken: 0, closed: false, reason: "" };
+    return { ...day, sessions: weekend ? sessions() : [], ...special[date] };
   });
 }
 
@@ -93,6 +133,7 @@ beforeEach(() => {
   answer("GET /api/reservations/waiting", { body: [] });
   answer("GET /api/reservations/days", { body: daysFrom("2026-12-18") });
   answer("GET /api/reservations", { body: [] });
+  answer("GET /api/menu", { body: menu });
 });
 
 afterEach(() => {
@@ -102,8 +143,19 @@ afterEach(() => {
 
 const button = (name: string) => screen.findByRole("button", { name });
 const link = (name: string | RegExp) => screen.findByRole("link", { name });
-// The menu of the app is called that as well.
-const menuField = () => screen.getByRole("textbox", { name: "Menu" });
+const menuField = () => screen.getByRole("button", { name: /^Menu: / });
+const menuWindow = () => screen.findByRole("dialog", { name: "Pilih menu" });
+
+/** Ticks or unticks these in the window, and closes it. */
+async function chooseMenu(...names: RegExp[]) {
+  await userEvent.click(menuField());
+  const choices = within(await menuWindow());
+  for (const name of names) {
+    await userEvent.click(await choices.findByRole("checkbox", { name }));
+  }
+  await userEvent.click(choices.getByRole("button", { name: "Pakai" }));
+}
+const sessionField = () => screen.findByLabelText<HTMLSelectElement>("Sesi");
 
 async function rowsUnder(title: string) {
   const section = (await heading(title)).closest("section")!;
@@ -111,54 +163,66 @@ async function rowsUnder(title: string) {
   return rows.map((row) => row.textContent);
 }
 
+/** What a day in the calendar shows, below its number. */
+async function labelOf(day: string) {
+  return (await link(day)).lastElementChild!.textContent;
+}
+
 test("shows what needs an answer, and who comes on a date", async () => {
   answer("GET /api/reservations/waiting", { body: [rina] });
   answer("GET /api/reservations/days?from=2026-12-18&to=2026-12-31", {
-    body: daysFrom("2026-12-18", { "2026-12-19": { taken: 5 } }),
+    body: daysFrom("2026-12-18", 14, {
+      "2026-12-19": { sessions: sessions("19:00", "23:00"), taken: 2 },
+    }),
   });
+  const bayu = { ...confirmed, id: 8, name: "Bayu", address: "Jl. Kenanga 5" };
   answer("GET /api/reservations?date=2026-12-19", {
-    body: [{ ...delivery, time: "10:00", name: "Bayu" }, rina],
+    body: [rina, { ...bayu, time: "23:00", end: "02:00" }],
   });
   openPage("/reservasi", sari);
 
   expect(await rowsUnder("Menunggu konfirmasi")).toEqual([
-    "Rina“Capek kuliah.”Sab, 19 Des, 13:00",
+    "RinaJl. Melati No. 8“Capek kuliah.”Sab, 19 Des, 19.00–22.00",
   ]);
   await heading("Hari ini, Jumat, 18 Desember 2026");
+  await screen.findByText("0 dari 2 sesi terisi");
   await screen.findByText("Belum ada reservasi.");
+  // A day without sessions shows only its number.
+  expect(await labelOf("Minggu, 20 Desember 2026, Tidak ada sesi")).toBe("20");
 
-  const full = await link("Sabtu, 19 Desember 2026, 5 dari 5 tempat terisi");
+  const full = await link("Sabtu, 19 Desember 2026, 2 dari 2 sesi terisi");
   expect(within(full).getByText("Penuh")).toBeTruthy();
   await userEvent.click(full);
-  await screen.findByText("10:00 Bayu");
+  await screen.findByText("19.00–22.00 Rina");
   expect(await rowsUnder("Sabtu, 19 Desember 2026")).toEqual([
-    "10:00 BayuDiantarkopi susu gula aren, bartender SariDikonfirmasi",
-    "13:00 Rina“Capek kuliah.”Menunggu",
+    "19.00–22.00 RinaJl. Melati No. 8“Capek kuliah.”Menunggu",
+    "23.00–02.00 BayuJl. Kenanga 5kopi susu gula aren, bartender SariDikonfirmasi",
   ]);
 });
 
 test("shows when the café is closed, and who is still coming then", async () => {
   const holiday = { closed: true, reason: "Libur Natal" };
   answer("GET /api/reservations/days", {
-    body: daysFrom("2026-12-18", {
-      "2026-12-24": { ...holiday, taken: 2 },
-      "2026-12-25": { ...holiday, taken: 0 },
-      "2026-12-26": { closed: true, taken: 0 },
+    body: daysFrom("2026-12-18", 14, {
+      // From before the sessions, on days that have none.
+      "2026-12-23": { taken: 1 },
+      "2026-12-24": { ...holiday, taken: 1 },
+      "2026-12-25": { ...holiday, sessions: sessions("19:00"), taken: 1 },
+      "2026-12-26": { closed: true },
     }),
   });
-  openPage("/reservasi?tanggal=2026-12-24", sari);
+  openPage("/reservasi?tanggal=2026-12-25", sari);
 
-  const label = async (date: string) =>
-    (await link(date)).lastElementChild!.textContent;
-  const eve =
-    "Kamis, 24 Desember 2026, Tutup (Libur Natal), 2 dari 5 tempat terisi";
-  expect(await label(eve)).toBe("24Tutup2/5");
-  expect(await label("Jumat, 25 Desember 2026, Tutup (Libur Natal)")).toBe(
-    "25Tutup",
-  );
-  expect(await label("Sabtu, 26 Desember 2026, Tutup")).toBe("26Tutup");
-  await heading("Kamis, 24 Desember 2026");
-  await screen.findByText("Tutup (Libur Natal), 2 dari 5 tempat terisi");
+  expect(await labelOf("Rabu, 23 Desember 2026, 1 reservasi")).toBe("23Ada");
+  expect(
+    await labelOf("Kamis, 24 Desember 2026, Tutup (Libur Natal), 1 reservasi"),
+  ).toBe("24TutupAda");
+  const christmas =
+    "Jumat, 25 Desember 2026, Tutup (Libur Natal), 1 dari 2 sesi terisi";
+  expect(await labelOf(christmas)).toBe("25Tutup1/2");
+  expect(await labelOf("Sabtu, 26 Desember 2026, Tutup")).toBe("26Tutup");
+  await heading("Jumat, 25 Desember 2026");
+  await screen.findByText("Tutup (Libur Natal), 1 dari 2 sesi terisi");
 });
 
 test("goes to other weeks", async () => {
@@ -167,69 +231,109 @@ test("goes to other weeks", async () => {
   });
   openPage("/reservasi?tanggal=2026-12-17", sari);
   await heading("Kamis, 17 Desember 2026");
-  await link("Jumat, 4 Desember 2026, 1 dari 5 tempat terisi");
+  await link("Jumat, 4 Desember 2026, 0 dari 2 sesi terisi");
 
   await userEvent.click(await link("Dua minggu berikutnya"));
   await heading("Kamis, 31 Desember 2026");
-  await link("Jumat, 18 Desember 2026, 1 dari 5 tempat terisi");
+  await link("Jumat, 18 Desember 2026, 0 dari 2 sesi terisi");
 });
 
-test("adds a reservation on the chosen date", async () => {
-  openPage("/reservasi?tanggal=2026-12-19", sari);
+test("adds a reservation in the session that a request would get", async () => {
+  answer("GET /api/reservations/days", {
+    body: daysFrom("2026-12-18", 14, {
+      "2026-12-19": { sessions: sessions("19:00"), taken: 1 },
+    }),
+  });
+  openPage("/reservasi", sari);
   await userEvent.click(await link("Tambah"));
   const add = await button("Tambah reservasi");
+
+  // Friday is less than a day away, and Saturday evening is taken.
+  const session = await sessionField();
+  expect(session.selectedOptions[0].text).toBe("Sab, 19 Des, 23.00–02.00");
+  expect(
+    [...session.options]
+      .slice(0, 4)
+      .map(({ text, disabled }) => (disabled ? `${text}, disabled` : text)),
+  ).toEqual([
+    "Jum, 18 Des, 19.00–22.00",
+    "Jum, 18 Des, 23.00–02.00",
+    "Sab, 19 Des, 19.00–22.00 (terisi), disabled",
+    "Sab, 19 Des, 23.00–02.00",
+  ]);
   await userEvent.click(add);
-  // The date is there already.
   expect(screen.getAllByText("Wajib diisi.")).toHaveLength(2);
 
-  await userEvent.selectOptions(screen.getByLabelText("Jam"), "13:00");
   await userEvent.type(screen.getByLabelText("Nama"), "Rina");
-  expect(screen.queryByLabelText("Alamat")).toBeNull();
-  await userEvent.selectOptions(
-    screen.getByLabelText("Datang atau diantar"),
-    "Diantar",
-  );
   await userEvent.type(screen.getByLabelText("Alamat"), "Jl. Melati No. 8");
-
-  const message = "Cek lagi nomornya, misalnya 0812-3456-7890.";
-  refuse("POST /api/reservations", 422, message, [
-    { name: "whatsapp", message },
+  const wrong = "Cek lagi nomornya, misalnya 0812-3456-7890.";
+  refuse("POST /api/reservations", 422, wrong, [
+    { name: "whatsapp", message: wrong },
   ]);
   const whatsapp = screen.getByLabelText("Nomor WhatsApp");
   await userEvent.type(whatsapp, "0812");
   await userEvent.click(add);
-  await screen.findByText(message);
+  await screen.findByText(wrong);
+
+  // Someone else took the session meanwhile.
+  const taken = "Sesi ini sudah terisi. Pilih sesi lain, ya.";
+  refuse("POST /api/reservations", 422, taken, [
+    { name: "time", message: taken },
+  ]);
+  await userEvent.type(whatsapp, "34567890");
+  await userEvent.click(add);
+  await screen.findByText(taken);
+  expect(session.getAttribute("aria-invalid")).toBe("true");
+  expect(document.activeElement).toBe(session);
 
   answer("POST /api/reservations", { status: 201, body: rina });
   answer("GET /api/reservations/7", { body: rina });
-  await userEvent.type(whatsapp, "34567890");
+  await userEvent.selectOptions(session, "2026-12-25 19:00");
   await userEvent.type(screen.getByLabelText("Cerita"), "Capek kuliah.");
   await userEvent.click(add);
   await heading("Rina");
   expect(sentTo("POST /api/reservations")).toEqual({
-    date: "2026-12-19",
-    time: "13:00",
+    date: "2026-12-25",
+    time: "19:00",
     name: "Rina",
-    delivery: true,
     address: "Jl. Melati No. 8",
     whatsapp: "081234567890",
     story: "Capek kuliah.",
   });
 });
 
-test("does not suggest a date that has passed", async () => {
-  openPage("/reservasi/baru?tanggal=2026-12-01", sari);
-  const date = await screen.findByLabelText<HTMLInputElement>("Tanggal");
-  expect(date.value).toBe("2026-12-18");
+test.each([
+  ["2026-12-26", "2026-12-26 19:00"],
+  // A date that has passed is not offered.
+  ["2026-12-01", "2026-12-19 19:00"],
+])("suggests a session from %s on", async (date, suggested) => {
+  answer("GET /api/reservations/days?from=2026-12-26&to=2027-02-19", {
+    body: daysFrom("2026-12-26", 56),
+  });
+  openPage(`/reservasi/baru?tanggal=${date}`, sari);
+  expect((await sessionField()).value).toBe(suggested);
+});
+
+test("asks for a session when every one is taken", async () => {
+  const taken = sessions("19:00", "23:00");
+  answer("GET /api/reservations/days", {
+    body: daysFrom("2026-12-18").map((day) =>
+      day.sessions.length > 0 ? { ...day, sessions: taken, taken: 2 } : day,
+    ),
+  });
+  openPage("/reservasi/baru", sari);
+  const session = await sessionField();
+  expect(session.value).toBe("");
+  expect(session.options[0].text).toBe("Pilih sesi");
 });
 
 test("confirms with a bartender and a menu, and opens WhatsApp", async () => {
   answer("GET /api/reservations/7", { body: rina });
   openPage("/reservasi/7", sari);
   const confirm = await button("Konfirmasi");
-  // Details that a visit does not have are left out.
-  expect(screen.getByText("WhatsApp")).toBeTruthy();
-  expect(screen.queryByText("Alamat")).toBeNull();
+  screen.getByText("Sabtu, 19 Desember 2026, 19.00–22.00");
+  const address = screen.getByText("Alamat").nextElementSibling;
+  expect(address?.textContent).toBe("Jl. Melati No. 8");
 
   await userEvent.click(confirm);
   expect(screen.getAllByText("Wajib diisi.")).toHaveLength(2);
@@ -240,41 +344,64 @@ test("confirms with a bartender and a menu, and opens WhatsApp", async () => {
     screen.getByLabelText("Bartender"),
     "Sari (Bartender)",
   );
-  await userEvent.type(menuField(), "kopi susu gula aren");
+  await chooseMenu(/Latte, Panas/, /Roti bakar/);
+  expect(menuField().textContent).toBe("Latte, Panas + Roti bakar");
+  expect(screen.queryByText("Wajib diisi.")).toBeNull();
   await userEvent.click(confirm);
 
   await screen.findByText("Status sekarang: Dikonfirmasi.");
   expect(sentTo("PUT /api/reservations/7/confirmation")).toEqual({
     version: 1,
     bartenderId: 2,
-    menu: "kopi susu gula aren",
-    total: 0,
+    menu: "Latte, Panas + Roti bakar",
   });
   expect(openedChat()).toEqual({
     number: "6281234567890",
-    message: "Sampai ketemu, Rina!",
+    message: "Sampai ketemu Sabtu, 19 Desember 2026, jam 19.00–22.00, Rina!",
   });
   expect(screen.queryByRole("button", { name: "Konfirmasi" })).toBeNull();
-  expect(await button("Tidak datang")).toBeTruthy();
+  expect(await button("Tidak bisa ditemui")).toBeTruthy();
 });
 
-test("asks for the price of a delivery", async () => {
-  answer("GET /api/reservations/7", { body: { ...rina, delivery: true } });
+test("searches the menu, and only keeps a choice that is used", async () => {
+  answer("GET /api/reservations/7", { body: rina });
   openPage("/reservasi/7", sari);
-
-  await userEvent.selectOptions(await screen.findByLabelText("Bartender"), "5");
-  await userEvent.type(menuField(), "wedang jahe");
-  await userEvent.type(screen.getByLabelText("Total harga"), "Rp 25.000");
-  answer("PUT /api/reservations/7/confirmation", { body: delivery });
-  answer("GET /api/reservations/7", { body: delivery });
   await userEvent.click(await button("Konfirmasi"));
-  await screen.findByText("Status sekarang: Dikonfirmasi.");
-  expect(sentTo("PUT /api/reservations/7/confirmation")).toEqual({
-    version: 1,
-    bartenderId: 5,
-    menu: "wedang jahe",
-    total: 25_000,
-  });
+  await userEvent.selectOptions(screen.getByLabelText("Bartender"), "2");
+  await userEvent.click(await button("Konfirmasi"));
+  // The first field that is not right gets the focus.
+  expect(document.activeElement).toBe(menuField());
+
+  await userEvent.click(menuField());
+  const choices = within(await menuWindow());
+  const listed = () =>
+    choices
+      .queryAllByRole("checkbox")
+      .map((box) => box.closest("label")!.textContent);
+  await choices.findByText("Makanan");
+  // Mocha is no longer sold.
+  expect(listed()).toEqual([
+    expect.stringMatching(/^Latte, Panas .*20\.000$/),
+    expect.stringMatching(/^Latte, Dingin Habis.*22\.000$/),
+    expect.stringMatching(/^Roti bakar .*15\.000$/),
+  ]);
+
+  const search = choices.getByRole("searchbox", { name: "Cari menu" });
+  expect(document.activeElement).toBe(search);
+  // Enter must not send the form behind the window.
+  await userEvent.type(search, "dingin LATTE{Enter}");
+  expect(listed()).toEqual([expect.stringMatching(/^Latte, Dingin/)]);
+  expect(sentTo("PUT /api/reservations/7/confirmation")).toBeUndefined();
+  await userEvent.click(choices.getByRole("checkbox"));
+  await userEvent.clear(search);
+  await userEvent.type(search, "teh");
+  choices.getByText("Tidak ada menu yang cocok dengan pencarian ini.");
+  // What was ticked is still there, although the search hides it.
+  choices.getByText("Latte, Dingin");
+
+  await userEvent.click(choices.getByRole("button", { name: "Tutup" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(menuField().textContent).toBe("Pilih menu");
 });
 
 test("says so if someone else was first", async () => {
@@ -282,7 +409,7 @@ test("says so if someone else was first", async () => {
   answer("GET /api/reservations/7", { body: rina });
   openPage("/reservasi/7", sari);
   await userEvent.selectOptions(await screen.findByLabelText("Bartender"), "5");
-  await userEvent.type(menuField(), "es kopi pandan");
+  await chooseMenu(/Roti bakar/);
 
   refuse("PUT /api/reservations/7/confirmation", 409, message);
   answer("GET /api/reservations/7", { body: confirmed });
@@ -290,50 +417,50 @@ test("says so if someone else was first", async () => {
 
   // The form is gone now, but not what it had to say.
   await screen.findByText("kopi susu gula aren");
-  expect(screen.queryByRole("textbox", { name: "Menu" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Menu: / })).toBeNull();
   expect(screen.getByRole("alert").textContent).toBe(message);
   expect(openWindow).not.toHaveBeenCalled();
 });
 
-test("tells the customer that a delivery is coming, but not if it is not", async () => {
+test("tells the customer that the bartender is coming, but not if it is not", async () => {
   const onTheWay: Reservation = {
-    ...delivery,
+    ...confirmed,
     version: 3,
     status: "on_the_way",
-    next: ["done", "cancelled", "confirmed"],
+    next: ["done", "no_show", "cancelled", "confirmed"],
   };
-  answer("GET /api/reservations/7", { body: delivery });
+  answer("GET /api/reservations/7", { body: confirmed });
   openPage("/reservasi/7", sari);
 
-  const leave = await button("Sedang diantar");
+  const leave = await button("Bartender berangkat");
   answer("PUT /api/reservations/7/status", { body: onTheWay });
   answer("GET /api/reservations/7", { body: onTheWay });
   await userEvent.click(leave);
   const back = await button("Kembalikan ke Dikonfirmasi");
-  expect(openedChat().message).toBe("Sudah di jalan, Rina.");
+  expect(openedChat().message).toBe("Bartender kami berangkat, Rina.");
   expect(sentTo("PUT /api/reservations/7/status")).toEqual({
     version: 2,
     status: "on_the_way",
   });
 
-  answer("PUT /api/reservations/7/status", { body: delivery });
-  answer("GET /api/reservations/7", { body: delivery });
+  answer("PUT /api/reservations/7/status", { body: confirmed });
+  answer("GET /api/reservations/7", { body: confirmed });
   await userEvent.click(back);
   await screen.findByText("Status sekarang: Dikonfirmasi.");
   expect(openWindow).toHaveBeenCalledTimes(1);
 });
 
 test("does not open WhatsApp without a number", async () => {
-  const unknown = { ...delivery, whatsapp: "" };
+  const unknown = { ...confirmed, whatsapp: "" };
   const onTheWay: Reservation = { ...unknown, status: "on_the_way" };
   answer("GET /api/reservations/7", { body: unknown });
   openPage("/reservasi/7", sari);
 
-  const leave = await button("Sedang diantar");
+  const leave = await button("Bartender berangkat");
   answer("PUT /api/reservations/7/status", { body: onTheWay });
   answer("GET /api/reservations/7", { body: onTheWay });
   await userEvent.click(leave);
-  await screen.findByText("Sudah di jalan, Rina.");
+  await screen.findByText("Bartender kami berangkat, Rina.");
   await screen.findByText(/Nomor WhatsApp-nya tidak dicatat/);
   expect(openWindow).not.toHaveBeenCalled();
 });
@@ -358,48 +485,62 @@ test("does not open WhatsApp without a message", async () => {
   expect(screen.queryByText(/Pesan untuk/)).toBeNull();
   expect(screen.queryByRole("link", { name: "Ubah" })).toBeNull();
 
-  const message = "Tanggal ini sudah penuh.";
+  const message = "Sesi ini sudah terisi. Pilih sesi lain, ya.";
   refuse("PUT /api/reservations/7/status", 422, message);
   await userEvent.click(await button("Kembalikan ke Menunggu"));
   expect((await screen.findByRole("alert")).textContent).toBe(message);
 });
 
 test("saves changes to what was on the screen", async () => {
-  answer("GET /api/reservations/7", { body: { ...confirmed, time: "09:00" } });
+  const before = { ...confirmed, time: "13:00", end: "16:00" };
+  answer("GET /api/reservations/7", { body: before });
   openPage("/reservasi/7/ubah", sari);
-  // A time that is no longer offered can stay.
-  const time = await screen.findByLabelText<HTMLSelectElement>("Jam");
-  expect([...time.options].map(({ text }) => text)).toEqual([
-    "09:00",
-    "10:00",
-    "13:00",
+  // A time from before the sessions can stay.
+  const session = await sessionField();
+  expect(session.value).toBe("2026-12-19 13:00");
+  expect([...session.options].slice(0, 3).map(({ text }) => text)).toEqual([
+    "Sab, 19 Des, 13.00–16.00",
+    "Jum, 18 Des, 19.00–22.00",
+    "Jum, 18 Des, 23.00–02.00",
   ]);
 
   // Someone else changes it meanwhile, and the page loads that.
   const route = "GET /api/reservations/7";
-  const before = requestCount(route);
-  answer(route, { body: { ...confirmed, version: 3, name: "Rani" } });
+  const count = requestCount(route);
+  answer(route, { body: { ...before, version: 3, name: "Rani" } });
   window.dispatchEvent(new Event("visibilitychange"));
-  await vi.waitFor(() => expect(requestCount(route)).toBe(before + 1));
+  await vi.waitFor(() => expect(requestCount(route)).toBe(count + 1));
 
   const message = "Reservasi ini baru saja diubah orang lain.";
   refuse("PUT /api/reservations/7", 409, message);
-  const menu = menuField();
-  await userEvent.clear(menu);
-  await userEvent.type(menu, "matcha latte");
+  // What was written down before the window can be taken out.
+  await chooseMenu(/kopi susu gula aren/, /Latte, Dingin/);
   await userEvent.click(await button("Simpan"));
   expect((await screen.findByRole("alert")).textContent).toBe(message);
   expect(sentTo("PUT /api/reservations/7")).toEqual({
     version: 2,
     date: "2026-12-19",
-    time: "09:00",
+    time: "13:00",
     name: "Rina",
-    delivery: false,
-    address: "",
+    address: "Jl. Melati No. 8",
     whatsapp: "+62 812-3456-7890",
     story: "Capek kuliah.",
-    preparation: { bartenderId: 2, menu: "matcha latte", total: 0 },
+    preparation: { bartenderId: 2, menu: "Latte, Dingin" },
   });
+});
+
+test("keeps its own session, which only looks taken", async () => {
+  answer("GET /api/reservations/days", {
+    body: daysFrom("2026-12-18", 14, {
+      "2026-12-19": { sessions: sessions("19:00"), taken: 1 },
+    }),
+  });
+  answer("GET /api/reservations/7", { body: confirmed });
+  openPage("/reservasi/7/ubah", sari);
+  const session = await sessionField();
+  expect(session.value).toBe("2026-12-19 19:00");
+  expect(session.selectedOptions[0].disabled).toBe(false);
+  expect(session.options).toHaveLength(8);
 });
 
 test("keeps a bartender who has left", async () => {
@@ -421,8 +562,8 @@ test.each([
 });
 
 test("explains why an old reservation has no story", async () => {
-  const old = { ...confirmed, whatsapp: "", story: "", erased: true };
-  answer("GET /api/reservations/7", { body: old });
+  const old = { ...confirmed, whatsapp: "", address: "", story: "" };
+  answer("GET /api/reservations/7", { body: { ...old, erased: true } });
   openPage("/reservasi/7", sari);
   await screen.findByText(/dihapus 30 hari setelah kunjungan/);
   expect(screen.queryByText(/Pesan untuk/)).toBeNull();

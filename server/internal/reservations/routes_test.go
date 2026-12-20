@@ -23,7 +23,18 @@ type cafe struct {
 	sari apitest.Device
 }
 
+// open starts a café with four sessions every day, at 10:00, 13:00, 16:00 and
+// 19:00, so that a test can use any date.
 func open(t *testing.T) cafe {
+	t.Helper()
+	cafe := openAsItStarts(t)
+	cafe.Exec("UPDATE reservation_settings SET weekdays = '{0,1,2,3,4,5,6}', times = '{10:00,13:00,16:00,19:00}'")
+	return cafe
+}
+
+// openAsItStarts starts a café with the settings that it starts with: two
+// sessions on Friday and two on Saturday.
+func openAsItStarts(t *testing.T) cafe {
 	t.Helper()
 	app := apitest.Start(t)
 	return cafe{
@@ -44,15 +55,17 @@ func with(fields map[string]any, replaced map[string]any) map[string]any {
 	return copied
 }
 
+// visit is a reservation for the session at 13:00.
 func visit(date string) map[string]any {
 	return map[string]any{
-		"date": date, "time": "13:00", "name": "Rina", "delivery": false,
-		"whatsapp": "0812-3456-7890", "address": "", "story": "Lagi capek kuliah.",
+		"date": date, "time": "13:00", "name": "Rina", "whatsapp": "0812-3456-7890",
+		"address": "Jl. Kenanga 5", "story": "Lagi capek kuliah.",
 	}
 }
 
-func delivery(date string) map[string]any {
-	return with(visit(date), map[string]any{"name": "Bayu", "delivery": true, "address": "Jl. Kenanga 5"})
+// visitAt is a reservation for another session.
+func visitAt(date, clock string) map[string]any {
+	return with(visit(date), map[string]any{"time": clock})
 }
 
 func path(id int64, rest string) string { return fmt.Sprintf("/reservations/%d%s", id, rest) }
@@ -114,8 +127,8 @@ func (c cafe) list(query string) []reservations.Reservation {
 	return apitest.Read[[]reservations.Reservation](c.t, c.sari.Send(http.MethodGet, "/reservations"+query, nil))
 }
 
-// taken returns how many places are taken, from today until a day that is this
-// many days away.
+// taken returns how many sessions are taken on each day, from today until a day
+// that is this many days away.
 func (c cafe) taken(until int) []int {
 	c.t.Helper()
 	days := fmt.Sprintf("/reservations/days?from=%s&to=%s", day(0), day(until))
@@ -130,8 +143,8 @@ func TestAddReservation(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
 
-	later := cafe.add(with(delivery(day(1)), map[string]any{"time": "16:00", "name": " Bayu "}))
-	added := cafe.add(with(visit(day(1)), map[string]any{"address": "Only a delivery has one"}))
+	later := cafe.add(with(visitAt(day(1), "16:00"), map[string]any{"name": " Bayu ", "address": " Jl. Melati 2\r\nBandung "}))
+	added := cafe.add(visit(day(1)))
 	cafe.add(visit(day(2)))
 
 	want := reservations.Reservation{
@@ -142,15 +155,17 @@ func TestAddReservation(t *testing.T) {
 		Editable: true,
 		Date:     day(1),
 		Time:     "13:00",
+		End:      "16:00",
 		Name:     "Rina",
 		WhatsApp: "6281234567890",
+		Address:  "Jl. Kenanga 5",
 		Story:    "Lagi capek kuliah.",
 		AddedBy:  "Dika",
 	}
 	if !reflect.DeepEqual(added, want) {
 		t.Errorf("got %+v, want %+v", added, want)
 	}
-	if later.Name != "Bayu" || !later.Delivery || later.Address != "Jl. Kenanga 5" {
+	if later.Name != "Bayu" || later.Address != "Jl. Melati 2\nBandung" || later.End != "19:00" {
 		t.Errorf("got %+v", later)
 	}
 	if got, want := cafe.list("?date="+day(1)), []reservations.Reservation{added, later}; !reflect.DeepEqual(got, want) {
@@ -167,9 +182,11 @@ func TestAddReservation(t *testing.T) {
 
 func TestDays(t *testing.T) {
 	t.Parallel()
-	cafe := open(t)
+	cafe := openAsItStarts(t)
+	// A Thursday has no sessions, and a Friday has the two that the café starts with.
 	answer := cafe.dika.Send(http.MethodGet, "/reservations/days?from=2026-12-31&to=2027-01-01", nil)
-	apitest.Expect(t, answer, http.StatusOK, `[{"date":"2026-12-31","taken":0,"places":5,"closed":false,"reason":""},{"date":"2027-01-01",`)
+	apitest.Expect(t, answer, http.StatusOK, `[{"date":"2026-12-31","sessions":[],"taken":0,"closed":false,"reason":""},`+
+		`{"date":"2027-01-01","sessions":[{"time":"19:00","end":"22:00","taken":false},{"time":"23:00","end":"02:00","taken":false}],"taken":0,"closed":false,"reason":""}]`)
 
 	for _, wrong := range []string{"from=2026-12-31&to=2026-12-30", "from=2026-01-01&to=2036-01-01", "from=2026-02-30&to=2026-03-01", "from=2026-12-31"} {
 		apitest.Expect(t, cafe.dika.Send(http.MethodGet, "/reservations/days?"+wrong, nil), http.StatusUnprocessableEntity, "")
@@ -185,13 +202,13 @@ func TestMistakesArePointedOut(t *testing.T) {
 		replaced map[string]any
 		field    string
 	}{
-		"no name":             {map[string]any{"name": "  "}, "name"},
-		"yesterday":           {map[string]any{"date": day(-1)}, "date"},
-		"a wrong year":        {map[string]any{"date": "2206-12-19"}, "date"},
-		"no time":             {map[string]any{"time": ""}, "time"},
-		"closed at that time": {map[string]any{"time": "09:30"}, "time"},
-		"half a number":       {map[string]any{"whatsapp": "0812"}, "whatsapp"},
-		"delivery to nowhere": {map[string]any{"delivery": true, "address": " "}, "address"},
+		"no name":       {map[string]any{"name": "  "}, "name"},
+		"yesterday":     {map[string]any{"date": day(-1)}, "date"},
+		"a wrong year":  {map[string]any{"date": "2206-12-19"}, "date"},
+		"no time":       {map[string]any{"time": ""}, "time"},
+		"not a session": {map[string]any{"time": "11:30"}, "time"},
+		"half a number": {map[string]any{"whatsapp": "0812"}, "whatsapp"},
+		"no address":    {map[string]any{"address": " \n "}, "address"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -204,38 +221,44 @@ func TestMistakesArePointedOut(t *testing.T) {
 	}
 }
 
-func TestDayHasFivePlaces(t *testing.T) {
+func TestOneReservationPerSession(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
 	first := cafe.add(visit(day(1)))
-	for range 4 {
-		cafe.add(visit(day(1))) // at the same time, which is fine
-	}
-	apitest.Expect(t, cafe.dika.Send(http.MethodPost, "/reservations", visit(day(1))), http.StatusUnprocessableEntity, "sudah penuh")
-	tomorrow := cafe.add(visit(day(2)))
-	move := with(visit(day(1)), map[string]any{"version": tomorrow.Version})
-	apitest.Expect(t, cafe.dika.Send(http.MethodPut, path(tomorrow.ID, ""), move), http.StatusUnprocessableEntity, "sudah penuh")
+	apitest.Expect(t, cafe.dika.Send(http.MethodPost, "/reservations", visit(day(1))), http.StatusUnprocessableEntity,
+		`"name":"time","message":"Sesi ini sudah terisi. Pilih sesi lain, ya."`)
+	other := cafe.add(visitAt(day(1), "16:00"))
+	move := with(visit(day(1)), map[string]any{"version": other.Version})
+	apitest.Expect(t, cafe.dika.Send(http.MethodPut, path(other.ID, ""), move), http.StatusUnprocessableEntity, "sudah terisi")
 
-	// Declining makes room, until someone else takes it.
+	// Declining frees the session, until someone else takes it.
 	declined := cafe.setStatus(first, reservations.Declined)
-	cafe.add(visit(day(1)))
-	apitest.Expect(t, cafe.trySetStatus(declined, reservations.Waiting), http.StatusUnprocessableEntity, "sudah penuh")
-	if got, want := cafe.taken(2), []int{0, 5, 1}; !slices.Equal(got, want) {
+	again := cafe.add(visit(day(1)))
+	apitest.Expect(t, cafe.trySetStatus(declined, reservations.Waiting), http.StatusUnprocessableEntity, "sudah terisi")
+	if got, want := cafe.taken(2), []int{0, 2, 0}; !slices.Equal(got, want) {
 		t.Errorf("taken = %v, want %v", got, want)
 	}
 
-	// A visit that is over still counts.
-	last := cafe.list("?date=" + day(1))[5]
-	cafe.setStatus(cafe.confirm(last), reservations.Done)
-	apitest.Expect(t, cafe.dika.Send(http.MethodPost, "/reservations", visit(day(1))), http.StatusUnprocessableEntity, "sudah penuh")
+	// A visit that is over keeps its session.
+	cafe.setStatus(cafe.confirm(again), reservations.Done)
+	apitest.Expect(t, cafe.dika.Send(http.MethodPost, "/reservations", visit(day(1))), http.StatusUnprocessableEntity, "sudah terisi")
+
+	days := fmt.Sprintf("/reservations/days?from=%s&to=%s", day(1), day(1))
+	got := apitest.Read[[]reservations.ReservationDay](t, cafe.sari.Send(http.MethodGet, days, nil))[0].Sessions
+	want := []reservations.ReservationSession{
+		{Time: "10:00", End: "13:00"},
+		{Time: "13:00", End: "16:00", Taken: true},
+		{Time: "16:00", End: "19:00", Taken: true},
+		{Time: "19:00", End: "22:00"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("sessions = %+v, want %+v", got, want)
+	}
 }
 
-func TestLastPlaceGoesToOnePerson(t *testing.T) {
+func TestSessionGoesToOnePerson(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
-	for range 4 {
-		cafe.add(visit(day(1)))
-	}
 
 	added := 0
 	for _, answer := range cafe.AtOnce("reservations", func() apitest.Response {
@@ -244,11 +267,11 @@ func TestLastPlaceGoesToOnePerson(t *testing.T) {
 		if answer.Status == http.StatusCreated {
 			added++
 		} else {
-			apitest.Expect(t, answer, http.StatusUnprocessableEntity, "sudah penuh")
+			apitest.Expect(t, answer, http.StatusUnprocessableEntity, "sudah terisi")
 		}
 	}
-	if got := cafe.taken(1)[1]; added != 1 || got != 5 {
-		t.Errorf("%d got the last place, %d places are taken", added, got)
+	if got := cafe.taken(1)[1]; added != 1 || got != 1 {
+		t.Errorf("%d got the session, and %d reservations take it", added, got)
 	}
 }
 
@@ -279,11 +302,8 @@ func TestConfirm(t *testing.T) {
 	apitest.Expect(t, cafe.trySetStatus(waiting, reservations.Confirmed), http.StatusConflict, "tidak bisa diubah")
 
 	confirmed := cafe.confirm(waiting)
-	if confirmed.BartenderID != sari || confirmed.Bartender != "Sari" || confirmed.Menu != "Kopi susu" || confirmed.Total != 0 {
-		t.Errorf("a visit is confirmed as %+v", confirmed)
-	}
-	if got := cafe.confirm(cafe.add(delivery(day(1)))); got.Total != 25000 {
-		t.Errorf("a delivery costs %d", got.Total)
+	if confirmed.BartenderID != sari || confirmed.Bartender != "Sari" || confirmed.Menu != "Kopi susu" || confirmed.Total != 25000 {
+		t.Errorf("confirmed as %+v", confirmed)
 	}
 	again := map[string]any{"version": confirmed.Version, "bartenderId": sari, "menu": "Teh"}
 	apitest.Expect(t, cafe.sari.Send(http.MethodPut, path(waiting.ID, "/confirmation"), again), http.StatusConflict, "tidak bisa diubah")
@@ -298,15 +318,15 @@ func TestStatusFollowsTheVisit(t *testing.T) {
 	missed := cafe.setStatus(cafe.setStatus(came, reservations.Confirmed), reservations.NoShow)
 	apitest.Expect(t, cafe.trySetStatus(missed, reservations.OnTheWay), http.StatusConflict, "tidak bisa diubah")
 
-	packed := cafe.confirm(cafe.add(delivery(day(0))))
-	apitest.Expect(t, cafe.trySetStatus(packed, reservations.NoShow), http.StatusConflict, "tidak bisa diubah")
-	left := cafe.setStatus(packed, reservations.OnTheWay)
+	// The bartender always goes to the customer, who may not be there.
+	left := cafe.setStatus(cafe.confirm(cafe.add(visitAt(day(0), "16:00"))), reservations.OnTheWay)
 	if arrived := cafe.setStatus(left, reservations.Done); !left.Editable || arrived.Editable {
 		t.Errorf("can be edited on the way: %v, and after that: %v", left.Editable, arrived.Editable)
 	}
+	cafe.setStatus(cafe.setStatus(cafe.confirm(cafe.add(visitAt(day(0), "19:00"))), reservations.OnTheWay), reservations.NoShow)
 
 	// A wrong button can be undone, and the choices that were made are still there.
-	cancelled := cafe.setStatus(cafe.confirm(cafe.add(visit(day(0)))), reservations.Cancelled)
+	cancelled := cafe.setStatus(cafe.confirm(cafe.add(visitAt(day(0), "10:00"))), reservations.Cancelled)
 	if back := cafe.setStatus(cancelled, reservations.Waiting); back.Menu != "Kopi susu" || back.Bartender != "Sari" {
 		t.Errorf("got %+v", back)
 	}
@@ -363,23 +383,24 @@ func TestEditReservation(t *testing.T) {
 	edit := func(reservation reservations.Reservation, input map[string]any) apitest.Response {
 		return cafe.sari.Send(http.MethodPut, path(reservation.ID, ""), with(input, map[string]any{"version": reservation.Version}))
 	}
+	bayu := with(visitAt(day(2), "19:00"), map[string]any{"name": "Bayu", "address": "Jl. Melati 2"})
 
-	moved := apitest.Read[reservations.Reservation](t, edit(waiting, with(delivery(day(2)), map[string]any{"time": "19:00"})))
-	if moved.Date != day(2) || moved.Time != "19:00" || moved.Name != "Bayu" || !moved.Delivery || moved.Menu != "" {
+	moved := apitest.Read[reservations.Reservation](t, edit(waiting, bayu))
+	if moved.Date != day(2) || moved.Time != "19:00" || moved.End != "22:00" || moved.Name != "Bayu" || moved.Address != "Jl. Melati 2" || moved.Menu != "" {
 		t.Errorf("got %+v", moved)
 	}
 	apitest.Expect(t, edit(waiting, visit(day(1))), http.StatusConflict, "diubah orang lain")
 	if got, want := cafe.taken(2), []int{0, 0, 1}; !slices.Equal(got, want) {
 		t.Errorf("taken = %v, want %v", got, want)
 	}
+	cafe.add(visit(day(1))) // the session that it had is free again
 
 	// Once it is confirmed, there is a bartender and a menu to keep.
 	confirmed := cafe.confirm(moved)
-	apitest.Expect(t, edit(confirmed, delivery(day(2))), http.StatusUnprocessableEntity, `"name":"bartenderId"`)
+	apitest.Expect(t, edit(confirmed, bayu), http.StatusUnprocessableEntity, `"name":"bartenderId"`)
 	cafe.Exec("UPDATE employees SET active = false WHERE username = 'sari'")
 	prepared := map[string]any{"bartenderId": confirmed.BartenderID, "menu": "Teh tarik", "total": 30000}
-	edited := cafe.dika.Send(http.MethodPut, path(confirmed.ID, ""),
-		with(delivery(day(2)), map[string]any{"version": confirmed.Version, "preparation": prepared}))
+	edited := cafe.dika.Send(http.MethodPut, path(confirmed.ID, ""), with(bayu, map[string]any{"version": confirmed.Version, "preparation": prepared}))
 	apitest.Expect(t, edited, http.StatusOK, `"bartender":"Sari","menu":"Teh tarik","total":30000`)
 }
 
@@ -391,15 +412,16 @@ func TestClosedReservationStaysAsItIs(t *testing.T) {
 	apitest.Expect(t, cafe.sari.Send(http.MethodPut, path(done.ID, ""), edit), http.StatusConflict, "sudah ditutup")
 }
 
-// An old one can still be open, because nobody said what came of it.
+// An old one can still be open, because nobody said what came of it. Its time
+// is no longer a session either.
 func TestEditKeepsADateThatHasPassed(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
 	waiting := cafe.add(visit(day(0)))
-	cafe.Exec("UPDATE reservations SET starts_at = starts_at - interval '3 days 2 hours'")
+	cafe.Exec("UPDATE reservations SET starts_at = starts_at - interval '3 days 2 hours', ends_at = ends_at - interval '3 days 2 hours'")
 
-	edit := with(visit(day(-3)), map[string]any{"version": waiting.Version, "time": "11:00", "name": "Rina Ayu"})
-	apitest.Expect(t, cafe.sari.Send(http.MethodPut, path(waiting.ID, ""), edit), http.StatusOK, `"time":"11:00","name":"Rina Ayu"`)
+	edit := with(visitAt(day(-3), "11:00"), map[string]any{"version": waiting.Version, "name": "Rina Ayu"})
+	apitest.Expect(t, cafe.sari.Send(http.MethodPut, path(waiting.ID, ""), edit), http.StatusOK, `"time":"11:00","end":"14:00","name":"Rina Ayu"`)
 }
 
 func TestNews(t *testing.T) {
@@ -438,10 +460,10 @@ func TestOldStoriesAreErased(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
 	service := reservations.NewService(cafe.DB)
-	old := cafe.confirm(cafe.add(with(delivery(day(0)), map[string]any{"time": "19:00"})))
-	recent := cafe.add(with(visit(day(0)), map[string]any{"time": "10:00"}))
-	cafe.Exec("UPDATE reservations SET starts_at = starts_at - interval '31 days' WHERE id = $1", old.ID)
-	cafe.Exec("UPDATE reservations SET starts_at = starts_at - interval '30 days' WHERE id = $1", recent.ID)
+	old := cafe.confirm(cafe.add(with(visitAt(day(0), "19:00"), map[string]any{"name": "Bayu"})))
+	recent := cafe.add(visitAt(day(0), "10:00"))
+	cafe.Exec("UPDATE reservations SET starts_at = starts_at - interval '31 days', ends_at = ends_at - interval '31 days' WHERE id = $1", old.ID)
+	cafe.Exec("UPDATE reservations SET starts_at = starts_at - interval '30 days', ends_at = ends_at - interval '30 days' WHERE id = $1", recent.ID)
 	if err := service.Erase(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -453,7 +475,7 @@ func TestOldStoriesAreErased(t *testing.T) {
 	if got.Name != "Bayu" || got.Menu != "Kopi susu" || got.Total != 25000 {
 		t.Errorf("too much is gone: %+v", got)
 	}
-	if got := cafe.get(recent.ID); got.WhatsApp == "" || got.Story == "" || got.Erased {
+	if got := cafe.get(recent.ID); got.WhatsApp == "" || got.Address == "" || got.Story == "" || got.Erased {
 		t.Errorf("after 30 days there is only %+v", got)
 	}
 }
@@ -462,19 +484,18 @@ func TestChangesAreLoggedWithoutSecrets(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
 	waiting := cafe.add(visit(day(1)))
-	edited := apitest.Read[reservations.Reservation](t, cafe.sari.Send(http.MethodPut, path(waiting.ID, ""), with(delivery(day(1)), map[string]any{
-		"version": waiting.Version, "time": "16:00", "whatsapp": "0813 1111 2222", "story": "Baru lulus.",
-	})))
-	same := cafe.sari.Send(http.MethodPut, path(waiting.ID, ""), with(delivery(day(1)), map[string]any{
-		"version": edited.Version, "time": "16:00", "whatsapp": "0813 1111 2222", "story": "Baru lulus.",
-	}))
+	changed := map[string]any{"name": "Bayu", "whatsapp": "0813 1111 2222", "address": "Jl. Melati 2", "story": "Baru lulus."}
+	edited := apitest.Read[reservations.Reservation](t, cafe.sari.Send(http.MethodPut, path(waiting.ID, ""),
+		with(with(visitAt(day(1), "16:00"), changed), map[string]any{"version": waiting.Version})))
+	same := cafe.sari.Send(http.MethodPut, path(waiting.ID, ""),
+		with(with(visitAt(day(1), "16:00"), changed), map[string]any{"version": edited.Version}))
 	apitest.Expect(t, same, http.StatusOK, "Bayu")
 	cafe.setStatus(cafe.confirm(apitest.Read[reservations.Reservation](t, same)), reservations.OnTheWay)
 
 	got := cafe.ChangeLog("reservation", waiting.ID)
 	want := []string{
-		fmt.Sprintf(`dika reservation.added {"date": %q, "name": "Rina", "time": "13:00", "delivery": false}`, day(1)),
-		`sari reservation.edited {"name": "Bayu", "changes": {"name": {"to": "Bayu", "from": "Rina"}, "time": {"to": "16:00", "from": "13:00"}, "story": {"to": null, "from": null}, "address": {"to": null, "from": null}, "delivery": {"to": true, "from": false}, "whatsapp": {"to": null, "from": null}}}`,
+		fmt.Sprintf(`dika reservation.added {"date": %q, "name": "Rina", "time": "13:00"}`, day(1)),
+		`sari reservation.edited {"name": "Bayu", "changes": {"name": {"to": "Bayu", "from": "Rina"}, "time": {"to": "16:00", "from": "13:00"}, "story": {"to": null, "from": null}, "address": {"to": null, "from": null}, "whatsapp": {"to": null, "from": null}}}`,
 		`sari reservation.status_changed {"to": "confirmed", "from": "waiting", "name": "Bayu"}`,
 		`sari reservation.status_changed {"to": "on_the_way", "from": "confirmed", "name": "Bayu"}`,
 	}

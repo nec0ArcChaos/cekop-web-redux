@@ -22,7 +22,7 @@ func (s *Service) registerSettings(api huma.API) {
 		OperationID: "edit-reservation-schedule",
 		Method:      http.MethodPut,
 		Path:        "/reservations/settings/schedule",
-		Summary:     "Change when customers can come, and how many of them",
+		Summary:     "Change when there are sessions, and which of them requests get",
 		Metadata:    auth.Require(auth.ManageReservationSettings),
 	}, s.handleEditSchedule)
 
@@ -38,7 +38,7 @@ func (s *Service) registerSettings(api huma.API) {
 		OperationID: "edit-reservation-website",
 		Method:      http.MethodPut,
 		Path:        "/reservations/settings/website",
-		Summary:     "Change what the reservation form on the website offers",
+		Summary:     "Change what the reservation form on the website says",
 		Metadata:    auth.Require(auth.ManageReservationSettings),
 	}, s.handleEditWebsite)
 

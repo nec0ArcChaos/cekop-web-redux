@@ -11,15 +11,15 @@ import (
 )
 
 const addReservation = `-- name: AddReservation :one
-INSERT INTO reservations (starts_at, name, delivery, whatsapp, address, story, added_by)
+INSERT INTO reservations (starts_at, ends_at, name, whatsapp, address, story, added_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING id
 `
 
 type AddReservationParams struct {
 	StartsAt time.Time
+	EndsAt   time.Time
 	Name     string
-	Delivery bool
 	Whatsapp string
 	Address  string
 	Story    string
@@ -29,8 +29,8 @@ type AddReservationParams struct {
 func (q *Queries) AddReservation(ctx context.Context, arg AddReservationParams) (int64, error) {
 	row := q.db.QueryRow(ctx, addReservation,
 		arg.StartsAt,
+		arg.EndsAt,
 		arg.Name,
-		arg.Delivery,
 		arg.Whatsapp,
 		arg.Address,
 		arg.Story,
@@ -44,35 +44,37 @@ func (q *Queries) AddReservation(ctx context.Context, arg AddReservationParams) 
 const editReservation = `-- name: EditReservation :exec
 UPDATE reservations
 SET
-    starts_at = $2,
+    -- One that stays at its time keeps its length, even if sessions are longer
+    -- or shorter by now.
+    ends_at = CASE WHEN starts_at = $1 THEN ends_at ELSE $2 END,
+    starts_at = $1,
     name = $3,
-    delivery = $4,
-    whatsapp = $5,
-    address = $6,
-    story = $7,
+    whatsapp = $4,
+    address = $5,
+    story = $6,
     version = version + 1
-WHERE id = $1
+WHERE id = $7
 `
 
 type EditReservationParams struct {
-	ID       int64
 	StartsAt time.Time
+	EndsAt   time.Time
 	Name     string
-	Delivery bool
 	Whatsapp string
 	Address  string
 	Story    string
+	ID       int64
 }
 
 func (q *Queries) EditReservation(ctx context.Context, arg EditReservationParams) error {
 	_, err := q.db.Exec(ctx, editReservation,
-		arg.ID,
 		arg.StartsAt,
+		arg.EndsAt,
 		arg.Name,
-		arg.Delivery,
 		arg.Whatsapp,
 		arg.Address,
 		arg.Story,
+		arg.ID,
 	)
 	return err
 }
@@ -93,7 +95,7 @@ func (q *Queries) EraseReservationDetails(ctx context.Context, startsAt time.Tim
 
 const findReservations = `-- name: FindReservations :many
 SELECT
-    r.id, r.status, r.takes_place, r.starts_at, r.name, r.delivery, r.whatsapp, r.address, r.story, r.bartender_id, r.menu, r.total, r.added_by, r.created_at, r.version,
+    r.id, r.status, r.takes_place, r.starts_at, r.name, r.whatsapp, r.address, r.story, r.bartender_id, r.menu, r.total, r.added_by, r.created_at, r.version, r.ends_at,
     b.name AS bartender,
     a.name AS added_by
 FROM reservations r
@@ -101,16 +103,18 @@ LEFT JOIN employees b ON b.id = r.bartender_id
 LEFT JOIN employees a ON a.id = r.added_by
 WHERE (r.id = $1 OR $1 IS NULL)
     AND (r.status = $2 OR $2 IS NULL)
-    AND (r.starts_at >= $3 OR $3 IS NULL)
-    AND (r.starts_at < $4 OR $4 IS NULL)
+    AND (r.whatsapp = $3 OR $3 IS NULL)
+    AND (r.starts_at >= $4 OR $4 IS NULL)
+    AND (r.starts_at < $5 OR $5 IS NULL)
 ORDER BY r.starts_at, r.id
 `
 
 type FindReservationsParams struct {
-	ID     *int64
-	Status *string
-	From   *time.Time
-	Until  *time.Time
+	ID       *int64
+	Status   *string
+	Whatsapp *string
+	From     *time.Time
+	Until    *time.Time
 }
 
 type FindReservationsRow struct {
@@ -124,6 +128,7 @@ func (q *Queries) FindReservations(ctx context.Context, arg FindReservationsPara
 	rows, err := q.db.Query(ctx, findReservations,
 		arg.ID,
 		arg.Status,
+		arg.Whatsapp,
 		arg.From,
 		arg.Until,
 	)
@@ -140,7 +145,6 @@ func (q *Queries) FindReservations(ctx context.Context, arg FindReservationsPara
 			&i.Reservation.TakesPlace,
 			&i.Reservation.StartsAt,
 			&i.Reservation.Name,
-			&i.Reservation.Delivery,
 			&i.Reservation.Whatsapp,
 			&i.Reservation.Address,
 			&i.Reservation.Story,
@@ -150,6 +154,7 @@ func (q *Queries) FindReservations(ctx context.Context, arg FindReservationsPara
 			&i.Reservation.AddedBy,
 			&i.Reservation.CreatedAt,
 			&i.Reservation.Version,
+			&i.Reservation.EndsAt,
 			&i.Bartender,
 			&i.AddedBy,
 		); err != nil {
@@ -188,20 +193,31 @@ func (q *Queries) GetReservationNews(ctx context.Context, userID int64) (GetRese
 	return i, err
 }
 
-const listPlacesTaken = `-- name: ListPlacesTaken :many
+const isSessionTaken = `-- name: IsSessionTaken :one
+SELECT EXISTS (SELECT 1 FROM reservations WHERE takes_place AND starts_at = $1)
+`
+
+func (q *Queries) IsSessionTaken(ctx context.Context, startsAt time.Time) (bool, error) {
+	row := q.db.QueryRow(ctx, isSessionTaken, startsAt)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const listTakenSessions = `-- name: ListTakenSessions :many
 SELECT starts_at
 FROM reservations
 WHERE takes_place AND starts_at >= $1 AND starts_at < $2
 `
 
-type ListPlacesTakenParams struct {
+type ListTakenSessionsParams struct {
 	FromMoment  time.Time
 	UntilMoment time.Time
 }
 
-// Has one row for every place that is taken.
-func (q *Queries) ListPlacesTaken(ctx context.Context, arg ListPlacesTakenParams) ([]time.Time, error) {
-	rows, err := q.db.Query(ctx, listPlacesTaken, arg.FromMoment, arg.UntilMoment)
+// Has one row for every reservation that takes its session.
+func (q *Queries) ListTakenSessions(ctx context.Context, arg ListTakenSessionsParams) ([]time.Time, error) {
+	rows, err := q.db.Query(ctx, listTakenSessions, arg.FromMoment, arg.UntilMoment)
 	if err != nil {
 		return nil, err
 	}
@@ -232,13 +248,14 @@ func (q *Queries) LockReservation(ctx context.Context, id int64) error {
 	return err
 }
 
-const lockReservationDay = `-- name: LockReservationDay :exec
-SELECT pg_advisory_xact_lock(hashtextextended('reservations ' || $1::text, 0))
+const lockSessions = `-- name: LockSessions :exec
+SELECT pg_advisory_xact_lock(hashtextextended('reservation sessions', 0))
 `
 
-// Others who want a place on this date wait until the transaction is done.
-func (q *Queries) LockReservationDay(ctx context.Context, date string) error {
-	_, err := q.db.Exec(ctx, lockReservationDay, date)
+// Others who want a session wait until the transaction is done, so that the
+// first one to ask gets it.
+func (q *Queries) LockSessions(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockSessions)
 	return err
 }
 

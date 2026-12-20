@@ -64,7 +64,6 @@ type Reservation struct {
 	TakesPlace  bool
 	StartsAt    time.Time
 	Name        string
-	Delivery    bool
 	Whatsapp    string
 	Address     string
 	Story       string
@@ -74,19 +73,20 @@ type Reservation struct {
 	AddedBy     *int64
 	CreatedAt   time.Time
 	Version     int32
+	EndsAt      time.Time
 }
 
 type ReservationSetting struct {
-	ID              int32
-	Times           []string
-	Places          int32
-	VisitMessage    string
-	DeliveryMessage string
-	OnTheWayMessage string
-	DeclinedMessage string
-	DaysAhead       int32
-	OffersDelivery  bool
-	ReplyTime       string
+	ID               int32
+	Times            []string
+	ConfirmedMessage string
+	OnTheWayMessage  string
+	DeclinedMessage  string
+	DaysAhead        int32
+	ReplyTime        string
+	Weekdays         []int32
+	SessionHours     int32
+	NoticeHours      int32
 }
 
 type Role struct {

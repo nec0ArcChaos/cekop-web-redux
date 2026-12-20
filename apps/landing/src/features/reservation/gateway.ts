@@ -1,24 +1,12 @@
+import type { Schedule } from "./schedule";
 import type { Reservation } from "./types";
 
 // The server's gateway, see server/internal/reservations/website.go. The types
 // follow what it answers.
 
-export type CalendarDay = {
-  /** WIB date, for example "2026-12-19". */
-  date: string;
-  status: "open" | "full" | "closed";
-  /** The times that can still be chosen. Empty unless the day is open. */
-  times: string[];
-};
-
-export type Calendar = {
-  days: CalendarDay[];
-  /** The times of a day. */
-  times: string[];
-  /** How many reservations a day can have. */
-  places: number;
-  /** Whether customers can ask for a delivery. */
-  delivery: boolean;
+export type Availability = Schedule & {
+  /** Whether a request can still get a session. */
+  open: boolean;
   /** When the café answers, to show after a request is sent. */
   replyTime: string;
 };
@@ -75,20 +63,20 @@ function parse(text: string): unknown {
 const at = (gateway: string, path: string) =>
   gateway.replace(/\/+$/, "") + path;
 
-/** Throws if the gateway does not answer with a calendar. */
-export async function loadCalendar(
+/** Throws if the gateway does not answer with what the form needs. */
+export async function loadAvailability(
   gateway: string,
   signal: AbortSignal,
-): Promise<Calendar> {
+): Promise<Availability> {
   const answer = await ask(
-    at(gateway, "/reservations/calendar"),
+    at(gateway, "/reservations/availability"),
     {},
     readTimeout,
     signal,
   );
-  if (answer.status !== 200 || !isCalendar(answer.body)) {
+  if (answer.status !== 200 || !isAvailability(answer.body)) {
     throw new Error(
-      `The gateway answered ${answer.status} without a calendar.`,
+      `The gateway answered ${answer.status} without the sessions.`,
     );
   }
   return answer.body;
@@ -98,15 +86,9 @@ export async function sendReservation(
   gateway: string,
   reservation: Reservation,
 ): Promise<SendResult> {
-  const { date, time, name, whatsapp, story, delivery, address } = reservation;
-  const request = {
-    date,
-    time,
-    name,
-    whatsapp,
-    story,
-    ...(delivery ? { delivery, address } : {}),
-  };
+  // Only these, because the gateway refuses anything else.
+  const { name, whatsapp, address, story } = reservation;
+  const request = { name, whatsapp, address, story };
 
   let answer: Answer;
   try {
@@ -136,28 +118,27 @@ export async function sendReservation(
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-const isTimes = (value: unknown): value is string[] =>
-  Array.isArray(value) &&
-  value.every((time) => typeof time === "string" && /^\d\d:\d\d$/.test(time));
+const isWhole = (value: unknown, min: number, max: number) =>
+  typeof value === "number" &&
+  Number.isInteger(value) &&
+  value >= min &&
+  value <= max;
 
-const isDay = (value: unknown): value is CalendarDay =>
-  isRecord(value) &&
-  typeof value.date === "string" &&
-  /^\d{4}-\d\d-\d\d$/.test(value.date) &&
-  ["open", "full", "closed"].includes(value.status as string) &&
-  isTimes(value.times);
+const isListOf = (value: unknown, isItem: (item: unknown) => boolean) =>
+  Array.isArray(value) && value.length > 0 && value.every(isItem);
 
-// The form treats a calendar that it cannot show like no answer at all, so
-// that the visitor can still use WhatsApp.
-function isCalendar(value: unknown): value is Calendar {
+const isTime = (value: unknown) =>
+  typeof value === "string" && /^\d\d:\d\d$/.test(value);
+
+// The form treats an answer that it cannot show like no answer at all, so that
+// the visitor can still use WhatsApp.
+function isAvailability(value: unknown): value is Availability {
   return (
     isRecord(value) &&
-    Array.isArray(value.days) &&
-    value.days.length > 0 &&
-    value.days.every(isDay) &&
-    isTimes(value.times) &&
-    typeof value.places === "number" &&
-    typeof value.delivery === "boolean" &&
+    typeof value.open === "boolean" &&
+    isListOf(value.weekdays, (day) => isWhole(day, 0, 6)) &&
+    isListOf(value.times, isTime) &&
+    isWhole(value.hours, 1, 23) &&
     typeof value.replyTime === "string"
   );
 }

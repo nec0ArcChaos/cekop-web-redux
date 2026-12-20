@@ -20,7 +20,7 @@ export function AddReservationPage() {
     >
       <Section title="Data reservasi">
         <ReservationForm
-          date={date < today ? today : date}
+          from={date < today ? today : date}
           submit="Tambah reservasi"
           onSubmit={async (values) => {
             const { id } = await add.mutateAsync(readReservation(values));

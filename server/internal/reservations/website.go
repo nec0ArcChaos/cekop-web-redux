@@ -2,6 +2,7 @@ package reservations
 
 import (
 	"context"
+	"net/http"
 	"slices"
 	"time"
 
@@ -9,175 +10,123 @@ import (
 
 	"ceritakopi/server/internal/dbgen"
 	"ceritakopi/server/internal/platform/apierror"
-	"ceritakopi/server/internal/platform/wib"
 )
 
 // Customers send requests from the website through the gateway, see
-// internal/gateway. These are the only two things that it can do: show which
-// days can be booked, and take in a request. Nothing it returns is about
-// someone else's reservation.
+// internal/gateway. These are the only two things that it can do: say whether a
+// session can still be had, and take in a request. Nothing it returns is about
+// someone else's reservation, and customers only learn their session when the
+// café confirms it.
 
 var (
-	errNoDelivery    = apierror.Invalid("delivery", "Untuk sekarang kami belum bisa mengantar.")
+	errNoName        = apierror.Invalid("name", "Isi namamu dulu ya.")
 	errNoWhatsApp    = apierror.Invalid("whatsapp", "Isi nomor WhatsApp-mu, ya. Kami membalas lewat situ.")
+	errWrongWhatsApp = apierror.Invalid("whatsapp", "Cek lagi nomornya, misalnya 0812-3456-7890.")
+	errNoAddress     = apierror.Invalid("address", "Tulis alamatnya dulu ya.")
 	errNoStory       = apierror.Invalid("story", "Cerita sedikit dulu ya, satu kata juga boleh.")
-	errNotBookable   = apierror.Invalid("date", "Tanggal ini tidak bisa dipilih. Pilih tanggal lain, ya.")
-	errTimeOver      = apierror.Invalid("time", "Jam ini sudah lewat. Pilih jam lain, ya.")
-	errNoTime        = apierror.Invalid("time", "Pilih jamnya dulu ya.")
-	errAlreadyBooked = apierror.Invalid("whatsapp", "Nomor ini sudah punya reservasi di tanggal itu. Kalau mau mengubahnya, kabari kami lewat WhatsApp.")
+	errAlreadyBooked = apierror.Invalid("whatsapp", "Nomor ini sudah punya reservasi yang belum selesai. Kalau mau mengubahnya, kabari kami lewat WhatsApp.")
+	errNoSession     = apierror.New(http.StatusUnprocessableEntity, "Maaf, semua sesi untuk sekarang sudah terisi. Coba lagi beberapa hari lagi, ya.")
 )
 
-// Calendar is what the reservation form on the website needs.
-type Calendar struct {
-	Days      []CalendarDay `json:"days" doc:"The days that can be chosen, from the first one with a time that has not started yet"`
-	Times     []string      `json:"times" doc:"The times of a day, in WIB"`
-	Places    int32         `json:"places" doc:"How many reservations a day can have"`
-	Delivery  bool          `json:"delivery" doc:"Whether customers can ask for a delivery"`
-	ReplyTime string        `json:"replyTime" doc:"When the café answers, to show after a request is sent"`
-}
-
-type CalendarDay struct {
-	Date   string   `json:"date" format:"date"`
-	Status string   `json:"status" enum:"open,full,closed"`
-	Times  []string `json:"times" doc:"The times that can still be chosen, in WIB. Empty unless the day is open"`
+// Availability is what the reservation form on the website needs.
+type Availability struct {
+	Open      bool     `json:"open" doc:"Whether a request can still get a session"`
+	Weekdays  []int32  `json:"weekdays" doc:"The days with sessions: 0 is Sunday and 6 is Saturday"`
+	Times     []string `json:"times" doc:"When the sessions start, in WIB"`
+	Hours     int32    `json:"hours" doc:"How long a session lasts"`
+	ReplyTime string   `json:"replyTime" doc:"When the café answers, to show after a request is sent"`
 }
 
 // WebsiteRequest is what a customer sends from the website.
 type WebsiteRequest struct {
-	Date     string `json:"date" format:"date"`
-	Time     string `json:"time" doc:"One of the times of that day in the calendar"`
 	Name     string `json:"name" maxLength:"40"`
 	WhatsApp string `json:"whatsapp" maxLength:"30" doc:"Written in any way"`
-	Delivery bool   `json:"delivery,omitempty" doc:"Only if the calendar says that the café delivers"`
-	Address  string `json:"address,omitempty" maxLength:"300" doc:"Where a delivery goes"`
+	Address  string `json:"address" maxLength:"300" doc:"Where the bartender goes"`
 	Story    string `json:"story" maxLength:"500" doc:"How the customer feels"`
 }
 
-func (s *Service) calendar(ctx context.Context) (Calendar, error) {
-	settings, err := getSettings(ctx, s.queries)
-	if err != nil {
-		return Calendar{}, err
+// clean returns the request as it will be saved. Everything is needed: the staff
+// answer through the number, and the bartender goes to the address.
+func (request WebsiteRequest) clean() (WebsiteRequest, error) {
+	request.Name = plainText(request.Name, false)
+	request.Address = plainText(request.Address, true)
+	request.Story = plainText(request.Story, true)
+	if request.Name == "" {
+		return request, errNoName
 	}
-	bookable := bookableDays(settings.Schedule.Times, int(settings.Website.DaysAhead), time.Now())
-	first, err := wib.At(bookable[0].date, "00:00")
-	if err != nil {
-		return Calendar{}, err
+	if plainText(request.WhatsApp, false) == "" {
+		return request, errNoWhatsApp
 	}
-	days, err := listDays(ctx, s.queries, first, len(bookable))
-	if err != nil {
-		return Calendar{}, err
+	number, ok := cleanWhatsApp(request.WhatsApp)
+	if !ok {
+		return request, errWrongWhatsApp
 	}
-
-	calendar := Calendar{
-		Days:      make([]CalendarDay, len(days)),
-		Times:     settings.Schedule.Times,
-		Places:    settings.Schedule.Places,
-		Delivery:  settings.Website.Delivery,
-		ReplyTime: settings.Website.ReplyTime,
+	request.WhatsApp = number
+	if request.Address == "" {
+		return request, errNoAddress
 	}
-	for i, day := range days {
-		// Why the café is closed is only for the staff.
-		calendar.Days[i] = CalendarDay{Date: day.Date, Status: "open", Times: bookable[i].times}
-		if day.Closed {
-			calendar.Days[i].Status, calendar.Days[i].Times = "closed", []string{}
-		} else if day.Taken >= day.Places {
-			calendar.Days[i].Status, calendar.Days[i].Times = "full", []string{}
-		}
+	if request.Story == "" {
+		return request, errNoStory
 	}
-	return calendar, nil
+	return request, nil
 }
 
-// request saves what a customer sent. It waits for an answer like any other
-// reservation, and takes a place right away.
-func (s *Service) request(ctx context.Context, request WebsiteRequest) error {
+func (s *Service) availability(ctx context.Context) (Availability, error) {
 	settings, err := getSettings(ctx, s.queries)
 	if err != nil {
-		return err
+		return Availability{}, err
 	}
-	if request.Delivery && !settings.Website.Delivery {
-		return errNoDelivery
-	}
-	input, startsAt, err := ReservationInput{
-		Date:     request.Date,
-		Time:     request.Time,
-		Name:     request.Name,
-		Delivery: request.Delivery,
-		WhatsApp: request.WhatsApp,
-		Address:  request.Address,
-		Story:    request.Story,
-	}.clean()
+	_, open, err := firstFreeSession(ctx, s.queries, settings.Schedule, time.Now())
+	return Availability{
+		Open:      open,
+		Weekdays:  settings.Schedule.Weekdays,
+		Times:     settings.Schedule.Times,
+		Hours:     settings.Schedule.Hours,
+		ReplyTime: settings.Website.ReplyTime,
+	}, err
+}
+
+// request saves what a customer sent, with the first session that is still
+// free. It waits for an answer like any other reservation.
+func (s *Service) request(ctx context.Context, request WebsiteRequest) error {
+	request, err := request.clean()
 	if err != nil {
 		return err
 	}
-	// The staff need the number to answer.
-	if input.WhatsApp == "" {
-		return errNoWhatsApp
-	}
-	if input.Story == "" {
-		return errNoStory
-	}
-
-	bookable := bookableDays(settings.Schedule.Times, int(settings.Website.DaysAhead), time.Now())
-	day := slices.IndexFunc(bookable, func(day bookableDay) bool { return day.date == input.Date })
-	if day < 0 {
-		return errNotBookable
-	}
-	if !slices.Contains(bookable[day].times, input.Time) {
-		if slices.Contains(settings.Schedule.Times, input.Time) {
-			return errTimeOver
-		}
-		return errNoTime
-	}
-
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		queries := s.queries.WithTx(tx)
-		if err := takePlace(ctx, queries, input.Date); err != nil {
+		// Whoever gets the lock first gets the first session. It also keeps two
+		// requests from one number from getting in at once.
+		if err := queries.LockSessions(ctx); err != nil {
 			return err
 		}
-		// The lock of takePlace also keeps two of these from getting in at once.
-		midnight := wib.Midnight(startsAt)
-		sameDay, err := find(ctx, queries, dbgen.FindReservationsParams{From: &midnight, Until: new(midnight.AddDate(0, 0, 1))})
+		same, err := find(ctx, queries, dbgen.FindReservationsParams{Whatsapp: &request.WhatsApp})
 		if err != nil {
 			return err
 		}
-		if slices.ContainsFunc(sameDay, func(r Reservation) bool { return r.Editable && r.WhatsApp == input.WhatsApp }) {
+		if slices.ContainsFunc(same, func(r Reservation) bool { return r.Editable }) {
 			return errAlreadyBooked
+		}
+
+		settings, err := getSettings(ctx, queries)
+		if err != nil {
+			return err
+		}
+		startsAt, ok, err := firstFreeSession(ctx, queries, settings.Schedule, time.Now())
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return errNoSession
 		}
 		_, err = queries.AddReservation(ctx, dbgen.AddReservationParams{
 			StartsAt: startsAt,
-			Name:     input.Name,
-			Delivery: input.Delivery,
-			Whatsapp: input.WhatsApp,
-			Address:  input.Address,
-			Story:    input.Story,
+			EndsAt:   startsAt.Add(settings.Schedule.length()),
+			Name:     request.Name,
+			Whatsapp: request.WhatsApp,
+			Address:  request.Address,
+			Story:    request.Story,
 		})
 		return err
 	})
-}
-
-type bookableDay struct {
-	date  string
-	times []string
-}
-
-// bookableDays returns the days that the website offers at a moment: as many as
-// the café allows, from the first one with a time that has not started yet.
-func bookableDays(times []string, count int, now time.Time) []bookableDay {
-	today := wib.Midnight(now)
-	left := []string{}
-	for _, clock := range times {
-		if startsAt, err := wib.At(wib.Date(today), clock); err == nil && startsAt.After(now) {
-			left = append(left, clock)
-		}
-	}
-	if len(left) == 0 {
-		today, left = today.AddDate(0, 0, 1), times
-	}
-
-	days := make([]bookableDay, count)
-	for i := range days {
-		days[i] = bookableDay{date: wib.Date(today.AddDate(0, 0, i)), times: times}
-	}
-	days[0].times = left
-	return days
 }

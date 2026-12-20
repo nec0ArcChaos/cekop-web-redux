@@ -1,24 +1,25 @@
 import { describe, expect, test, vi } from "vitest";
-import { loadCalendar, sendReservation, type Calendar } from "./gateway";
+import {
+  loadAvailability,
+  sendReservation,
+  type Availability,
+} from "./gateway";
 import type { Reservation } from "./types";
 
 const gateway = "https://gateway.test";
 
-const calendar: Calendar = {
-  days: [{ date: "2026-12-18", status: "open", times: ["13:00"] }],
-  times: ["13:00"],
-  places: 5,
-  delivery: true,
+const availability: Availability = {
+  open: true,
+  weekdays: [5, 6],
+  times: ["19:00", "23:00"],
+  hours: 3,
   replyTime: "Kami balas di jam buka.",
 };
 
 const reservation: Reservation = {
-  date: "2026-12-18",
-  time: "13:00",
   name: "Rina",
   whatsapp: "0812-3456-7890",
-  delivery: false,
-  address: "",
+  address: "Jl. Kenanga 5, Bandung",
   story: "Lagi capek kuliah.",
 };
 
@@ -50,32 +51,36 @@ function neverAnswer() {
   );
 }
 
-const load = () => loadCalendar(gateway, new AbortController().signal);
+const load = () => loadAvailability(gateway, new AbortController().signal);
 
-describe("loadCalendar", () => {
+describe("loadAvailability", () => {
   test("asks the gateway without cookies or a cached copy", async () => {
-    const fetch = answer(200, calendar);
-    expect(await load()).toEqual(calendar);
+    const fetch = answer(200, availability);
+    expect(await load()).toEqual(availability);
     const [url, init] = fetch.mock.calls[0];
-    expect(url).toBe("https://gateway.test/reservations/calendar");
+    expect(url).toBe("https://gateway.test/reservations/availability");
     expect(init).toMatchObject({ credentials: "omit", cache: "no-store" });
   });
 
+  test("a schedule that is full is still a schedule", async () => {
+    answer(200, { ...availability, open: false });
+    expect((await load()).open).toBe(false);
+  });
+
   test.each([
-    ["no days", { ...calendar, days: [] }],
-    ["a day without a date", { ...calendar, days: [{ status: "open" }] }],
-    [
-      "another kind of day",
-      { ...calendar, days: [{ ...calendar.days[0], status: "busy" }] },
-    ],
-    ["no times", { ...calendar, times: undefined }],
+    ["no days", { ...availability, weekdays: [] }],
+    ["a day after Saturday", { ...availability, weekdays: [5, 7] }],
+    ["no times", { ...availability, times: [] }],
+    ["a time that is no time", { ...availability, times: ["7 malam"] }],
+    ["sessions without a length", { ...availability, hours: 0 }],
+    ["no word on whether it is full", { ...availability, open: undefined }],
     ["a page instead", "<html>Bad gateway</html>"],
-  ])("a calendar with %s is no calendar", async (_, body) => {
+  ])("an answer with %s cannot be used", async (_, body) => {
     answer(200, body);
     await expect(load()).rejects.toThrow();
   });
 
-  test("an error is no calendar", async () => {
+  test("an error cannot be used", async () => {
     answer(500, problem(500, "Ada gangguan di server."));
     await expect(load()).rejects.toThrow();
   });
@@ -99,22 +104,20 @@ describe("sendReservation", () => {
     expect(url).toBe("https://gateway.test/reservations");
     expect(init?.method).toBe("POST");
     expect(JSON.parse(String(init?.body))).toEqual({
-      date: "2026-12-18",
-      time: "13:00",
       name: "Rina",
       whatsapp: "0812-3456-7890",
+      address: "Jl. Kenanga 5, Bandung",
       story: "Lagi capek kuliah.",
     });
   });
 
-  test("says where a delivery goes", async () => {
+  test("sends nothing else, which the gateway would refuse", async () => {
     const fetch = answer(201);
-    const delivery = { ...reservation, delivery: true, address: "Jl. Mawar 3" };
-    await sendReservation(gateway, delivery);
-    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({
-      delivery: true,
-      address: "Jl. Mawar 3",
-    });
+    const more = { ...reservation, date: "2026-12-25" };
+    await sendReservation(gateway, more);
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).not.toHaveProperty(
+      "date",
+    );
   });
 
   test("passes on what the server points out", async () => {

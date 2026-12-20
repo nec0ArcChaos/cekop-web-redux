@@ -4,18 +4,13 @@ import { chatLink } from "./whatsapp";
 import styles from "./reservation-form.module.css";
 
 type RequestSentProps = {
-  schedule: string;
   /** As the customer wrote it, so that they can spot a typo. */
   whatsapp: string;
   replyTime: string;
 };
 
 /** Shown when the café has the request. It waits there for the staff. */
-export function RequestSent({
-  schedule,
-  whatsapp,
-  replyTime,
-}: RequestSentProps) {
+export function RequestSent({ whatsapp, replyTime }: RequestSentProps) {
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -27,9 +22,9 @@ export function RequestSent({
       <h3 ref={heading} tabIndex={-1}>
         Reservasimu sudah kami terima
       </h3>
-      <p className={styles.schedule}>{schedule}</p>
       <p>
-        Konfirmasinya kami kirim lewat WhatsApp ke {whatsapp}. {replyTime}
+        Jadwal sesimu kami kirim lewat WhatsApp ke {whatsapp} setelah kami cek.{" "}
+        {replyTime}
       </p>
       <p className={styles.hint}>
         Ada yang mau diubah? Kabari kami lewat WhatsApp, ya.

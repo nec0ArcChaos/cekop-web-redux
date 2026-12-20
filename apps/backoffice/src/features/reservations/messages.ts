@@ -1,6 +1,6 @@
 import type { Reservation, ReservationMessages } from "@cerita-kopi/api";
 import { formatLongDate } from "../../lib/dates.ts";
-import { formatRupiah } from "../../lib/money.ts";
+import { formatSession } from "./sessions.ts";
 
 /** What the customer should hear now. Empty if there is nothing to say. */
 export function messageFor(
@@ -9,10 +9,7 @@ export function messageFor(
 ): string {
   switch (reservation.status) {
     case "confirmed":
-      return fillIn(
-        reservation.delivery ? messages.delivery : messages.visit,
-        reservation,
-      );
+      return fillIn(messages.confirmed, reservation);
     case "on_the_way":
       return fillIn(messages.onTheWay, reservation);
     case "declined":
@@ -22,19 +19,22 @@ export function messageFor(
   }
 }
 
-type Details = Pick<Reservation, "name" | "date" | "time" | "menu" | "total">;
+type Details = Pick<
+  Reservation,
+  "name" | "whatsapp" | "address" | "story" | "date" | "time" | "end" | "menu"
+>;
 
 /** Replaces what is between braces. The server refuses any other names. */
-export function fillIn(
-  text: string,
-  { name, date, time, menu, total }: Details,
-): string {
+export function fillIn(text: string, details: Details): string {
+  const { name, whatsapp, address, story, date, time, end, menu } = details;
   const values: Record<string, string> = {
     "{nama}": name,
+    "{nomor}": formatPhone(whatsapp),
+    "{alamat}": address,
+    "{cerita}": story,
     "{tanggal}": formatLongDate(date),
-    "{jam}": time,
+    "{jam}": formatSession(time, end),
     "{menu}": menu,
-    "{total}": formatRupiah(total),
   };
   return text.replace(/{\w+}/g, (found) => values[found] ?? found);
 }

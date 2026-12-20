@@ -4,6 +4,7 @@ import { LinkList, LinkRow } from "../../components/link-list.tsx";
 import { Loaded } from "../../components/loaded.tsx";
 import { formatShortDate } from "../../lib/dates.ts";
 import { dateQuery } from "./reservations.ts";
+import { formatSession } from "./sessions.ts";
 import { statusLabels } from "./status.ts";
 import styles from "./reservation-list.module.css";
 
@@ -16,7 +17,7 @@ export function WaitingList({ reservations }: { reservations: Reservation[] }) {
           key={reservation.id}
           to={`/reservasi/${reservation.id}`}
           title={reservation.name}
-          value={`${formatShortDate(reservation.date)}, ${reservation.time}`}
+          value={`${formatShortDate(reservation.date)}, ${formatSession(reservation.time, reservation.end)}`}
         >
           <Notes reservation={reservation} />
         </LinkRow>
@@ -44,7 +45,7 @@ export function DateList({ date }: { date: string }) {
                 <LinkRow
                   key={reservation.id}
                   to={`/reservasi/${reservation.id}`}
-                  title={`${reservation.time} ${reservation.name}`}
+                  title={`${formatSession(reservation.time, reservation.end)} ${reservation.name}`}
                   value={<StatusLabel reservation={reservation} />}
                 >
                   <Notes reservation={reservation} />
@@ -65,14 +66,14 @@ function StatusLabel({ reservation }: { reservation: Reservation }) {
   return <span className={look || undefined}>{statusLabels[status]}</span>;
 }
 
-/** Shows the story until there is a menu for it. */
+/** Shows where to go, and the story until there is a menu for it. */
 function Notes({ reservation }: { reservation: Reservation }) {
-  const { status, delivery, story, menu, bartender } = reservation;
+  const { status, address, story, menu, bartender } = reservation;
   const prepared = status !== "waiting" && menu;
 
   return (
     <>
-      {delivery && <p>Diantar</p>}
+      {address && <p className={styles.address}>{address}</p>}
       {prepared && (
         <p>
           {menu}, bartender {bartender}

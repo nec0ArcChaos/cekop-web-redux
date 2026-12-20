@@ -5,6 +5,16 @@ import { answer, resetServer } from "./server.ts";
 // jsdom has no layout, so it cannot scroll.
 vi.stubGlobal("scrollTo", () => {});
 Element.prototype.scrollIntoView = () => {};
+vi.stubGlobal("matchMedia", () => ({ matches: true }));
+
+// It has no windows on top of the page either.
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function () {
+  this.open = false;
+  this.dispatchEvent(new Event("close"));
+};
 
 // The same as for `expect.poll` in vite.config.ts.
 configure({ asyncUtilTimeout: 5_000 });

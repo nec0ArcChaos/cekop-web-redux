@@ -1,5 +1,4 @@
 import { site } from "@/config/site";
-import { formatLongDate } from "./schedule";
 import type { Reservation } from "./types";
 
 /** A chat with the café. */
@@ -10,9 +9,8 @@ export function reservationMessage(reservation: Reservation): string {
     `Halo ${site.name}, saya mau reservasi sesi curhat.`,
     "",
     `Nama: ${reservation.name}`,
-    `Tanggal: ${formatLongDate(reservation.date)}`,
-    `Jam: ${reservation.time} WIB`,
-    ...(reservation.delivery ? [`Diantar ke: ${reservation.address}`] : []),
+    `Nomor WhatsApp: ${reservation.whatsapp}`,
+    `Alamat: ${reservation.address}`,
     "",
     "Perasaan saya hari ini:",
     reservation.story,

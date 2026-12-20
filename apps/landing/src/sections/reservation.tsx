@@ -7,8 +7,8 @@ export function Reservation() {
     <section className={`container ${styles.section}`} id="reservasi">
       <h2>Sesi curhat</h2>
       <p className={styles.intro}>
-        Pilih tanggal dan jam, lalu ceritakan perasaanmu. Dari situ kami siapkan
-        menu dan bartender yang pas.
+        Isi datamu, lalu ceritakan perasaanmu. Dari situ kami siapkan menu dan
+        bartender yang pas.
       </p>
       <div className={styles.card}>
         <ReservationForm gateway={site.reservation.gateway} />

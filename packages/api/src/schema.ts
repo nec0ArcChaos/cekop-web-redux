@@ -304,7 +304,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List days with the places that are taken */
+        /** List days with their sessions, and which of them are taken */
         get: operations["list-reservation-days"];
         put?: never;
         post?: never;
@@ -390,7 +390,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change when customers can come, and how many of them */
+        /** Change when there are sessions, and which of them requests get */
         put: operations["edit-reservation-schedule"];
         post?: never;
         delete?: never;
@@ -407,7 +407,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change what the reservation form on the website offers */
+        /** Change what the reservation form on the website says */
         put: operations["edit-reservation-website"];
         post?: never;
         delete?: never;
@@ -753,7 +753,7 @@ export interface components {
             menu: string;
             /**
              * Format: int64
-             * @description What a delivery costs, in rupiah
+             * @description What the customer pays, in rupiah
              */
             total?: number;
         };
@@ -801,7 +801,7 @@ export interface components {
         Reservation: {
             /** @description Name of the employee who wrote it down. Missing if it came from the website */
             addedBy?: string;
-            /** @description Where a delivery goes */
+            /** @description Where the bartender goes */
             address: string;
             /** @description Name of the bartender */
             bartender?: string;
@@ -810,11 +810,15 @@ export interface components {
              * @description Missing until the reservation is confirmed
              */
             bartenderId?: number;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description The date that the session starts on
+             */
             date: string;
-            delivery: boolean;
             /** @description Whether something still has to happen. After that, only the status can change */
             editable: boolean;
+            /** @description When the session ends, in WIB. It can be on the next day */
+            end: string;
             /** @description Whether the visit is so long ago that the story, number and address are gone */
             erased: boolean;
             /** Format: int64 */
@@ -828,11 +832,11 @@ export interface components {
             status: "waiting" | "confirmed" | "on_the_way" | "done" | "no_show" | "declined" | "cancelled";
             /** @description How the customer feels. The menu is chosen because of it */
             story: string;
-            /** @description Such as 13:00, in WIB */
+            /** @description When the session starts, such as 19:00, in WIB */
             time: string;
             /**
              * Format: int64
-             * @description What a delivery costs, in rupiah
+             * @description What the customer pays, in rupiah
              */
             total: number;
             /**
@@ -849,7 +853,7 @@ export interface components {
             menu: string;
             /**
              * Format: int64
-             * @description What a delivery costs, in rupiah
+             * @description What the customer pays, in rupiah
              */
             total?: number;
             /** Format: int32 */
@@ -860,29 +864,29 @@ export interface components {
             closed: boolean;
             /** Format: date */
             date: string;
-            /**
-             * Format: int64
-             * @description Places on this day
-             */
-            places: number;
             /** @description Why it is closed. Empty if nobody wrote it down */
             reason: string;
+            /** @description The sessions of this day, in order. Empty on a day without sessions */
+            sessions: components["schemas"]["ReservationSession"][];
             /**
              * Format: int64
-             * @description Places that are taken. Declined and cancelled reservations do not take one
+             * @description Reservations on this day that take their session, also at a time that is no longer one. Declined and cancelled ones do not
              */
             taken: number;
         };
         ReservationEdit: {
-            /** @description Only for a delivery */
+            /** @description Where the bartender goes */
             address: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description The date that the session starts on
+             */
             date: string;
-            delivery: boolean;
             name: string;
             /** @description Needed unless the reservation is still waiting */
             preparation?: components["schemas"]["Preparation"];
             story: string;
+            /** @description When the session starts, in WIB */
             time: string;
             /** Format: int32 */
             version: number;
@@ -890,26 +894,27 @@ export interface components {
             whatsapp: string;
         };
         ReservationInput: {
-            /** @description Only for a delivery */
+            /** @description Where the bartender goes */
             address: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description The date that the session starts on
+             */
             date: string;
-            delivery: boolean;
             name: string;
             story: string;
+            /** @description When the session starts, in WIB */
             time: string;
             /** @description Written in any way, or empty */
             whatsapp: string;
         };
         ReservationMessages: {
+            /** @description When a reservation is confirmed. Any message can be empty, and then there is none */
+            confirmed: string;
             /** @description When the café declines */
             declined: string;
-            /** @description When a delivery is confirmed */
-            delivery: string;
-            /** @description When a delivery leaves the café */
+            /** @description When the bartender leaves for the customer's address */
             onTheWay: string;
-            /** @description When a visit is confirmed. Any message can be empty, and then there is none */
-            visit: string;
         };
         ReservationNews: {
             /**
@@ -932,16 +937,40 @@ export interface components {
             /** @description All employees, because anyone can help out behind the bar */
             bartenders: components["schemas"]["Bartender"][];
             messages: components["schemas"]["ReservationMessages"];
-            times: string[];
+            /**
+             * Format: int32
+             * @description How many hours after a request its session starts, at least. Staff can choose any session, but the form suggests the one that a request would get
+             */
+            notice: number;
         };
         ReservationSchedule: {
             /**
              * Format: int32
-             * @description How many reservations a day can have
+             * @description How far ahead sessions are handed out, counted from today
              */
-            places: number;
-            /** @description When customers can come, in WIB. Can be written as 13:00 or 13.00, in any order */
+            daysAhead: number;
+            /**
+             * Format: int32
+             * @description How long a session lasts
+             */
+            hours: number;
+            /**
+             * Format: int32
+             * @description How many hours after a request its session starts, at least
+             */
+            notice: number;
+            /** @description When the sessions start, in WIB. Can be written as 19:00 or 19.00, in any order */
             times: string[];
+            /** @description The days with sessions: 0 is Sunday and 6 is Saturday */
+            weekdays: number[];
+        };
+        ReservationSession: {
+            /** @description When it ends, in WIB. It can be on the next day */
+            end: string;
+            /** @description Whether a reservation has it */
+            taken: boolean;
+            /** @description When it starts, such as 19:00, in WIB */
+            time: string;
         };
         ReservationSettings: {
             messages: components["schemas"]["ReservationMessages"];
@@ -955,13 +984,6 @@ export interface components {
             version: number;
         };
         ReservationWebsite: {
-            /**
-             * Format: int32
-             * @description How many days customers can choose from, counted from the first one with a time that has not started yet
-             */
-            daysAhead: number;
-            /** @description Whether customers can ask for a delivery */
-            delivery: boolean;
             /** @description When the café answers, which customers read after sending a request */
             replyTime: string;
         };

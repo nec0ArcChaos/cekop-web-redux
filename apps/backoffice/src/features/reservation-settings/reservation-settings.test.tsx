@@ -10,18 +10,19 @@ import { dika, heading, openPage, sari } from "../../test/app.tsx";
 import { answer, refuse, sentTo } from "../../test/server.ts";
 
 const settings: ReservationSettings = {
-  schedule: { times: ["10:00", "13:00"], places: 5 },
+  schedule: {
+    weekdays: [5, 6],
+    times: ["19:00", "23:00"],
+    hours: 3,
+    notice: 24,
+    daysAhead: 14,
+  },
   messages: {
-    visit: "Sampai ketemu, {nama}!",
-    delivery: "Totalnya {total}.",
+    confirmed: "Sampai ketemu, {nama}!",
     onTheWay: "",
     declined: "Maaf, {nama}.",
   },
-  website: {
-    daysAhead: 14,
-    delivery: false,
-    replyTime: "Kami balas di jam buka.",
-  },
+  website: { replyTime: "Kami balas di jam buka." },
 };
 
 const christmas: Closing = {
@@ -41,8 +42,8 @@ beforeEach(() => {
   answer("GET /api/reservations", { body: [] });
   const today: ReservationDay = {
     date: "2026-12-18",
+    sessions: [],
     taken: 0,
-    places: 5,
     closed: false,
     reason: "",
   };
@@ -63,68 +64,74 @@ async function replace(field: HTMLElement, text: string) {
   await userEvent.paste(text);
 }
 
-test("changes the times and the number of places", async () => {
+test("changes when there are sessions", async () => {
   openPage("/reservasi", dika);
   await userEvent.click(
     await screen.findByRole("link", { name: "Pengaturan" }),
   );
-  const schedule = await section("Jam dan tempat");
-  const times = schedule.getByLabelText<HTMLInputElement>("Jam reservasi");
-  const places = schedule.getByLabelText<HTMLInputElement>("Tempat per hari");
-  expect([times.value, places.value]).toEqual(["10:00, 13:00", "5"]);
-
-  const message = "“sore” bukan jam.";
-  refuse("PUT /api/reservations/settings/schedule", 422, message, [
-    { name: "times", message },
+  const schedule = await section("Jadwal sesi");
+  const day = (name: string) =>
+    schedule.getByRole<HTMLInputElement>("checkbox", { name });
+  const field = (label: string) =>
+    schedule.getByLabelText<HTMLInputElement>(label);
+  const times = field("Jam mulai");
+  const hours = field("Lama satu sesi");
+  const notice = field("Jeda sebelum sesi");
+  const daysAhead = field("Sampai berapa hari ke depan");
+  const ticked = ["Senin", "Kamis", "Jumat", "Sabtu", "Minggu"].map(
+    (name) => day(name).checked,
+  );
+  expect(ticked).toEqual([false, false, true, true, false]);
+  expect([times, hours, notice, daysAhead].map(({ value }) => value)).toEqual([
+    "19.00, 23.00",
+    "3",
+    "24",
+    "14",
   ]);
-  await replace(times, "10:00, sore");
+
+  const message = "Pilih paling sedikit satu hari.";
+  refuse("PUT /api/reservations/settings/schedule", 422, message, [
+    { name: "weekdays", message },
+  ]);
+  await userEvent.click(day("Jumat"));
+  await userEvent.click(day("Sabtu"));
   await userEvent.click(schedule.getByRole("button", { name: "Simpan" }));
   await schedule.findByText(message);
+  expect(day("Senin").getAttribute("aria-invalid")).toBe("true");
 
   answer("PUT /api/reservations/settings/schedule", { status: 204 });
+  await userEvent.click(day("Sabtu"));
+  await userEvent.click(day("Minggu"));
   await replace(times, "10.00,14:30 , 19:00,");
-  await replace(places, "8");
+  await replace(hours, "2");
+  await replace(notice, "48");
+  await replace(daysAhead, "21");
   await userEvent.click(schedule.getByRole("button", { name: "Simpan" }));
   await schedule.findByText("Perubahan sudah disimpan.");
   expect(sentTo("PUT /api/reservations/settings/schedule")).toEqual({
+    weekdays: [6, 0],
     times: ["10.00", "14:30", "19:00"],
-    places: 8,
+    hours: 2,
+    notice: 48,
+    daysAhead: 21,
   });
 });
 
-test("changes what the form on the website offers", async () => {
+test("changes what the form on the website says", async () => {
   openPage("/reservasi/pengaturan", dika);
   const website = await section("Formulir di website");
-  const days = website.getByLabelText<HTMLInputElement>(
-    "Bisa dipesan untuk berapa hari ke depan",
-  );
-  const delivery = website.getByLabelText<HTMLInputElement>(
-    "Pelanggan bisa minta diantar",
-  );
   const reply = website.getByLabelText<HTMLInputElement>("Kapan kami membalas");
-  expect([days.value, delivery.checked, reply.value]).toEqual([
-    "14",
-    false,
-    "Kami balas di jam buka.",
-  ]);
+  expect(reply.value).toBe("Kami balas di jam buka.");
 
-  const message = "Maksimal 60.";
-  refuse("PUT /api/reservations/settings/website", 422, message, [
-    { name: "daysAhead", message },
-  ]);
-  await replace(days, "90");
+  await userEvent.clear(reply);
   await userEvent.click(website.getByRole("button", { name: "Simpan" }));
-  await website.findByText(message);
+  await website.findByText("Wajib diisi.");
 
   answer("PUT /api/reservations/settings/website", { status: 204 });
-  await replace(days, "30");
-  await userEvent.click(delivery);
   await replace(reply, "Kami balas sebelum jam 10.");
   await userEvent.click(website.getByRole("button", { name: "Simpan" }));
   await website.findByText("Perubahan sudah disimpan.");
   expect(sentTo("PUT /api/reservations/settings/website")).toEqual({
-    daysAhead: 30,
-    delivery: true,
     replyTime: "Kami balas sebelum jam 10.",
   });
 });
@@ -134,19 +141,19 @@ test("shows what customers will read while typing", async () => {
   const messages = await section("Pesan WhatsApp");
   messages.getByText("Sampai ketemu, Rina!");
   // The one that is empty has no example.
-  expect(messages.getAllByText("Contohnya:")).toHaveLength(3);
+  expect(messages.getAllByText("Contohnya:")).toHaveLength(2);
 
   answer("PUT /api/reservations/settings/messages", { status: 204 });
   await replace(
-    messages.getByLabelText("Sedang diantar"),
-    "{menu} di jalan, {nama}!",
+    messages.getByLabelText("Bartender berangkat"),
+    "Ke {alamat}, jam {jam}, {nama}!",
   );
-  messages.getByText("kopi susu gula aren di jalan, Rina!");
+  messages.getByText("Ke Jl. Kenanga 5, Bandung, jam 19.00–22.00, Rina!");
   await userEvent.click(messages.getByRole("button", { name: "Simpan" }));
   await messages.findByText("Perubahan sudah disimpan.");
   expect(sentTo("PUT /api/reservations/settings/messages")).toEqual({
     ...settings.messages,
-    onTheWay: "{menu} di jalan, {nama}!",
+    onTheWay: "Ke {alamat}, jam {jam}, {nama}!",
   });
 });
 

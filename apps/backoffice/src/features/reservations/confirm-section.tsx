@@ -20,11 +20,7 @@ export function ConfirmSection({
       <Form<PreparationField>
         onSubmit={(values) => onConfirm(readPreparation(values))}
       >
-        <PreparationFields
-          reservation={reservation}
-          delivery={reservation.delivery}
-          bartenders={bartenders}
-        />
+        <PreparationFields reservation={reservation} bartenders={bartenders} />
         <SubmitButton>Konfirmasi</SubmitButton>
       </Form>
     </Section>

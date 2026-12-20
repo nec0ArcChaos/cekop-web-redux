@@ -50,14 +50,14 @@ function describe({ status, editable, name }: Reservation): Description {
   if (status === "waiting") {
     return {
       title: "Tidak jadi?",
-      text: `Tolak kalau kafe tidak bisa menerimanya, atau batalkan kalau ${name} yang tidak jadi. Tempatnya langsung kosong untuk orang lain.`,
+      text: `Tolak kalau kafe tidak bisa menerimanya, atau batalkan kalau ${name} yang tidak jadi. Sesinya langsung kosong untuk orang lain.`,
       look: "secondary",
     };
   }
   if (editable) {
     return {
       title: "Langkah berikutnya",
-      text: `Batalkan kalau ${name} tidak jadi, supaya tempatnya kosong untuk orang lain.`,
+      text: `Batalkan kalau ${name} tidak jadi, supaya sesinya kosong untuk orang lain.`,
       look: "primary",
     };
   }

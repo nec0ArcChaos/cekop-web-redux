@@ -50,7 +50,8 @@
   background: var(--tint);
 }
 
-.closed {
+/* Closed, or without sessions. */
+.quiet {
   composes: day;
   color: var(--ink-soft);
   font-weight: 500;

@@ -45,7 +45,7 @@ func TestOnlyTheRoutesOfTheWebsite(t *testing.T) {
 		}
 	}
 	slices.Sort(found)
-	want := []string{"GET /reservations/calendar", "POST /reservations"}
+	want := []string{"GET /reservations/availability", "POST /reservations"}
 	if !slices.Equal(found, want) {
 		t.Errorf("routes = %v, want %v", found, want)
 	}
@@ -53,7 +53,7 @@ func TestOnlyTheRoutesOfTheWebsite(t *testing.T) {
 
 func TestNothingElseIsServed(t *testing.T) {
 	handler := protect(API(nil).Adapter(), []string{website}, newLimits(time.Now))
-	for _, path := range []string{"/openapi.json", "/openapi.yaml", "/docs", "/schemas/Calendar.json", "/api/me", "/healthz"} {
+	for _, path := range []string{"/openapi.json", "/openapi.yaml", "/docs", "/schemas/Availability.json", "/api/me", "/healthz"} {
 		if got := send(handler, http.MethodGet, path, "203.0.113.7", nil); got.Code != http.StatusNotFound {
 			t.Errorf("GET %s = %d %s", path, got.Code, got.Body)
 		}
@@ -148,7 +148,7 @@ func TestVisitorsAreLimited(t *testing.T) {
 	}
 	// Looking is counted apart from sending.
 	if got := sendFrom(http.MethodGet, "203.0.113.7"); got.Code != http.StatusNoContent {
-		t.Errorf("looking at the calendar = %d", got.Code)
+		t.Errorf("asking whether a session is free = %d", got.Code)
 	}
 
 	now = now.Add(12 * time.Minute)

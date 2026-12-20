@@ -77,11 +77,15 @@ Someone is logged out after 12 hours without using the back office, and after 7 
 
 ### Reservations
 
-Requests from the form on the website arrive in the back office, on the page **Reservasi**, through the reservation gateway described below. Until the mini PC is running, the live website sends them as WhatsApp chats instead, and staff write them down on that page. A request takes one of that day's places right away, and gives it back when it is declined or cancelled. Confirming it opens WhatsApp with a message that is ready to send.
+A bartender visits the customer for a session of a few hours. Customers do not choose when: each request gets the first free session, in the order that requests arrive. The session starts at least 24 hours later, is on a day that is not closed, and is within the coming 14 days. Customers learn their session when staff confirm the request, which opens WhatsApp with a message that is ready to send.
 
-Owners and admins choose the times, the places per day, the closed days, the WhatsApp messages and what the form on the website offers in **Reservasi** > **Pengaturan**. On a closed day nothing new can be booked or confirmed. Reservations from before stay until staff move or cancel them, and the page lists which dates still have any.
+Requests from the form on the website arrive in the back office, on the page **Reservasi**, through the reservation gateway described below. Until the mini PC is running, the live website sends them as WhatsApp chats instead, and staff write them down on that page. The form there suggests the session that a request would get. Staff may also choose any other free session, including one that starts sooner. Declining or cancelling a reservation frees its session.
 
-The form on the website reads these settings from the gateway. When it cannot reach the gateway, it offers the times, places per day and days ahead in `apps/landing/src/config/site.ts`, so keep those the same as the settings.
+Confirming takes a bartender and one or more items from the menu on the page **Produk**. The reservation keeps their names as text, so it still shows what was chosen after the menu changes.
+
+Owners and admins choose the session days and start times, how long a session lasts, those 24 hours and 14 days, the closed days and the WhatsApp messages in **Reservasi** > **Pengaturan**. On a closed day nothing new can be booked or confirmed. Reservations from before stay until staff move or cancel them, and the page lists which dates still have any.
+
+The website describes the sessions with these settings, which it reads from the gateway. When it cannot reach the gateway, it uses the days, start times and session length in `apps/landing/src/config/site.ts`, so keep those the same as the settings.
 
 What customers write about their feelings is sensitive. Their stories, WhatsApp numbers and addresses are erased 30 days after the visit, see `server/internal/reservations/erase.go`. They must not end up in a log or in the change log.
 
@@ -89,7 +93,7 @@ What customers write about their feelings is sensitive. Their stories, WhatsApp 
 
 The website sends requests to the server through the gateway, which listens on a port of its own: http://localhost:8081. On the mini PC, only this port is to be reachable from the internet, through a Cloudflare tunnel. Until then, the live website keeps using WhatsApp.
 
-The gateway can do two things: show which days can still be booked, and take in a request. It cannot read any reservation. A request waits in **Reservasi** like the ones that staff write down, takes a place right away, and is shown as sent by the customer. A WhatsApp number can have one open reservation per day.
+The gateway can do two things: say whether a request can still get a session, and take in a request. It cannot read any reservation. A request waits in **Reservasi** like the ones that staff write down, takes its session right away, and is shown as sent by the customer. A WhatsApp number can have one open reservation at a time.
 
 - Browsers can only use the gateway on the website, at the addresses in `GATEWAY_ORIGINS`. Without that setting, these are the website on this computer, with `pnpm dev:landing` and `pnpm preview:landing`.
 - Each visitor can send 5 requests in a row, and after that one every 12 minutes. Behind the tunnel, Cloudflare tells the gateway who the visitor is. The limits start over when the server restarts.
@@ -97,7 +101,7 @@ The gateway can do two things: show which days can still be booked, and take in 
 
 Its routes are in `server/internal/reservations/website_routes.go`. A test fails when one is added, because everyone on the internet can use it.
 
-With the gateway, the form greys out the days that are full, marks the closed days, asks for the customer's WhatsApp number and sends the request. It also offers delivery when that is switched on in the settings. When the form has no address for the gateway, or the gateway does not answer, it opens WhatsApp with the request typed in, as before.
+With the gateway, the form sends the request, and says so before anyone fills it in when every session is taken. When the form has no address for the gateway, or the gateway does not answer, it opens WhatsApp with the request typed in.
 
 `pnpm dev:landing` uses the gateway of `pnpm dev:server` on this computer. A build uses `gateway` in `apps/landing/src/config/site.ts`, which is empty for now, or `NEXT_PUBLIC_GATEWAY_URL` when that is set. To switch the gateway on for the live website:
 
@@ -161,7 +165,7 @@ Changes that someone may ask about later, such as who gave an employee another r
 
 ## Website
 
-The café's details, WhatsApp number, the address of the reservation gateway and the reservation times for when it cannot be reached are in `apps/landing/src/config/site.ts`. Each section of the page has its own file in `apps/landing/src/sections`.
+The café's details, WhatsApp number, the address of the reservation gateway and the sessions to describe when it cannot be reached are in `apps/landing/src/config/site.ts`. Each section of the page has its own file in `apps/landing/src/sections`.
 
 The picture shown when the link is shared is `src/app/opengraph-image.png` (1200 × 630). It is a still of the top of the page, so replace it when the headline or illustration changes.
 

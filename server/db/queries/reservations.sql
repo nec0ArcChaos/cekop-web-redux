@@ -9,19 +9,24 @@ LEFT JOIN employees b ON b.id = r.bartender_id
 LEFT JOIN employees a ON a.id = r.added_by
 WHERE (r.id = sqlc.narg('id') OR sqlc.narg('id') IS NULL)
     AND (r.status = sqlc.narg('status') OR sqlc.narg('status') IS NULL)
+    AND (r.whatsapp = sqlc.narg('whatsapp') OR sqlc.narg('whatsapp') IS NULL)
     AND (r.starts_at >= sqlc.narg('from') OR sqlc.narg('from') IS NULL)
     AND (r.starts_at < sqlc.narg('until') OR sqlc.narg('until') IS NULL)
 ORDER BY r.starts_at, r.id;
 
--- name: ListPlacesTaken :many
--- Has one row for every place that is taken.
+-- name: ListTakenSessions :many
+-- Has one row for every reservation that takes its session.
 SELECT starts_at
 FROM reservations
 WHERE takes_place AND starts_at >= @from_moment AND starts_at < @until_moment;
 
--- name: LockReservationDay :exec
--- Others who want a place on this date wait until the transaction is done.
-SELECT pg_advisory_xact_lock(hashtextextended('reservations ' || @date::text, 0));
+-- name: IsSessionTaken :one
+SELECT EXISTS (SELECT 1 FROM reservations WHERE takes_place AND starts_at = $1);
+
+-- name: LockSessions :exec
+-- Others who want a session wait until the transaction is done, so that the
+-- first one to ask gets it.
+SELECT pg_advisory_xact_lock(hashtextextended('reservation sessions', 0));
 
 -- name: LockReservation :exec
 SELECT 1
@@ -30,21 +35,23 @@ WHERE id = $1
 FOR NO KEY UPDATE;
 
 -- name: AddReservation :one
-INSERT INTO reservations (starts_at, name, delivery, whatsapp, address, story, added_by)
+INSERT INTO reservations (starts_at, ends_at, name, whatsapp, address, story, added_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING id;
 
 -- name: EditReservation :exec
 UPDATE reservations
 SET
-    starts_at = $2,
-    name = $3,
-    delivery = $4,
-    whatsapp = $5,
-    address = $6,
-    story = $7,
+    -- One that stays at its time keeps its length, even if sessions are longer
+    -- or shorter by now.
+    ends_at = CASE WHEN starts_at = @starts_at THEN ends_at ELSE @ends_at END,
+    starts_at = @starts_at,
+    name = @name,
+    whatsapp = @whatsapp,
+    address = @address,
+    story = @story,
     version = version + 1
-WHERE id = $1;
+WHERE id = @id;
 
 -- name: PrepareReservation :exec
 UPDATE reservations

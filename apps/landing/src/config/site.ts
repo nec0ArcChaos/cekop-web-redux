@@ -17,9 +17,11 @@ export const site = {
       process.env.NEXT_PUBLIC_GATEWAY_URL ??
       (process.env.NODE_ENV === "development" ? "http://127.0.0.1:8081" : ""),
 
-    // What the form offers when it cannot reach the gateway.
-    times: ["10:00", "13:00", "16:00", "19:00"],
-    daysAhead: 14,
-    maxPerDay: 5,
+    // When the sessions are, as set in the back office. The page describes
+    // them, and the form uses the gateway's instead when it can reach it.
+    // 0 is Sunday and 6 is Saturday.
+    weekdays: [5, 6],
+    times: ["19:00", "23:00"],
+    hours: 3,
   },
 };

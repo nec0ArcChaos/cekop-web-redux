@@ -3,56 +3,52 @@ import { expect, test } from "vitest";
 import { chatLink, fillIn, formatPhone, messageFor } from "./messages.ts";
 
 const messages: ReservationMessages = {
-  visit: "Sampai {tanggal} jam {jam}, {nama}! Ada {menu} untuk {nama}.",
-  delivery: "Kami antar {menu}. Totalnya {total}.",
+  confirmed:
+    "Halo {nama} ({nomor})!\nAlamat: {alamat}\nCerita: {cerita}\nJadwal: {tanggal}, jam {jam} WIB. Ada {menu} untuk {nama}.",
   onTheWay: "{menu} sedang di jalan!",
-  declined: "Maaf {nama}, {tanggal} belum bisa.",
+  declined: "Maaf {nama}, belum bisa.",
 };
 
-const visit: Reservation = {
+const confirmed: Reservation = {
   id: 7,
   version: 2,
   status: "confirmed",
   next: [],
   editable: true,
-  date: "2026-12-19",
-  time: "13:00",
+  date: "2026-12-25",
+  time: "23:00",
+  end: "02:00",
   name: "Rina",
-  delivery: false,
   whatsapp: "6281234567890",
-  address: "",
+  address: "Jl. Kenanga 5",
   story: "Capek kuliah.",
   menu: "kopi susu",
   total: 0,
   erased: false,
 };
-const delivery = { ...visit, delivery: true, total: 25_000 };
 
 test("tells customers what they have to know", () => {
-  expect(messageFor(visit, messages)).toBe(
-    "Sampai Sabtu, 19 Desember 2026 jam 13:00, Rina! Ada kopi susu untuk Rina.",
+  expect(messageFor(confirmed, messages)).toBe(
+    "Halo Rina (+62 812-3456-7890)!\nAlamat: Jl. Kenanga 5\nCerita: Capek kuliah.\nJadwal: Jumat, 25 Desember 2026, jam 23.00–02.00 WIB. Ada kopi susu untuk Rina.",
   );
-  expect(messageFor(delivery, messages)).toBe(
-    "Kami antar kopi susu. Totalnya Rp\u00a025.000.",
-  );
-  expect(messageFor({ ...delivery, status: "on_the_way" }, messages)).toBe(
+  expect(messageFor({ ...confirmed, status: "on_the_way" }, messages)).toBe(
     "kopi susu sedang di jalan!",
   );
-  expect(messageFor({ ...visit, status: "declined" }, messages)).toBe(
-    "Maaf Rina, Sabtu, 19 Desember 2026 belum bisa.",
+  expect(messageFor({ ...confirmed, status: "declined" }, messages)).toBe(
+    "Maaf Rina, belum bisa.",
   );
 });
 
 test("has nothing to say about other statuses", () => {
   for (const status of ["waiting", "done", "no_show", "cancelled"] as const) {
-    expect(messageFor({ ...visit, status }, messages), status).toBe("");
+    expect(messageFor({ ...confirmed, status }, messages), status).toBe("");
   }
 });
 
 test("leaves the customer's own words as they are", () => {
-  const odd = { ...visit, name: "$& {menu}" };
-  expect(fillIn("Halo {nama}, ini {menu}.", odd)).toBe(
-    "Halo $& {menu}, ini kopi susu.",
+  const odd = { ...confirmed, name: "$& {menu}", story: "{alamat}?" };
+  expect(fillIn("Halo {nama}, ini {menu}. {cerita}", odd)).toBe(
+    "Halo $& {menu}, ini kopi susu. {alamat}?",
   );
 });
 

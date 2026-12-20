@@ -50,62 +50,58 @@ func (q *Queries) DeleteClosing(ctx context.Context, id int64) (Closing, error) 
 const editReservationMessages = `-- name: EditReservationMessages :exec
 UPDATE reservation_settings
 SET
-    visit_message = $1,
-    delivery_message = $2,
-    on_the_way_message = $3,
-    declined_message = $4
+    confirmed_message = $1,
+    on_the_way_message = $2,
+    declined_message = $3
 `
 
 type EditReservationMessagesParams struct {
-	VisitMessage    string
-	DeliveryMessage string
-	OnTheWayMessage string
-	DeclinedMessage string
+	ConfirmedMessage string
+	OnTheWayMessage  string
+	DeclinedMessage  string
 }
 
 func (q *Queries) EditReservationMessages(ctx context.Context, arg EditReservationMessagesParams) error {
-	_, err := q.db.Exec(ctx, editReservationMessages,
-		arg.VisitMessage,
-		arg.DeliveryMessage,
-		arg.OnTheWayMessage,
-		arg.DeclinedMessage,
-	)
+	_, err := q.db.Exec(ctx, editReservationMessages, arg.ConfirmedMessage, arg.OnTheWayMessage, arg.DeclinedMessage)
 	return err
 }
 
 const editReservationSchedule = `-- name: EditReservationSchedule :exec
 UPDATE reservation_settings
-SET times = $1, places = $2
+SET weekdays = $1, times = $2, session_hours = $3, notice_hours = $4, days_ahead = $5
 `
 
 type EditReservationScheduleParams struct {
-	Times  []string
-	Places int32
+	Weekdays     []int32
+	Times        []string
+	SessionHours int32
+	NoticeHours  int32
+	DaysAhead    int32
 }
 
 func (q *Queries) EditReservationSchedule(ctx context.Context, arg EditReservationScheduleParams) error {
-	_, err := q.db.Exec(ctx, editReservationSchedule, arg.Times, arg.Places)
+	_, err := q.db.Exec(ctx, editReservationSchedule,
+		arg.Weekdays,
+		arg.Times,
+		arg.SessionHours,
+		arg.NoticeHours,
+		arg.DaysAhead,
+	)
 	return err
 }
 
 const editReservationWebsite = `-- name: EditReservationWebsite :exec
 UPDATE reservation_settings
-SET days_ahead = $1, offers_delivery = $2, reply_time = $3
+SET reply_time = $1
 `
 
-type EditReservationWebsiteParams struct {
-	DaysAhead      int32
-	OffersDelivery bool
-	ReplyTime      string
-}
-
-func (q *Queries) EditReservationWebsite(ctx context.Context, arg EditReservationWebsiteParams) error {
-	_, err := q.db.Exec(ctx, editReservationWebsite, arg.DaysAhead, arg.OffersDelivery, arg.ReplyTime)
+func (q *Queries) EditReservationWebsite(ctx context.Context, replyTime string) error {
+	_, err := q.db.Exec(ctx, editReservationWebsite, replyTime)
 	return err
 }
 
 const getReservationSettings = `-- name: GetReservationSettings :one
-SELECT id, times, places, visit_message, delivery_message, on_the_way_message, declined_message, days_ahead, offers_delivery, reply_time FROM reservation_settings
+SELECT id, times, confirmed_message, on_the_way_message, declined_message, days_ahead, reply_time, weekdays, session_hours, notice_hours FROM reservation_settings
 `
 
 func (q *Queries) GetReservationSettings(ctx context.Context) (ReservationSetting, error) {
@@ -114,14 +110,14 @@ func (q *Queries) GetReservationSettings(ctx context.Context) (ReservationSettin
 	err := row.Scan(
 		&i.ID,
 		&i.Times,
-		&i.Places,
-		&i.VisitMessage,
-		&i.DeliveryMessage,
+		&i.ConfirmedMessage,
 		&i.OnTheWayMessage,
 		&i.DeclinedMessage,
 		&i.DaysAhead,
-		&i.OffersDelivery,
 		&i.ReplyTime,
+		&i.Weekdays,
+		&i.SessionHours,
+		&i.NoticeHours,
 	)
 	return i, err
 }
@@ -166,7 +162,7 @@ func (q *Queries) ListClosings(ctx context.Context, arg ListClosingsParams) ([]C
 }
 
 const lockReservationSettings = `-- name: LockReservationSettings :one
-SELECT id, times, places, visit_message, delivery_message, on_the_way_message, declined_message, days_ahead, offers_delivery, reply_time FROM reservation_settings
+SELECT id, times, confirmed_message, on_the_way_message, declined_message, days_ahead, reply_time, weekdays, session_hours, notice_hours FROM reservation_settings
 FOR NO KEY UPDATE
 `
 
@@ -176,14 +172,14 @@ func (q *Queries) LockReservationSettings(ctx context.Context) (ReservationSetti
 	err := row.Scan(
 		&i.ID,
 		&i.Times,
-		&i.Places,
-		&i.VisitMessage,
-		&i.DeliveryMessage,
+		&i.ConfirmedMessage,
 		&i.OnTheWayMessage,
 		&i.DeclinedMessage,
 		&i.DaysAhead,
-		&i.OffersDelivery,
 		&i.ReplyTime,
+		&i.Weekdays,
+		&i.SessionHours,
+		&i.NoticeHours,
 	)
 	return i, err
 }

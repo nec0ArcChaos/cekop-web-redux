@@ -7,8 +7,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"ceritakopi/server/internal/api/apitest"
+	"ceritakopi/server/internal/platform/wib"
 	"ceritakopi/server/internal/reservations"
 )
 
@@ -42,48 +44,79 @@ func (c cafe) closedDays() map[string]string {
 	return closed
 }
 
+// next returns the first date after today that is on the weekday.
+func next(weekday time.Weekday) string {
+	for away := 1; ; away++ {
+		if midnight, _ := wib.At(day(away), "00:00"); midnight.Weekday() == weekday {
+			return day(away)
+		}
+	}
+}
+
 func TestSchedule(t *testing.T) {
 	t.Parallel()
-	cafe := open(t)
-	before := cafe.add(visit(day(1)))
-	cafe.save("/schedule", map[string]any{"times": []string{"19.00", "9:30", "19:00"}, "places": 2})
-
-	want := reservations.ReservationSchedule{Times: []string{"09:30", "19:00"}, Places: 2}
-	settings := apitest.Read[reservations.ReservationSettings](t, cafe.dika.Send(http.MethodGet, "/reservations/settings", nil))
-	if !reflect.DeepEqual(settings.Schedule, want) {
-		t.Errorf("got %+v, want %+v", settings.Schedule, want)
+	cafe := openAsItStarts(t)
+	schedule := func() reservations.ReservationSchedule {
+		t.Helper()
+		answer := cafe.dika.Send(http.MethodGet, "/reservations/settings", nil)
+		return apitest.Read[reservations.ReservationSettings](t, answer).Schedule
 	}
-	if got := cafe.options().Times; !slices.Equal(got, want.Times) {
-		t.Errorf("staff can choose from %v", got)
+	want := reservations.ReservationSchedule{Weekdays: []int32{5, 6}, Times: []string{"19:00", "23:00"}, Hours: 3, Notice: 24, DaysAhead: 14}
+	if got := schedule(); !reflect.DeepEqual(got, want) {
+		t.Errorf("to start with: %+v, want %+v", got, want)
 	}
+	before := cafe.add(visitAt(next(time.Friday), "19:00"))
 
-	apitest.Expect(t, cafe.dika.Send(http.MethodPost, "/reservations", visit(day(1))), http.StatusUnprocessableEntity, `"name":"time"`)
-	early := with(visit(day(1)), map[string]any{"time": "09:30"})
-	cafe.add(early)
-	apitest.Expect(t, cafe.dika.Send(http.MethodPost, "/reservations", early), http.StatusUnprocessableEntity, "sudah penuh")
+	cafe.save("/schedule", map[string]any{"weekdays": []int{6, 0, 6}, "times": []string{"21.00", "9:30", "21:00"}, "hours": 2, "notice": 0, "daysAhead": 7})
+	want = reservations.ReservationSchedule{Weekdays: []int32{0, 6}, Times: []string{"09:30", "21:00"}, Hours: 2, Notice: 0, DaysAhead: 7}
+	if got := schedule(); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+	if got := cafe.options().Notice; got != 0 {
+		t.Errorf("the forms suggest a session %d hours ahead", got)
+	}
+	if got := cafe.add(visitAt(next(time.Sunday), "09:30")); got.End != "11:30" {
+		t.Errorf("a session of two hours ends at %s", got.End)
+	}
+	apitest.Expect(t, cafe.dika.Send(http.MethodPost, "/reservations", visitAt(next(time.Monday), "09:30")),
+		http.StatusUnprocessableEntity, `"name":"date","message":"Tidak ada sesi di tanggal ini."`)
+	apitest.Expect(t, cafe.dika.Send(http.MethodPost, "/reservations", visitAt(next(time.Sunday), "19:00")),
+		http.StatusUnprocessableEntity, `"name":"time","message":"Pilih salah satu sesinya."`)
 
-	// What was agreed before can stay.
-	edit := with(visit(day(1)), map[string]any{"version": before.Version, "name": "Rina Ayu"})
-	apitest.Expect(t, cafe.sari.Send(http.MethodPut, path(before.ID, ""), edit), http.StatusOK, `"time":"13:00","name":"Rina Ayu"`)
+	// What was agreed before can stay, and keeps its length until it is moved.
+	stay := with(visitAt(next(time.Friday), "19:00"), map[string]any{"version": before.Version, "name": "Rina Ayu"})
+	stayed := apitest.Read[reservations.Reservation](t, cafe.sari.Send(http.MethodPut, path(before.ID, ""), stay))
+	if stayed.Time != "19:00" || stayed.End != "22:00" || stayed.Name != "Rina Ayu" {
+		t.Errorf("got %+v", stayed)
+	}
+	move := with(visitAt(next(time.Saturday), "21:00"), map[string]any{"version": stayed.Version})
+	apitest.Expect(t, cafe.sari.Send(http.MethodPut, path(before.ID, ""), move), http.StatusOK, `"time":"21:00","end":"23:00"`)
 }
 
 func TestScheduleMistakesArePointedOut(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
+	weekend := map[string]any{"weekdays": []int{5, 6}, "times": []string{"19:00", "23:00"}, "hours": 3, "notice": 24, "daysAhead": 14}
 	for name, tt := range map[string]struct {
-		times  []string
-		places any
-		want   string
+		replaced map[string]any
+		want     string
 	}{
-		"no times":       {[]string{}, 5, `"name":"times","message":"Wajib diisi."`},
-		"not a time":     {[]string{"13:00", "sore"}, 5, `"name":"times","message":"“sore” bukan jam.`},
-		"after midnight": {[]string{"24:30"}, 5, `"name":"times"`},
-		"no places":      {[]string{"13:00"}, 0, `"name":"places","message":"Minimal 1."`},
-		"a typing error": {[]string{"13:00"}, 55, `"name":"places","message":"Maksimal 50."`},
-		"half a place":   {[]string{"13:00"}, 2.5, `"name":"places","message":"Isi dengan angka bulat."`},
+		"no days":              {map[string]any{"weekdays": []int{}}, `"name":"weekdays","message":"Pilih paling sedikit satu hari."`},
+		"not a day":            {map[string]any{"weekdays": []int{5, 7}}, `"name":"weekdays","message":"Pilih hari dari Minggu sampai Sabtu."`},
+		"no times":             {map[string]any{"times": []string{}}, `"name":"times","message":"Wajib diisi."`},
+		"not a time":           {map[string]any{"times": []string{"19:00", "malam"}}, `"name":"times","message":"“malam” bukan jam.`},
+		"after midnight":       {map[string]any{"times": []string{"24:30"}}, `"name":"times"`},
+		"overlapping sessions": {map[string]any{"times": []string{"21:00", "19:00"}}, `"name":"times","message":"Sesi jam 19:00 dan 21:00 bertabrakan, karena satu sesi 3 jam."`},
+		"into the next day":    {map[string]any{"times": []string{"06:00", "19:00"}, "hours": 12}, `"name":"times","message":"Sesi jam 19:00 dan 06:00 bertabrakan, karena satu sesi 12 jam."`},
+		"no hours":             {map[string]any{"hours": 0}, `"name":"hours","message":"Minimal 1."`},
+		"a whole day":          {map[string]any{"hours": 24}, `"name":"hours","message":"Maksimal 12."`},
+		"half an hour":         {map[string]any{"hours": 2.5}, `"name":"hours","message":"Isi dengan angka bulat."`},
+		"a negative notice":    {map[string]any{"notice": -1}, `"name":"notice","message":"Minimal 0."`},
+		"no days ahead":        {map[string]any{"daysAhead": 0}, `"name":"daysAhead","message":"Minimal 1."`},
+		"too many days ahead":  {map[string]any{"daysAhead": 61}, `"name":"daysAhead","message":"Maksimal 60."`},
 	} {
 		t.Run(name, func(t *testing.T) {
-			body := map[string]any{"times": tt.times, "places": tt.places}
+			body := with(weekend, tt.replaced)
 			apitest.Expect(t, cafe.dika.Send(http.MethodPut, "/reservations/settings/schedule", body), http.StatusUnprocessableEntity, tt.want)
 		})
 	}
@@ -92,28 +125,31 @@ func TestScheduleMistakesArePointedOut(t *testing.T) {
 func TestMessages(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
+	if got := cafe.options().Messages.Confirmed; !strings.Contains(got, "\nJadwal: {tanggal}, jam {jam} WIB.") {
+		t.Errorf("to start with: %q", got)
+	}
 	texts := reservations.ReservationMessages{
-		Visit:    "Halo {nama}, sampai {tanggal} jam {jam}.\n\n{menu} sudah siap. ",
-		Delivery: "{nama} {tanggal} {jam} {menu} {total}",
-		OnTheWay: "",
-		Declined: "Maaf {nama}, {tanggal} jam {jam} belum bisa.",
+		Confirmed: "Halo {nama} ({nomor}), sampai {tanggal} jam {jam} di {alamat}.\n\n{cerita}\n{menu} ",
+		OnTheWay:  "",
+		Declined:  "Maaf {nama}, {tanggal} jam {jam} belum bisa.",
 	}
 	cafe.save("/messages", texts)
-	texts.Visit = strings.TrimSpace(texts.Visit)
+	texts.Confirmed = strings.TrimSpace(texts.Confirmed)
 	if got := cafe.options().Messages; got != texts {
 		t.Errorf("got %+v, want %+v", got, texts)
 	}
 
 	// Customers would see anything else that is between braces.
-	for field, text := range map[string]string{
-		"visit":    "Halo {nma}",
-		"delivery": "Halo {nama",
-		"onTheWay": "Halo {na{jam}ma}",
-		"declined": "Maaf, {menu} habis",
+	const all = "{nama}, {nomor}, {alamat}, {cerita}, {tanggal}, {jam}, {menu}."
+	for _, tt := range []struct{ field, text, known string }{
+		{"confirmed", "Halo {nma}", all},
+		{"confirmed", "Halo {nama", all},
+		{"onTheWay", "Halo {na{jam}ma}", all},
+		{"declined", "Maaf, {menu} habis", "{nama}, {tanggal}, {jam}."},
 	} {
-		body := map[string]any{"visit": "", "delivery": "", "onTheWay": "", "declined": ""}
-		body[field] = text
-		want := fmt.Sprintf(`"name":%q,"message":"Yang bisa diisi otomatis di sini hanya {nama}, {tanggal}, {jam}`, field)
+		body := map[string]any{"confirmed": "", "onTheWay": "", "declined": ""}
+		body[tt.field] = tt.text
+		want := fmt.Sprintf(`"name":%q,"message":"Yang bisa diisi otomatis di sini hanya %s"`, tt.field, tt.known)
 		apitest.Expect(t, cafe.dika.Send(http.MethodPut, "/reservations/settings/messages", body), http.StatusUnprocessableEntity, want)
 	}
 }
@@ -126,34 +162,28 @@ func TestWebsiteSettings(t *testing.T) {
 		answer := cafe.dika.Send(http.MethodGet, "/reservations/settings", nil)
 		return apitest.Read[reservations.ReservationSettings](t, answer).Website
 	}
-	want := reservations.ReservationWebsite{DaysAhead: 14, Delivery: false, ReplyTime: "Kami balas di jam buka."}
+	want := reservations.ReservationWebsite{ReplyTime: "Kami balas di jam buka."}
 	if got := settings(); got != want {
 		t.Errorf("to start with: %+v, want %+v", got, want)
 	}
 
-	cafe.save("/website", map[string]any{"daysAhead": 30, "delivery": true, "replyTime": " Kami balas\nsebelum jam 10. "})
-	want = reservations.ReservationWebsite{DaysAhead: 30, Delivery: true, ReplyTime: "Kami balas sebelum jam 10."}
+	cafe.save("/website", map[string]any{"replyTime": " Kami balas\nsebelum jam 10. "})
+	want = reservations.ReservationWebsite{ReplyTime: "Kami balas sebelum jam 10."}
 	if got := settings(); got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 
-	for name, tt := range map[string]struct {
-		daysAhead any
-		replyTime string
-		want      string
-	}{
-		"no days":       {0, "Kami balas di jam buka.", `"name":"daysAhead","message":"Minimal 1."`},
-		"too many days": {61, "Kami balas di jam buka.", `"name":"daysAhead","message":"Maksimal 60."`},
-		"no answer":     {14, " ", `"name":"replyTime","message":"Wajib diisi."`},
-		"a long answer": {14, strings.Repeat("a", 101), `"name":"replyTime","message":"Maksimal 100 karakter."`},
+	for name, tt := range map[string]struct{ replyTime, want string }{
+		"no answer":     {" ", `"name":"replyTime","message":"Wajib diisi."`},
+		"a long answer": {strings.Repeat("a", 101), `"name":"replyTime","message":"Maksimal 100 karakter."`},
 	} {
 		t.Run(name, func(t *testing.T) {
-			body := map[string]any{"daysAhead": tt.daysAhead, "delivery": false, "replyTime": tt.replyTime}
+			body := map[string]any{"replyTime": tt.replyTime}
 			apitest.Expect(t, cafe.dika.Send(http.MethodPut, "/reservations/settings/website", body), http.StatusUnprocessableEntity, tt.want)
 		})
 	}
 
-	logged := `dika reservation_settings.edited {"changes": {"delivery": {"to": true, "from": false}, "daysAhead": {"to": 30, "from": 14}, "replyTime": {"to": "Kami balas sebelum jam 10.", "from": "Kami balas di jam buka."}}}`
+	logged := `dika reservation_settings.edited {"changes": {"replyTime": {"to": "Kami balas sebelum jam 10.", "from": "Kami balas di jam buka."}}}`
 	if got := cafe.ChangeLog("reservation_settings", 1); !slices.Equal(got, []string{logged}) {
 		t.Errorf("log:\n%s\nwant:\n%s", strings.Join(got, "\n"), logged)
 	}
@@ -164,13 +194,13 @@ func TestClosing(t *testing.T) {
 	cafe := open(t)
 	waiting, other := cafe.add(visit(day(2))), cafe.add(visit(day(5)))
 	confirmed := cafe.confirm(cafe.add(visit(day(3))))
-	cafe.confirm(cafe.add(visit(day(3))))
+	cafe.confirm(cafe.add(visitAt(day(3), "16:00")))
 	apitest.Expect(t, cafe.tryClose(day(2), day(4), " Libur Natal "), http.StatusNoContent, "")
 
 	if got, want := cafe.closedDays(), map[string]string{day(2): "Libur Natal", day(3): "Libur Natal", day(4): "Libur Natal"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("closed on %v, want %v", got, want)
 	}
-	// The customers who were coming still have to hear about it.
+	// The customers who were expected still have to hear about it.
 	closing := cafe.closings()[0]
 	want := reservations.Closing{ID: closing.ID, From: day(2), To: day(4), Reason: "Libur Natal", Booked: []string{day(2), day(3)}}
 	if !reflect.DeepEqual(closing, want) {
@@ -266,16 +296,16 @@ func TestSettingsHaveTheirOwnPermission(t *testing.T) {
 
 func TestSettingsChangesAreLogged(t *testing.T) {
 	t.Parallel()
-	cafe := open(t)
-	schedule := map[string]any{"times": []string{"10:00", "13:00"}, "places": 5}
+	cafe := openAsItStarts(t)
+	schedule := map[string]any{"weekdays": []int{0, 5, 6}, "times": []string{"19:00", "22:00"}, "hours": 2, "notice": 48, "daysAhead": 21}
 	cafe.save("/schedule", schedule)
 	cafe.save("/schedule", schedule)
 	messages := cafe.options().Messages
 	messages.OnTheWay = "Sedang di jalan!"
 	cafe.save("/messages", messages)
 	want := []string{
-		`dika reservation_settings.edited {"changes": {"times": {"to": ["10:00", "13:00"], "from": ["10:00", "13:00", "16:00", "19:00"]}}}`,
-		`dika reservation_settings.edited {"changes": {"onTheWayMessage": {"to": "Sedang di jalan!", "from": "Halo {nama}, pesananmu dari Cerita Kopi sedang di jalan. Selamat menikmati!"}}}`,
+		`dika reservation_settings.edited {"changes": {"hours": {"to": 2, "from": 3}, "times": {"to": ["19:00", "22:00"], "from": ["19:00", "23:00"]}, "notice": {"to": 48, "from": 24}, "weekdays": {"to": [0, 5, 6], "from": [5, 6]}, "daysAhead": {"to": 21, "from": 14}}}`,
+		`dika reservation_settings.edited {"changes": {"onTheWayMessage": {"to": "Sedang di jalan!", "from": "Halo {nama}, bartender kami sedang menuju alamatmu. Sampai ketemu sebentar lagi!"}}}`,
 	}
 	if got := cafe.ChangeLog("reservation_settings", 1); !slices.Equal(got, want) {
 		t.Errorf("log:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

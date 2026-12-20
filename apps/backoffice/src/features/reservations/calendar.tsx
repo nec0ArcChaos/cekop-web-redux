@@ -7,7 +7,7 @@ import {
   formatMonths,
   formatWeekday,
 } from "../../lib/dates.ts";
-import { describeDay } from "./describe-day.ts";
+import { describeDay, takenSessions } from "./describe-day.ts";
 import { pageOn } from "./use-chosen-date.ts";
 import styles from "./calendar.module.css";
 
@@ -17,7 +17,7 @@ type CalendarProps = {
   selected: string;
 };
 
-/** Shows how full every day is, and opens the one that is chosen. */
+/** Shows how full the sessions of every day are, and opens the day that is chosen. */
 export function Calendar({ days, selected }: CalendarProps) {
   const first = days[0].date;
   const last = days[days.length - 1].date;
@@ -63,23 +63,32 @@ export function Calendar({ days, selected }: CalendarProps) {
   );
 }
 
-const isFull = ({ taken, places }: ReservationDay) => taken >= places;
+const isFull = (day: ReservationDay) =>
+  day.sessions.length > 0 && takenSessions(day) >= day.sessions.length;
 
 function lookOf(day: ReservationDay) {
-  if (day.closed) return styles.closed;
+  if (day.closed || day.sessions.length === 0) return styles.quiet;
   return isFull(day) ? styles.full : styles.day;
 }
 
 function DayLabel({ day }: { day: ReservationDay }) {
-  const { date, taken, places, closed } = day;
+  const count = countOf(day);
   return (
     <span aria-hidden="true">
-      {Number(date.slice(-2))}
-      {closed && <small>Tutup</small>}
-      {/* Someone can still be coming on a day that was closed later. */}
-      {(!closed || taken > 0) && (
-        <small>{isFull(day) ? "Penuh" : `${taken}/${places}`}</small>
-      )}
+      {Number(day.date.slice(-2))}
+      {day.closed && <small>Tutup</small>}
+      {count && <small>{count}</small>}
     </span>
   );
+}
+
+/**
+ * Someone can still be coming on a day that was closed later, or that has no
+ * sessions any more.
+ */
+function countOf(day: ReservationDay) {
+  const { sessions, taken, closed } = day;
+  if (sessions.length === 0) return taken > 0 ? "Ada" : "";
+  if (closed && taken === 0) return "";
+  return isFull(day) ? "Penuh" : `${takenSessions(day)}/${sessions.length}`;
 }

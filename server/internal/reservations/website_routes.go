@@ -11,32 +11,32 @@ import (
 // internet can use. They must never be added to the API of the back office.
 func (s *Service) RegisterWebsite(api huma.API) {
 	huma.Register(api, huma.Operation{
-		OperationID: "get-reservation-calendar",
+		OperationID: "get-reservation-availability",
 		Method:      http.MethodGet,
-		Path:        "/reservations/calendar",
-		Summary:     "Get the days that can be booked, and what the form offers",
-	}, s.handleCalendar)
+		Path:        "/reservations/availability",
+		Summary:     "Find out whether a request can still get a session, and when there are sessions",
+	}, s.handleAvailability)
 
 	huma.Register(api, huma.Operation{
 		OperationID:   "send-reservation",
 		Method:        http.MethodPost,
 		Path:          "/reservations",
-		Summary:       "Send a request for a reservation",
+		Summary:       "Send a request for a reservation, which gets the first free session",
 		DefaultStatus: http.StatusCreated,
 		MaxBodyBytes:  8 << 10,
 	}, s.handleRequest)
 }
 
-type calendarOutput struct {
-	Body Calendar
+type availabilityOutput struct {
+	Body Availability
 }
 
-func (s *Service) handleCalendar(ctx context.Context, _ *struct{}) (*calendarOutput, error) {
-	calendar, err := s.calendar(ctx)
+func (s *Service) handleAvailability(ctx context.Context, _ *struct{}) (*availabilityOutput, error) {
+	availability, err := s.availability(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return &calendarOutput{Body: calendar}, nil
+	return &availabilityOutput{Body: availability}, nil
 }
 
 func (s *Service) handleRequest(ctx context.Context, input *struct{ Body WebsiteRequest }) (*struct{}, error) {

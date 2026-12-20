@@ -1,10 +1,16 @@
 import { site } from "@/config/site";
+import { describeDays } from "@/features/reservation/schedule";
 import styles from "./how-it-works.module.css";
+
+const { weekdays, times } = site.reservation;
+// Written out, as in "dua sesi".
+const counts = ["satu", "dua", "tiga", "empat", "lima", "enam"];
+const sessionsADay = counts[times.length - 1] ?? times.length;
 
 const steps = [
   {
     title: "Cerita sedikit",
-    text: `Pilih jadwal dan tulis perasaanmu. Hanya ${site.reservation.maxPerDay} reservasi per hari supaya tiap cerita punya ruang.`,
+    text: `Isi formulir dan tulis perasaanmu. Hanya ${sessionsADay} sesi ${describeDays(weekdays)}, supaya tiap cerita punya ruang.`,
   },
   {
     title: "Kami racik menunya",
@@ -12,7 +18,7 @@ const steps = [
   },
   {
     title: "Ngopi & bercerita",
-    text: "Datang sesuai jadwal, kopi dibuat, kamu tinggal bicara.",
+    text: "Bartender kami datang sesuai jadwal, kopi dibuat, kamu tinggal bicara.",
   },
 ];
 
@@ -21,8 +27,8 @@ export function HowItWorks() {
     <section className={`container ${styles.section}`} id="cara">
       <h2>Cara kerjanya simpel</h2>
       <p className={styles.intro}>
-        Tanpa tes, tanpa formulir panjang. Cukup cerita sedikit, lalu datang dan
-        duduk.
+        Tanpa tes, tanpa formulir panjang. Cukup cerita sedikit, lalu kami yang
+        datang.
       </p>
       <ol className={styles.steps}>
         {steps.map((step, index) => (

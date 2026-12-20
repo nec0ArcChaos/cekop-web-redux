@@ -408,7 +408,7 @@
             "type": "string"
           },
           "total": {
-            "description": "What a delivery costs, in rupiah",
+            "description": "What the customer pays, in rupiah",
             "format": "int64",
             "maximum": 100000000,
             "minimum": 0,
@@ -555,7 +555,7 @@
             "type": "string"
           },
           "address": {
-            "description": "Where a delivery goes",
+            "description": "Where the bartender goes",
             "type": "string"
           },
           "bartender": {
@@ -568,15 +568,17 @@
             "type": "integer"
           },
           "date": {
+            "description": "The date that the session starts on",
             "format": "date",
             "type": "string"
-          },
-          "delivery": {
-            "type": "boolean"
           },
           "editable": {
             "description": "Whether something still has to happen. After that, only the status can change",
             "type": "boolean"
+          },
+          "end": {
+            "description": "When the session ends, in WIB. It can be on the next day",
+            "type": "string"
           },
           "erased": {
             "description": "Whether the visit is so long ago that the story, number and address are gone",
@@ -626,11 +628,11 @@
             "type": "string"
           },
           "time": {
-            "description": "Such as 13:00, in WIB",
+            "description": "When the session starts, such as 19:00, in WIB",
             "type": "string"
           },
           "total": {
-            "description": "What a delivery costs, in rupiah",
+            "description": "What the customer pays, in rupiah",
             "format": "int64",
             "type": "integer"
           },
@@ -652,8 +654,8 @@
           "editable",
           "date",
           "time",
+          "end",
           "name",
-          "delivery",
           "whatsapp",
           "address",
           "story",
@@ -675,7 +677,7 @@
             "type": "string"
           },
           "total": {
-            "description": "What a delivery costs, in rupiah",
+            "description": "What the customer pays, in rupiah",
             "format": "int64",
             "maximum": 100000000,
             "minimum": 0,
@@ -704,25 +706,27 @@
             "format": "date",
             "type": "string"
           },
-          "places": {
-            "description": "Places on this day",
-            "format": "int64",
-            "type": "integer"
-          },
           "reason": {
             "description": "Why it is closed. Empty if nobody wrote it down",
             "type": "string"
           },
+          "sessions": {
+            "description": "The sessions of this day, in order. Empty on a day without sessions",
+            "items": {
+              "$ref": "#/components/schemas/ReservationSession"
+            },
+            "type": "array"
+          },
           "taken": {
-            "description": "Places that are taken. Declined and cancelled reservations do not take one",
+            "description": "Reservations on this day that take their session, also at a time that is no longer one. Declined and cancelled ones do not",
             "format": "int64",
             "type": "integer"
           }
         },
         "required": [
           "date",
+          "sessions",
           "taken",
-          "places",
           "closed",
           "reason"
         ],
@@ -732,16 +736,14 @@
         "additionalProperties": false,
         "properties": {
           "address": {
-            "description": "Only for a delivery",
+            "description": "Where the bartender goes",
             "maxLength": 300,
             "type": "string"
           },
           "date": {
+            "description": "The date that the session starts on",
             "format": "date",
             "type": "string"
-          },
-          "delivery": {
-            "type": "boolean"
           },
           "name": {
             "maxLength": 100,
@@ -756,6 +758,7 @@
             "type": "string"
           },
           "time": {
+            "description": "When the session starts, in WIB",
             "type": "string"
           },
           "version": {
@@ -773,7 +776,6 @@
           "date",
           "time",
           "name",
-          "delivery",
           "whatsapp",
           "address",
           "story"
@@ -784,16 +786,14 @@
         "additionalProperties": false,
         "properties": {
           "address": {
-            "description": "Only for a delivery",
+            "description": "Where the bartender goes",
             "maxLength": 300,
             "type": "string"
           },
           "date": {
+            "description": "The date that the session starts on",
             "format": "date",
             "type": "string"
-          },
-          "delivery": {
-            "type": "boolean"
           },
           "name": {
             "maxLength": 100,
@@ -804,6 +804,7 @@
             "type": "string"
           },
           "time": {
+            "description": "When the session starts, in WIB",
             "type": "string"
           },
           "whatsapp": {
@@ -816,7 +817,6 @@
           "date",
           "time",
           "name",
-          "delivery",
           "whatsapp",
           "address",
           "story"
@@ -826,30 +826,24 @@
       "ReservationMessages": {
         "additionalProperties": false,
         "properties": {
+          "confirmed": {
+            "description": "When a reservation is confirmed. Any message can be empty, and then there is none",
+            "maxLength": 1000,
+            "type": "string"
+          },
           "declined": {
             "description": "When the café declines",
             "maxLength": 1000,
             "type": "string"
           },
-          "delivery": {
-            "description": "When a delivery is confirmed",
-            "maxLength": 1000,
-            "type": "string"
-          },
           "onTheWay": {
-            "description": "When a delivery leaves the café",
-            "maxLength": 1000,
-            "type": "string"
-          },
-          "visit": {
-            "description": "When a visit is confirmed. Any message can be empty, and then there is none",
+            "description": "When the bartender leaves for the customer's address",
             "maxLength": 1000,
             "type": "string"
           }
         },
         "required": [
-          "visit",
-          "delivery",
+          "confirmed",
           "onTheWay",
           "declined"
         ],
@@ -894,16 +888,15 @@
           "messages": {
             "$ref": "#/components/schemas/ReservationMessages"
           },
-          "times": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+          "notice": {
+            "description": "How many hours after a request its session starts, at least. Staff can choose any session, but the form suggests the one that a request would get",
+            "format": "int32",
+            "type": "integer"
           }
         },
         "required": [
-          "times",
           "bartenders",
+          "notice",
           "messages"
         ],
         "type": "object"
@@ -911,24 +904,72 @@
       "ReservationSchedule": {
         "additionalProperties": false,
         "properties": {
-          "places": {
-            "description": "How many reservations a day can have",
+          "daysAhead": {
+            "description": "How far ahead sessions are handed out, counted from today",
             "format": "int32",
-            "maximum": 50,
+            "maximum": 60,
             "minimum": 1,
             "type": "integer"
           },
+          "hours": {
+            "description": "How long a session lasts",
+            "format": "int32",
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "notice": {
+            "description": "How many hours after a request its session starts, at least",
+            "format": "int32",
+            "maximum": 336,
+            "minimum": 0,
+            "type": "integer"
+          },
           "times": {
-            "description": "When customers can come, in WIB. Can be written as 13:00 or 13.00, in any order",
+            "description": "When the sessions start, in WIB. Can be written as 19:00 or 19.00, in any order",
             "items": {
               "type": "string"
+            },
+            "type": "array"
+          },
+          "weekdays": {
+            "description": "The days with sessions: 0 is Sunday and 6 is Saturday",
+            "items": {
+              "format": "int32",
+              "type": "integer"
             },
             "type": "array"
           }
         },
         "required": [
+          "weekdays",
           "times",
-          "places"
+          "hours",
+          "notice",
+          "daysAhead"
+        ],
+        "type": "object"
+      },
+      "ReservationSession": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "description": "When it ends, in WIB. It can be on the next day",
+            "type": "string"
+          },
+          "taken": {
+            "description": "Whether a reservation has it",
+            "type": "boolean"
+          },
+          "time": {
+            "description": "When it starts, such as 19:00, in WIB",
+            "type": "string"
+          }
+        },
+        "required": [
+          "time",
+          "end",
+          "taken"
         ],
         "type": "object"
       },
@@ -981,17 +1022,6 @@
       "ReservationWebsite": {
         "additionalProperties": false,
         "properties": {
-          "daysAhead": {
-            "description": "How many days customers can choose from, counted from the first one with a time that has not started yet",
-            "format": "int32",
-            "maximum": 60,
-            "minimum": 1,
-            "type": "integer"
-          },
-          "delivery": {
-            "description": "Whether customers can ask for a delivery",
-            "type": "boolean"
-          },
           "replyTime": {
             "description": "When the café answers, which customers read after sending a request",
             "maxLength": 100,
@@ -999,8 +1029,6 @@
           }
         },
         "required": [
-          "daysAhead",
-          "delivery",
           "replyTime"
         ],
         "type": "object"
@@ -2167,7 +2195,7 @@
             "description": "Error"
           }
         },
-        "summary": "List days with the places that are taken"
+        "summary": "List days with their sessions, and which of them are taken"
       }
     },
     "/reservations/news": {
@@ -2313,7 +2341,7 @@
             "description": "Error"
           }
         },
-        "summary": "Change when customers can come, and how many of them"
+        "summary": "Change when there are sessions, and which of them requests get"
       }
     },
     "/reservations/settings/website": {
@@ -2344,7 +2372,7 @@
             "description": "Error"
           }
         },
-        "summary": "Change what the reservation form on the website offers"
+        "summary": "Change what the reservation form on the website says"
       }
     },
     "/reservations/waiting": {
