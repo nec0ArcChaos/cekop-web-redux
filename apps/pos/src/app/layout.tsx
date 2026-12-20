@@ -1,0 +1,27 @@
+import { LogoutButton } from "@cerita-kopi/ui/auth/logout-button.tsx";
+import { useUser } from "@cerita-kopi/ui/auth/session.ts";
+import { Logo } from "@cerita-kopi/ui/logo.tsx";
+import { ThemeButton } from "@cerita-kopi/ui/theme-button.tsx";
+import { Outlet } from "react-router";
+import styles from "./layout.module.css";
+
+export function Layout() {
+  const user = useUser();
+
+  return (
+    <div className={styles.layout}>
+      <header className={styles.bar} data-theme="dark">
+        <Logo />
+        <div className={styles.user}>
+          <p>{user.name}</p>
+          <p className={styles.role}>{user.role}</p>
+        </div>
+        <ThemeButton />
+        <LogoutButton />
+      </header>
+      <main className={styles.content}>
+        <Outlet />
+      </main>
+    </div>
+  );
+}

@@ -5,7 +5,7 @@ import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { LinkList, LinkRow } from "../../components/link-list.tsx";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page, Section } from "../../components/page.tsx";
-import { useUser } from "../auth/session.ts";
+import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { formatPrice } from "./format-price.ts";
 import { menuQuery } from "./products.ts";
 import { SoldOut } from "./sold-out.tsx";

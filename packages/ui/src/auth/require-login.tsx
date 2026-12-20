@@ -1,20 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
-import { Waiting } from "@cerita-kopi/ui/waiting.tsx";
-import { ChoosePasswordPage } from "../features/auth/choose-password-page.tsx";
-import { meQuery, UserContext } from "../features/auth/session.ts";
-import { Layout } from "./layout.tsx";
-import { Problem } from "./problem.tsx";
+import { Waiting } from "../waiting.tsx";
+import { ChoosePasswordPage } from "./choose-password-page.tsx";
+import { meQuery, UserContext } from "./session.ts";
+import { Problem } from "../problem.tsx";
+
+type RequireLoginProps = {
+  /** What the app is called, such as "Back office". */
+  app: string;
+  children: ReactNode;
+};
 
 /** Shows the pages to whoever is logged in, and the login page to others. */
-export function RequireLogin() {
+export function RequireLogin({ app, children }: RequireLoginProps) {
   const me = useQuery(meQuery);
   const location = useLocation();
 
   if (me.data) {
     return (
       <UserContext value={me.data}>
-        {me.data.passwordTemporary ? <ChoosePasswordPage /> : <Layout />}
+        {me.data.passwordTemporary ? <ChoosePasswordPage /> : children}
       </UserContext>
     );
   }
@@ -24,7 +30,7 @@ export function RequireLogin() {
   if (me.isError) {
     return (
       <Problem
-        title="Back office belum bisa dibuka"
+        title={`${app} belum bisa dibuka`}
         message={me.error.message}
         action="Coba lagi"
         onAction={() => me.refetch()}

@@ -2,7 +2,7 @@ import "@cerita-kopi/ui/test/dialog.ts";
 
 import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
-import { answer, resetServer } from "./server.ts";
+import { answer, resetServer } from "@cerita-kopi/ui/test/server.ts";
 
 // jsdom has no layout, so it cannot scroll.
 vi.stubGlobal("scrollTo", () => {});

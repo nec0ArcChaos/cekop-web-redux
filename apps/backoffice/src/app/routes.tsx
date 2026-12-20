@@ -1,6 +1,6 @@
 import type { RouteObject } from "react-router";
 import { AccountPage } from "../features/auth/account-page.tsx";
-import { LoginPage } from "../features/auth/login-page.tsx";
+import { LoginPage } from "@cerita-kopi/ui/auth/login-page.tsx";
 import { AddCategoryPage } from "../features/categories/add-category-page.tsx";
 import { CategoriesPage } from "../features/categories/categories-page.tsx";
 import { CategoryPage } from "../features/categories/category-page.tsx";
@@ -24,19 +24,24 @@ import { RolesPage } from "../features/roles/roles-page.tsx";
 import { DayPage } from "../features/sales/day-page.tsx";
 import { RecordSalesPage } from "../features/sales/record-sales-page.tsx";
 import { SalesPage } from "../features/sales/sales-page.tsx";
+import { Layout } from "./layout.tsx";
 import { MorePage } from "./more-page.tsx";
 import { NotFoundPage } from "./not-found-page.tsx";
-import { CrashedPage } from "./problem.tsx";
+import { CrashedPage } from "@cerita-kopi/ui/problem.tsx";
 import { RequireOwner, RequirePermission } from "./require-access.tsx";
-import { RequireLogin } from "./require-login.tsx";
+import { RequireLogin } from "@cerita-kopi/ui/auth/require-login.tsx";
 
 export const routes: RouteObject[] = [
   {
     errorElement: <CrashedPage />,
     children: [
-      { path: "/login", element: <LoginPage /> },
+      { path: "/login", element: <LoginPage title="Masuk ke back office" /> },
       {
-        element: <RequireLogin />,
+        element: (
+          <RequireLogin app="Back office">
+            <Layout />
+          </RequireLogin>
+        ),
         children: [
           { path: "/", element: <HomePage /> },
           { path: "/lainnya", element: <MorePage /> },

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { addDays } from "../../lib/dates.ts";
 import { dika, heading, openPage, sari } from "../../test/app.tsx";
-import { answer, requestCount } from "../../test/server.ts";
+import { answer, requestCount } from "@cerita-kopi/ui/test/server.ts";
 
 /** Sees the reports, but does not fill in sales. */
 const nia: User = {

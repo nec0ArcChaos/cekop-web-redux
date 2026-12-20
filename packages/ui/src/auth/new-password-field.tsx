@@ -1,4 +1,4 @@
-import { PasswordField } from "@cerita-kopi/ui/password-field.tsx";
+import { PasswordField } from "../password-field.tsx";
 import { useUser } from "./session.ts";
 
 export function NewPasswordField() {

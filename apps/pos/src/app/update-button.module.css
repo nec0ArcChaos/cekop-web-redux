@@ -1,0 +1,13 @@
+.update {
+  position: fixed;
+  right: 1.25rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--tint);
+  box-shadow: 0 0 0 1px var(--line);
+}

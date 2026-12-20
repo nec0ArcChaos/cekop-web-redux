@@ -4,7 +4,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { meQuery } from "../auth/session.ts";
+import { meQuery } from "@cerita-kopi/ui/auth/session.ts";
 
 export const employeesQuery = queryOptions({
   queryKey: ["employees"],

@@ -3,7 +3,7 @@ import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { formatLongDate, formatMoment, monthOf } from "../../lib/dates.ts";
-import { useUser } from "../auth/session.ts";
+import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { CancelSection } from "./cancel-section.tsx";
 import { CancelledSection } from "./cancelled-section.tsx";
 import { LoadDay } from "./load-day.tsx";

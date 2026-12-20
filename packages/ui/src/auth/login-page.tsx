@@ -1,12 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, useLocation } from "react-router";
-import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
-import { PasswordField } from "@cerita-kopi/ui/password-field.tsx";
-import { TextField } from "@cerita-kopi/ui/text-field.tsx";
+import { Form, SubmitButton } from "../form.tsx";
+import { PasswordField } from "../password-field.tsx";
+import { TextField } from "../text-field.tsx";
 import { EntryPage } from "./entry-page.tsx";
 import { meQuery, useLogin } from "./session.ts";
 
-export function LoginPage() {
+type LoginPageProps = {
+  /** The title, which says what someone logs in to. */
+  title: string;
+};
+
+export function LoginPage({ title }: LoginPageProps) {
   const me = useQuery(meQuery);
   const login = useLogin();
   const location = useLocation();
@@ -14,7 +19,7 @@ export function LoginPage() {
   if (me.data) return <Navigate to={location.state?.from ?? "/"} replace />;
 
   return (
-    <EntryPage title="Masuk ke back office">
+    <EntryPage title={title}>
       <Form<"username" | "password">
         onSubmit={async ({ username, password }) => {
           await login.mutateAsync({ username, password });

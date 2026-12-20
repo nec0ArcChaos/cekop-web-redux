@@ -2,9 +2,9 @@ import type { User } from "@cerita-kopi/api";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { createQueryClient } from "../app/query-client.ts";
+import { createQueryClient } from "@cerita-kopi/ui/query-client.ts";
 import { routes } from "../app/routes.tsx";
-import { answer } from "./server.ts";
+import { answer } from "@cerita-kopi/ui/test/server.ts";
 
 export const dika: User = {
   id: 1,

@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { dika, heading, openPage, rina } from "../../test/app.tsx";
-import { answer, refuse, sentTo } from "../../test/server.ts";
+import { answer, refuse, sentTo } from "@cerita-kopi/ui/test/server.ts";
 
 const owner: Role = {
   id: 1,

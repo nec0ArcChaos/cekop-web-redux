@@ -9,7 +9,12 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { dika, heading, openPage, sari } from "../../test/app.tsx";
-import { answer, refuse, requestCount, sentTo } from "../../test/server.ts";
+import {
+  answer,
+  refuse,
+  requestCount,
+  sentTo,
+} from "@cerita-kopi/ui/test/server.ts";
 
 /** Fills in what was sold, and can do nothing else. */
 const lina: User = {

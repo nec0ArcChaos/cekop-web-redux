@@ -6,7 +6,7 @@ import { Details } from "../../components/details.tsx";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
-import { useUser } from "../auth/session.ts";
+import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { EmployeeForm } from "./employee-form.tsx";
 import {
   employeesQuery,

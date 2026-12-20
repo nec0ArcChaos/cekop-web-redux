@@ -4,7 +4,7 @@ import { ActionList, ActionRow } from "../../components/action-list.tsx";
 import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
-import { useUser } from "../auth/session.ts";
+import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { formatPrice } from "./format-price.ts";
 import { LoadProduct, type Found } from "./load-product.tsx";
 import { useSetProductActive, useSetSoldOut } from "./products.ts";

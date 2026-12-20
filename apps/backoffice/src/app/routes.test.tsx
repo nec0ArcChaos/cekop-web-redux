@@ -2,7 +2,12 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { dika, heading, openPage, sari } from "../test/app.tsx";
-import { answer, refuse, requestCount, sentTo } from "../test/server.ts";
+import {
+  answer,
+  refuse,
+  requestCount,
+  sentTo,
+} from "@cerita-kopi/ui/test/server.ts";
 
 async function logIn() {
   await userEvent.type(await screen.findByLabelText("Username"), "dika");

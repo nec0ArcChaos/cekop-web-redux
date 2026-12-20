@@ -7,7 +7,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { dika, heading, openPage, sari } from "../../test/app.tsx";
-import { answer, refuse, sentTo } from "../../test/server.ts";
+import { answer, refuse, sentTo } from "@cerita-kopi/ui/test/server.ts";
 
 const settings: ReservationSettings = {
   schedule: {

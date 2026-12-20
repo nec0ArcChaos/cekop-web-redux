@@ -5,7 +5,7 @@ import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { addDays, daysBetween, formatLongDate } from "../../lib/dates.ts";
 import { useToday } from "../../lib/use-today.ts";
-import { useUser } from "../auth/session.ts";
+import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { Calendar } from "./calendar.tsx";
 import { describeDay } from "./describe-day.ts";
 import { DateList, WaitingList } from "./reservation-list.tsx";

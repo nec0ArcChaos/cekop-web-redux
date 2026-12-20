@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { usePageTitle } from "./use-page-title.ts";
+import { usePageTitle } from "@cerita-kopi/ui/use-page-title.ts";
 import styles from "./page.module.css";
 
 type PageProps = {

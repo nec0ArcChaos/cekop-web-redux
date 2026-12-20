@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { formatShortDate } from "../../lib/dates.ts";
 import { formatNumber } from "../../lib/numbers.ts";
-import { useUser } from "../auth/session.ts";
+import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import styles from "./missing-days.module.css";
 
 /** More would make a long row of links. */

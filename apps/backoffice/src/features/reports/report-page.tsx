@@ -7,7 +7,7 @@ import { Page, Section } from "../../components/page.tsx";
 import { PeriodNav } from "../../components/period-nav.tsx";
 import { formatPeriod } from "../../lib/dates.ts";
 import { useToday } from "../../lib/use-today.ts";
-import { useUser } from "../auth/session.ts";
+import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { menuQuery } from "../products/products.ts";
 import { IncomeChart } from "./income-chart.tsx";
 import { ItemRanking } from "./item-ranking.tsx";

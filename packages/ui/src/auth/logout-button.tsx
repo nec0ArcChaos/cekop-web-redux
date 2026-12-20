@@ -1,5 +1,5 @@
 import { LogOut } from "lucide-react";
-import { ActionButton } from "@cerita-kopi/ui/action-button.tsx";
+import { ActionButton } from "../action-button.tsx";
 import { useLogout } from "./session.ts";
 
 export function LogoutButton() {

@@ -9,7 +9,7 @@ The public website, back office and point of sale for Cerita Kopi. The back offi
 | `apps/pos`        | Point of sale, installed on a tablet (React, Vite)    | http://localhost:5174/pos/    |
 | `server`          | API, and the only program that connects to PostgreSQL | http://localhost:8080         |
 | `packages/api`    | API client for the back office and the POS            |                               |
-| `packages/ui`     | Buttons, forms, windows and colors that both use      |                               |
+| `packages/ui`     | Buttons, forms, colors and the login that both use    |                               |
 
 ## Requirements
 
@@ -135,6 +135,14 @@ The page **Laporan** is for whoever has **Laporan penjualan**. It shows the inco
 Days that nobody filled in are marked in the graph and listed above it, because they make the numbers smaller than they were. Closed days are not counted as missing.
 
 **Unduh untuk Excel** downloads the menu list as a CSV file. Text that a spreadsheet would read as a formula is saved as plain text.
+
+### POS
+
+The POS is a website that can be installed as an app, for a tablet in the café. Employees log in with the account they have for the back office, and the same time limits apply. The POS and the server have to be on the same address, because the browser only sends the login there.
+
+After the first visit the pages stay on the tablet, so the app also opens without internet. When there is a new version, it shows **Perbarui**, and nothing changes until someone taps it. `pnpm dev:pos` leaves this out. To try it, run `pnpm --filter pos build` and then `pnpm --filter pos preview`.
+
+Once the POS is on the internet over HTTPS, [PWABuilder](https://www.pwabuilder.com) turns its address into an Android app (APK). Keep the signing key that comes with it in a safe place outside this repository. An update of the APK needs the same key. The pages themselves update without a new APK.
 
 ### Changing the API or the database
 

@@ -1,6 +1,6 @@
 import { api } from "@cerita-kopi/api";
 import { expect, test, vi } from "vitest";
-import { answer } from "../test/server.ts";
+import { answer } from "@cerita-kopi/ui/test/server.ts";
 import { markUnattendedRequests } from "./unattended.ts";
 
 test("tells the server when nobody has touched the page for a while", async () => {

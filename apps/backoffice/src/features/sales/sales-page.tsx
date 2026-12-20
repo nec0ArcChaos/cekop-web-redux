@@ -13,7 +13,7 @@ import {
 import { formatRupiah } from "../../lib/money.ts";
 import { formatNumber, sum } from "../../lib/numbers.ts";
 import { useToday } from "../../lib/use-today.ts";
-import { useUser } from "../auth/session.ts";
+import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { DayList, RecentDays } from "./day-list.tsx";
 import { daysQuery } from "./sales.ts";
 import { pageOfMonth, useChosenMonth } from "./use-chosen-month.ts";

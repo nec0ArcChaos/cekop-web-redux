@@ -9,7 +9,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { addDays } from "../../lib/dates.ts";
 import { heading, openPage, sari } from "../../test/app.tsx";
-import { answer, refuse, requestCount, sentTo } from "../../test/server.ts";
+import {
+  answer,
+  refuse,
+  requestCount,
+  sentTo,
+} from "@cerita-kopi/ui/test/server.ts";
 import { playChime } from "./chime.ts";
 
 vi.mock("./chime.ts");

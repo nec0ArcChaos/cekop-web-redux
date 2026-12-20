@@ -3,9 +3,9 @@ import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { PasswordField } from "@cerita-kopi/ui/password-field.tsx";
 import { ThemeButton } from "@cerita-kopi/ui/theme-button.tsx";
-import { LogoutButton } from "./logout-button.tsx";
-import { NewPasswordField } from "./new-password-field.tsx";
-import { useChangePassword, useUser } from "./session.ts";
+import { LogoutButton } from "@cerita-kopi/ui/auth/logout-button.tsx";
+import { NewPasswordField } from "@cerita-kopi/ui/auth/new-password-field.tsx";
+import { useChangePassword, useUser } from "@cerita-kopi/ui/auth/session.ts";
 import styles from "./account-page.module.css";
 
 export function AccountPage() {

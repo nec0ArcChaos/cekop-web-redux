@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Logo } from "@cerita-kopi/ui/logo.tsx";
-import { usePageTitle } from "../../components/use-page-title.ts";
+import { Logo } from "../logo.tsx";
+import { usePageTitle } from "../use-page-title.ts";
 import styles from "./entry-page.module.css";
 
 type EntryPageProps = {

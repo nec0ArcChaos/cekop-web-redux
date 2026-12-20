@@ -1,7 +1,7 @@
 import type { Permission } from "@cerita-kopi/api";
 import { Link, Outlet } from "react-router";
 import { Page } from "../components/page.tsx";
-import { useUser } from "../features/auth/session.ts";
+import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 
 // These only explain why a page stays closed. The server checks every request
 // itself.

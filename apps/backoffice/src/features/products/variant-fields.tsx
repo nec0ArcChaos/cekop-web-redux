@@ -6,7 +6,7 @@ import { Button } from "@cerita-kopi/ui/button.tsx";
 import { FormContext } from "@cerita-kopi/ui/form-context.ts";
 import { MoneyField } from "@cerita-kopi/ui/money-field.tsx";
 import { TextField } from "@cerita-kopi/ui/text-field.tsx";
-import { useUser } from "../auth/session.ts";
+import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { variantField } from "./form-values.ts";
 import styles from "./variant-fields.module.css";
 

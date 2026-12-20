@@ -3,7 +3,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import { dika as user, heading, openPage, rina } from "../../test/app.tsx";
-import { answer, refuse, sentTo } from "../../test/server.ts";
+import { answer, refuse, sentTo } from "@cerita-kopi/ui/test/server.ts";
 
 function role(id: number, name: string): Role {
   return { id, name, owner: false, permissions: [], employeeCount: 1 };

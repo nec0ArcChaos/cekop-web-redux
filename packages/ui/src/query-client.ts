@@ -1,6 +1,6 @@
 import { ApiError } from "@cerita-kopi/api";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
-import { meQuery } from "../features/auth/session.ts";
+import { meQuery } from "./auth/session.ts";
 
 export function createQueryClient(): QueryClient {
   // The session can end at any moment, for example when the owner switches the
@@ -17,7 +17,7 @@ export function createQueryClient(): QueryClient {
     queryCache: new QueryCache({ onError }),
     mutationCache: new MutationCache({ onError }),
     defaultOptions: {
-      // The server is in the café, so it also works without internet.
+      // Only asking shows whether the server can be reached.
       queries: { networkMode: "always", retry: shouldRetry },
       mutations: { networkMode: "always" },
     },
