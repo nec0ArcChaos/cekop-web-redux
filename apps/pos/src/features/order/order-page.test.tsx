@@ -95,6 +95,7 @@ const route = `PUT /api/orders/${id}`;
 beforeEach(() => {
   vi.spyOn(crypto, "randomUUID").mockReturnValue(id);
   answer("GET /api/menu", { body: menu });
+  answer("GET /api/orders", { body: [] });
   answer("GET /api/orders/today", {
     body: { now: new Date(), day: dayOf(new Date()), lastNumber: 6 },
   });

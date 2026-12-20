@@ -9,17 +9,25 @@ import (
 
 // Order is what a customer ordered and paid.
 type Order struct {
-	ID              int64       `json:"id"`
-	Number          int32       `json:"number" doc:"Starts at 1 every day"`
-	MadeBy          string      `json:"madeBy" doc:"Name of the employee"`
-	MadeAt          time.Time   `json:"madeAt"`
-	CustomerName    string      `json:"customerName" doc:"Empty if nobody asked, and after 30 days"`
-	Service         string      `json:"service" enum:"dine_in,takeaway"`
-	Items           []OrderItem `json:"items"`
-	Discount        int64       `json:"discount" doc:"In rupiah"`
-	DiscountPercent int32       `json:"discountPercent,omitempty" doc:"Only if the discount was a percentage"`
-	Total           int64       `json:"total" doc:"What the customer paid, in rupiah"`
-	Payment         string      `json:"payment" enum:"cash,qris"`
+	ID              string        `json:"id" format:"uuid"`
+	Number          int32         `json:"number" doc:"Starts at 1 every day"`
+	MadeBy          string        `json:"madeBy" doc:"Name of the employee"`
+	MadeAt          time.Time     `json:"madeAt"`
+	CustomerName    string        `json:"customerName" doc:"Empty if nobody asked, and after 30 days"`
+	Service         string        `json:"service" enum:"dine_in,takeaway"`
+	Items           []OrderItem   `json:"items"`
+	Discount        int64         `json:"discount" doc:"In rupiah"`
+	DiscountPercent int32         `json:"discountPercent,omitempty" doc:"Only if the discount was a percentage"`
+	Total           int64         `json:"total" doc:"What the customer paid, in rupiah"`
+	Payment         string        `json:"payment" enum:"cash,qris"`
+	CashReceived    int64         `json:"cashReceived,omitempty" doc:"What the customer handed over. Only for cash"`
+	Cancellation    *Cancellation `json:"cancellation,omitempty" doc:"Missing if the order counts"`
+}
+
+type Cancellation struct {
+	By     string    `json:"by" doc:"Name of the employee who cancelled it"`
+	At     time.Time `json:"at"`
+	Reason string    `json:"reason"`
 }
 
 type OrderItem struct {
@@ -30,7 +38,7 @@ type OrderItem struct {
 	Price     int64  `json:"price" doc:"What the customer paid for one, in rupiah"`
 }
 
-// List returns the orders of a day, the latest first.
+// List returns the orders of a day, the latest first, also the cancelled ones.
 func List(ctx context.Context, queries *dbgen.Queries, day time.Time) ([]Order, error) {
 	rows, err := queries.ListOrders(ctx, day)
 	if err != nil {
@@ -55,7 +63,7 @@ func List(ctx context.Context, queries *dbgen.Queries, day time.Time) ([]Order, 
 	orders := make([]Order, len(rows))
 	for i, row := range rows {
 		orders[i] = Order{
-			ID:           row.Order.ID,
+			ID:           row.Order.Uuid,
 			Number:       row.Order.Number,
 			MadeBy:       row.MadeBy,
 			MadeAt:       row.Order.MadeAt,
@@ -68,6 +76,16 @@ func List(ctx context.Context, queries *dbgen.Queries, day time.Time) ([]Order, 
 		}
 		if percent := row.Order.DiscountPercent; percent != nil {
 			orders[i].DiscountPercent = *percent
+		}
+		if received := row.Order.CashReceived; received != nil {
+			orders[i].CashReceived = *received
+		}
+		if row.Order.CancelledAt != nil {
+			orders[i].Cancellation = &Cancellation{
+				By:     *row.CancelledBy,
+				At:     *row.Order.CancelledAt,
+				Reason: *row.Order.CancelReason,
+			}
 		}
 	}
 	return orders, nil

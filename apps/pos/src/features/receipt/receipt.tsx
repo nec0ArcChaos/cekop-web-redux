@@ -1,18 +1,12 @@
 import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { paymentNames, serviceNames } from "@cerita-kopi/ui/order-names.ts";
+import { formatLongMoment } from "../../lib/moments.ts";
 import { Bill } from "../order/bill.tsx";
 import { calculate } from "../order/order.ts";
-import { changeOf, type PaidOrder } from "../payment/payment.ts";
+import { changeOf, type PastOrder } from "../payment/payment.ts";
 import styles from "./receipt.module.css";
 
-// The time in the café, also if the tablet is set to another time zone.
-const moment = new Intl.DateTimeFormat("id-ID", {
-  dateStyle: "long",
-  timeStyle: "short",
-  timeZone: "Asia/Jakarta",
-});
-
-export function Receipt({ paid }: { paid: PaidOrder }) {
+export function Receipt({ paid }: { paid: PastOrder }) {
   const { number, cashier, madeAt, order, payment } = paid;
   const { total } = calculate(order);
 
@@ -21,7 +15,7 @@ export function Receipt({ paid }: { paid: PaidOrder }) {
       <div className={styles.header}>
         <p>Cerita Kopi</p>
         <h1>Pesanan {number}</h1>
-        <p className={styles.small}>{moment.format(madeAt)}</p>
+        <p className={styles.small}>{formatLongMoment(madeAt)}</p>
       </div>
       <dl className={styles.rows}>
         {order.customerName.trim() && (

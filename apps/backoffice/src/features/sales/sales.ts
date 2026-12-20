@@ -1,11 +1,12 @@
 import {
   api,
   call,
+  type OrderCancellation,
   type SalesCancellation,
   type SalesInput,
 } from "@cerita-kopi/api";
 import { queryOptions, useMutation } from "@tanstack/react-query";
-import { useRefresh } from "../../lib/use-refresh.ts";
+import { useRefresh } from "@cerita-kopi/ui/use-refresh.ts";
 
 /** The start of the keys below, for loading everything again at once. */
 const salesKey = ["sales"];
@@ -44,6 +45,19 @@ export function useCancelSales(date: string) {
       call(
         api.PUT("/sales/{date}/cancellation", {
           params: { path: { date } },
+          body,
+        }),
+      ),
+    ...useRefresh(salesKey),
+  });
+}
+
+export function useCancelOrder(id: string) {
+  return useMutation({
+    mutationFn: (body: OrderCancellation) =>
+      call(
+        api.PUT("/orders/{id}/cancellation", {
+          params: { path: { id } },
           body,
         }),
       ),

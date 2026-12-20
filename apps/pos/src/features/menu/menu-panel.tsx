@@ -1,13 +1,12 @@
 import type { Category } from "@cerita-kopi/api";
-import form from "@cerita-kopi/ui/form.module.css";
 import {
   listChoices,
-  matches,
+  searchMenu,
   type MenuChoice,
 } from "@cerita-kopi/ui/menu/choices.ts";
 import { formatPrice } from "@cerita-kopi/ui/menu/format-price.ts";
 import { SoldOut } from "@cerita-kopi/ui/menu/sold-out.tsx";
-import { Search } from "lucide-react";
+import { SearchField } from "@cerita-kopi/ui/search-field.tsx";
 import { useState } from "react";
 import type { OrderItem } from "../order/order.ts";
 import styles from "./menu-panel.module.css";
@@ -29,34 +28,21 @@ export function MenuPanel({ menu, items, onAdd }: MenuPanelProps) {
   }
   // The menu can change, and then the chosen category may be gone.
   const category = sold.find(({ name }) => name === chosen)?.name;
-  const shown = sold
-    .filter(({ name }) => !category || name === category)
-    .map(({ name, choices }) => ({
-      name,
-      choices: choices.filter((choice) =>
-        matches(`${name} ${choice.name}`, search),
-      ),
-    }))
-    .filter(({ choices }) => choices.length > 0);
+  const shown = searchMenu(
+    sold.filter(({ name }) => !category || name === category),
+    search,
+  );
 
   return (
     <div className={styles.menu}>
-      <div className={form.box}>
-        <Search className={form.searchIcon} size={20} aria-hidden="true" />
-        <input
-          className={form.search}
-          type="search"
-          aria-label="Cari menu"
-          placeholder="Cari menu"
-          autoComplete="off"
-          enterKeyHint="search"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-            setChosen(undefined);
-          }}
-        />
-      </div>
+      <SearchField
+        label="Cari menu"
+        value={search}
+        onChange={(text) => {
+          setSearch(text);
+          setChosen(undefined);
+        }}
+      />
       <ul className={styles.categories} aria-label="Kategori">
         {[undefined, ...sold.map(({ name }) => name)].map((name) => (
           <li key={name ?? ""}>

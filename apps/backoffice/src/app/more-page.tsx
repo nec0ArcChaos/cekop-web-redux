@@ -1,4 +1,4 @@
-import { LinkList, LinkRow } from "../components/link-list.tsx";
+import { LinkList, LinkRow } from "@cerita-kopi/ui/link-list.tsx";
 import { Page } from "../components/page.tsx";
 import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { navigationOf } from "./navigation.ts";

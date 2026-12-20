@@ -2,6 +2,7 @@ import type {
   Category,
   DaySales,
   DayTotal,
+  Order,
   POSSales,
   Sale,
   User,
@@ -86,7 +87,12 @@ const sale: Sale = {
   savedAt: "2026-12-14T15:05:09.123Z",
 };
 
-const empty: DaySales = { date: "2026-12-14", version: 0, cancelled: [] };
+const empty: DaySales = {
+  date: "2026-12-14",
+  version: 0,
+  orders: [],
+  cancelled: [],
+};
 const recorded: DaySales = { ...empty, version: 1, sale };
 
 const unrecorded = (date: string): DayTotal => ({
@@ -413,6 +419,25 @@ test.each(["/penjualan", "/penjualan/2026-12-14", "/penjualan/2026-12-14/isi"])(
   },
 );
 
+const orders: Order[] = [
+  {
+    id: "0193e1a0-0000-7000-8000-000000000002",
+    number: 2,
+    madeBy: "Sari",
+    madeAt: "2026-12-14T05:30:00Z",
+    customerName: "Rina",
+    service: "takeaway",
+    items: [
+      soldLatte(32, "Dingin", 1, 22_000),
+      soldLatte(31, "Panas", 1, 20_000),
+    ],
+    discount: 4_200,
+    discountPercent: 10,
+    total: 37_800,
+    payment: "qris",
+  },
+];
+
 const pos: POSSales = {
   items: [
     soldLatte(32, "Dingin", 2, 22_000),
@@ -424,32 +449,20 @@ const pos: POSSales = {
   discount: 9_000,
   cash: 39_800,
   qris: 34_200,
-  orders: [
-    {
-      id: 502,
-      number: 2,
-      madeBy: "Sari",
-      madeAt: "2026-12-14T05:30:00Z",
-      customerName: "Rina",
-      service: "takeaway",
-      items: [
-        soldLatte(32, "Dingin", 1, 22_000),
-        soldLatte(31, "Panas", 1, 20_000),
-      ],
-      discount: 4_200,
-      discountPercent: 10,
-      total: 37_800,
-      payment: "qris",
-    },
-  ],
+  orders: 1,
 };
 
+const orderRow = () =>
+  within(
+    screen
+      .getByRole("heading", { name: "Pesanan" })
+      .closest("section") as HTMLElement,
+  ).getByRole("listitem");
+
 test("shows what the POS recorded, which nobody has to fill in", async () => {
-  answer("GET /api/sales/2026-12-14", { body: { ...empty, pos } });
+  answer("GET /api/sales/2026-12-14", { body: { ...empty, pos, orders } });
   openPage("/penjualan/2026-12-14/isi", dika);
   await heading("Senin, 14 Desember 2026");
-  const textOf = (element: Element) => element.textContent.replace(/\s/g, " ");
-
   expect(
     screen.getByText(/pesanan dari kasir/).textContent.replace(/\s/g, " "),
   ).toBe("1 pesanan dari kasir. Tunai Rp 39.800, QRIS Rp 34.200.");
@@ -458,22 +471,61 @@ test("shows what the POS recorded, which nobody has to fill in", async () => {
     "Diskon−Rp 9.000",
     "PemasukanRp 74.000",
   ]);
-  const orders = screen
-    .getByRole("heading", { name: "Pesanan" })
-    .closest("section") as HTMLElement;
-  expect(textOf(within(orders).getByRole("listitem"))).toBe(
+  expect(textOf(orderRow())).toBe(
     "Nomor 2, Rina14 Des jam 12:30, oleh SariBawa pulang, QRISRp 37.800" +
-      "1 × Latte, Dingin1 × Latte, PanasDiskon 10%: −Rp 4.200",
+      "1 × Latte, Dingin1 × Latte, PanasDiskon 10%: −Rp 4.200Batalkan nomor 2",
   );
   for (const name of ["Ubah", "Isi penjualan"])
     expect(screen.queryByRole("link", { name })).toBeNull();
 });
 
 test("says that a count by hand no longer counts", async () => {
-  answer("GET /api/sales/2026-12-14", { body: { ...recorded, pos } });
+  answer("GET /api/sales/2026-12-14", { body: { ...recorded, pos, orders } });
   openPage("/penjualan/2026-12-14", dika);
   await heading("Diisi dengan tangan");
   expect(screen.getByText(/^Tidak dihitung, karena/)).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Ubah" })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Batalkan penjualan" }),
+  ).toBeNull();
+});
+
+test("cancels an order", async () => {
+  const route = `PUT /api/orders/${orders[0].id}/cancellation`;
+  answer("GET /api/sales/2026-12-14", { body: { ...empty, pos, orders } });
+  openPage("/penjualan/2026-12-14", dika);
+  await userEvent.click(await button("Batalkan nomor 2"));
+  await userEvent.click(await button("Batalkan pesanan"));
+  await screen.findByText("Wajib diisi.");
+  expect(requestCount(route)).toBe(0);
+
+  refuse(route, 500, "Ada gangguan di server.");
+  await userEvent.type(screen.getByLabelText("Alasan"), "Salah pesan");
+  await userEvent.click(await button("Batalkan pesanan"));
+  await screen.findByText("Ada gangguan di server.");
+
+  answer(route, { status: 204 });
+  const cancellation = {
+    by: "Dika",
+    at: "2026-12-14T15:00:00Z",
+    reason: "Salah pesan",
+  };
+  // Nothing is left that counts, so it can be filled in by hand.
+  answer("GET /api/sales/2026-12-14", {
+    body: { ...empty, orders: [{ ...orders[0], cancellation }] },
+  });
+  await userEvent.click(await button("Batalkan pesanan"));
+  await link("Isi penjualan");
+  expect(sentTo(route)).toEqual({ reason: "Salah pesan" });
+  expect(textOf(orderRow())).toContain(
+    "Dibatalkan oleh Dika, 14 Des jam 22:00: Salah pesan",
+  );
+  expect(screen.queryByRole("button", { name: /^Batalkan/ })).toBeNull();
+});
+
+test("only lets whoever sees the reports cancel an order", async () => {
+  answer("GET /api/sales/2026-12-14", { body: { ...empty, pos, orders } });
+  openPage("/penjualan/2026-12-14", lina);
+  await heading("Pesanan");
   expect(screen.queryByRole("button", { name: /^Batalkan/ })).toBeNull();
 });

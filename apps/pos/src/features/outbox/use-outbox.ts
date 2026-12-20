@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { addToHistory, ordersQuery } from "../history/orders.ts";
 import { sendWaiting } from "./send.ts";
 import { listWaiting } from "./storage.ts";
 import { todayQuery } from "./today.ts";
@@ -23,11 +24,14 @@ export function useOutbox() {
   const queryClient = useQueryClient();
   const { data: waiting = [] } = useQuery(waitingQuery);
   useQuery(todayQuery);
+  // Riwayat needs it without internet, also if nobody has opened that yet.
+  useQuery(ordersQuery);
   // Stays there while it tries again, so that the message does not flicker.
   const [failure, setFailure] = useState<Error | null>(null);
 
   const { mutate, isPending, isError } = useMutation({
-    mutationFn: sendWaiting,
+    mutationFn: (options: { again: boolean }) =>
+      sendWaiting(options, (order) => addToHistory(queryClient, order)),
     onSuccess: (refusals) => {
       setFailure(null);
       // It can be about what someone is no longer allowed to do.

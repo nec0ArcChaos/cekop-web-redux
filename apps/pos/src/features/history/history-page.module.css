@@ -1,0 +1,10 @@
+.page {
+  display: grid;
+  gap: 1rem;
+  width: min(40rem, 100%);
+  margin-inline: auto;
+}
+
+.intro {
+  color: var(--ink-soft);
+}

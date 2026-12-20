@@ -1,6 +1,6 @@
 import { api, ApiError, call } from "@cerita-kopi/api";
 import { queryOptions } from "@tanstack/react-query";
-import type { PaidOrder } from "../payment/payment.ts";
+import type { PastOrder } from "../payment/payment.ts";
 
 const SECOND = 1_000;
 const HOUR = 3_600 * SECOND;
@@ -35,10 +35,13 @@ export const todayQuery = queryOptions({
   refetchInterval: 30 * SECOND,
 });
 
+/** What time it is, also if the clock of this device is wrong. */
+export const timeNow = (today: Today | undefined) =>
+  new Date(Date.now() + (today?.clockBehind ?? 0));
+
 /** The next order, with the latest that this device knows. */
-export function nextOrder(today: Today | undefined, waiting: PaidOrder[]) {
-  const clockBehind = today?.clockBehind ?? 0;
-  const madeAt = new Date(Date.now() + clockBehind);
+export function nextOrder(today: Today | undefined, waiting: PastOrder[]) {
+  const madeAt = timeNow(today);
   const day = dayOf(madeAt);
   const number =
     1 +
@@ -48,7 +51,15 @@ export function nextOrder(today: Today | undefined, waiting: PaidOrder[]) {
         .filter((order) => dayOf(order.madeAt) === day)
         .map((order) => order.number),
     );
-  return { madeAt, number, today: { day, lastNumber: number, clockBehind } };
+  return {
+    madeAt,
+    number,
+    today: {
+      day,
+      lastNumber: number,
+      clockBehind: today?.clockBehind ?? 0,
+    },
+  };
 }
 
 const numberOn = (day: string, today: Today | undefined) =>

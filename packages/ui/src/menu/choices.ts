@@ -26,6 +26,20 @@ export function listChoices(menu: Category[]) {
   }));
 }
 
+/** Leaves out what does not match, and categories in which nothing does. */
+export const searchMenu = (
+  menu: ReturnType<typeof listChoices>,
+  search: string,
+) =>
+  menu
+    .map(({ name, choices }) => ({
+      name,
+      choices: choices.filter((choice) =>
+        matches(`${name} ${choice.name}`, search),
+      ),
+    }))
+    .filter(({ choices }) => choices.length > 0);
+
 /** Whether every word of the search is in the text, in any order. */
 export function matches(text: string, search: string): boolean {
   const words = search.toLowerCase().split(/\s+/);

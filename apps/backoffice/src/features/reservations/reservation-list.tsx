@@ -1,6 +1,6 @@
 import type { Reservation } from "@cerita-kopi/api";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { LinkList, LinkRow } from "../../components/link-list.tsx";
+import { LinkList, LinkRow } from "@cerita-kopi/ui/link-list.tsx";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { formatShortDate } from "../../lib/dates.ts";
 import { dateQuery } from "./reservations.ts";

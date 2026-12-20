@@ -1,10 +1,11 @@
 import { useUser } from "@cerita-kopi/ui/auth/session.ts";
-import { OrderPage } from "../features/order/order-page.tsx";
-import styles from "./home-page.module.css";
+import { Outlet } from "react-router";
+import styles from "./require-orders.module.css";
 
-export function HomePage() {
+/** Shows the pages to whoever may take orders. */
+export function RequireOrders() {
   const { permissions } = useUser();
-  if (permissions.includes("orders")) return <OrderPage />;
+  if (permissions.includes("orders")) return <Outlet />;
   return (
     <div className={styles.page}>
       <h1>Kamu belum bisa memakai kasir</h1>

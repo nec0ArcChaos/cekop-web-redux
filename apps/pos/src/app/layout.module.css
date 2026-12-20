@@ -14,6 +14,26 @@
   background: var(--surface);
 }
 
+.pages {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.pages a {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pages a[aria-current] {
+  background: var(--tint);
+}
+
 .user {
   margin-left: auto;
   line-height: 1.35;

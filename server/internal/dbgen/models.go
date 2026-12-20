@@ -64,6 +64,9 @@ type Order struct {
 	Payment         string
 	CashReceived    *int64
 	SentBy          int64
+	CancelledBy     *int64
+	CancelledAt     *time.Time
+	CancelReason    *string
 }
 
 type OrderItem struct {

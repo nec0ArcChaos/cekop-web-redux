@@ -69,6 +69,32 @@ type AddOrderItemsParams struct {
 	MenuPrice int64
 }
 
+const cancelOrder = `-- name: CancelOrder :exec
+UPDATE orders
+SET
+    cancelled_by = $1::bigint,
+    cancelled_at = $2::timestamptz,
+    cancel_reason = $3::text
+WHERE id = $4
+`
+
+type CancelOrderParams struct {
+	CancelledBy int64
+	CancelledAt time.Time
+	Reason      string
+	ID          int64
+}
+
+func (q *Queries) CancelOrder(ctx context.Context, arg CancelOrderParams) error {
+	_, err := q.db.Exec(ctx, cancelOrder,
+		arg.CancelledBy,
+		arg.CancelledAt,
+		arg.Reason,
+		arg.ID,
+	)
+	return err
+}
+
 const eraseCustomerNames = `-- name: EraseCustomerNames :execrows
 UPDATE orders
 SET customer_name = ''
@@ -168,20 +194,23 @@ func (q *Queries) ListOrderItems(ctx context.Context, day time.Time) ([]ListOrde
 
 const listOrders = `-- name: ListOrders :many
 SELECT
-    o.id, o.uuid, o.day, o.number, o.made_by, o.made_at, o.received_at, o.customer_name, o.service, o.discount, o.discount_percent, o.total, o.payment, o.cash_received, o.sent_by,
-    e.name AS made_by
+    o.id, o.uuid, o.day, o.number, o.made_by, o.made_at, o.received_at, o.customer_name, o.service, o.discount, o.discount_percent, o.total, o.payment, o.cash_received, o.sent_by, o.cancelled_by, o.cancelled_at, o.cancel_reason,
+    e.name AS made_by,
+    c.name AS cancelled_by
 FROM orders o
 JOIN employees e ON e.id = o.made_by
+LEFT JOIN employees c ON c.id = o.cancelled_by
 WHERE o.day = $1
 ORDER BY o.made_at DESC, o.id DESC
 `
 
 type ListOrdersRow struct {
-	Order  Order
-	MadeBy string
+	Order       Order
+	MadeBy      string
+	CancelledBy *string
 }
 
-// The orders of a day, the latest first.
+// The orders of a day, the latest first, also the cancelled ones.
 func (q *Queries) ListOrders(ctx context.Context, day time.Time) ([]ListOrdersRow, error) {
 	rows, err := q.db.Query(ctx, listOrders, day)
 	if err != nil {
@@ -207,7 +236,11 @@ func (q *Queries) ListOrders(ctx context.Context, day time.Time) ([]ListOrdersRo
 			&i.Order.Payment,
 			&i.Order.CashReceived,
 			&i.Order.SentBy,
+			&i.Order.CancelledBy,
+			&i.Order.CancelledAt,
+			&i.Order.CancelReason,
 			&i.MadeBy,
+			&i.CancelledBy,
 		); err != nil {
 			return nil, err
 		}
@@ -217,4 +250,38 @@ func (q *Queries) ListOrders(ctx context.Context, day time.Time) ([]ListOrdersRo
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockOrder = `-- name: LockOrder :one
+SELECT id, uuid, day, number, made_by, made_at, received_at, customer_name, service, discount, discount_percent, total, payment, cash_received, sent_by, cancelled_by, cancelled_at, cancel_reason
+FROM orders
+WHERE uuid = $1
+FOR UPDATE
+`
+
+// Others who cancel it wait until the transaction is done.
+func (q *Queries) LockOrder(ctx context.Context, uuid string) (Order, error) {
+	row := q.db.QueryRow(ctx, lockOrder, uuid)
+	var i Order
+	err := row.Scan(
+		&i.ID,
+		&i.Uuid,
+		&i.Day,
+		&i.Number,
+		&i.MadeBy,
+		&i.MadeAt,
+		&i.ReceivedAt,
+		&i.CustomerName,
+		&i.Service,
+		&i.Discount,
+		&i.DiscountPercent,
+		&i.Total,
+		&i.Payment,
+		&i.CashReceived,
+		&i.SentBy,
+		&i.CancelledBy,
+		&i.CancelledAt,
+		&i.CancelReason,
+	)
+	return i, err
 }

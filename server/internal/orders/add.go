@@ -82,14 +82,10 @@ func (s *Service) add(ctx context.Context, by auth.User, uuid string, input Orde
 }
 
 func (s *Service) checkMaker(ctx context.Context, input OrderInput) error {
-	rights, err := s.queries.GetRights(ctx, input.MadeBy)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return apierror.Invalid("madeBy", "Karyawan ini tidak dikenal.")
-	}
+	granted, err := rightsOf(ctx, s.queries, input.MadeBy, "madeBy")
 	if err != nil {
 		return err
 	}
-	granted := auth.Granted(rights.IsOwner, rights.Permissions)
 	if input.Discount > 0 && !slices.Contains(granted, auth.GiveDiscounts) {
 		return errMayNotGiveDiscount
 	}

@@ -66,13 +66,20 @@ func dayOf(moment time.Time) string { return wib.Date(moment.Add(-dayStarts)) }
 
 func (s *Service) today(ctx context.Context) (Today, error) {
 	now := time.Now()
-	today := dayOf(now)
-	day, err := wib.At(today, "00:00")
+	day, err := wib.At(dayOf(now), "00:00")
 	if err != nil {
 		return Today{}, err
 	}
 	number, err := s.queries.GetLastOrderNumber(ctx, day)
-	return Today{Now: now, Day: today, LastNumber: number}, err
+	return Today{Now: now, Day: dayOf(now), LastNumber: number}, err
+}
+
+func (s *Service) listToday(ctx context.Context) ([]Order, error) {
+	day, err := wib.At(dayOf(time.Now()), "00:00")
+	if err != nil {
+		return nil, err
+	}
+	return List(ctx, s.queries, day)
 }
 
 // Erase removes the names of customers from old orders.

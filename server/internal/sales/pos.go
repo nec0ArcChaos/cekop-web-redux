@@ -2,12 +2,9 @@ package sales
 
 import (
 	"cmp"
-	"context"
 	"net/http"
 	"slices"
-	"time"
 
-	"ceritakopi/server/internal/dbgen"
 	"ceritakopi/server/internal/orders"
 	"ceritakopi/server/internal/platform/apierror"
 )
@@ -16,25 +13,25 @@ var errFromPOS = apierror.New(http.StatusConflict, "Penjualan di tanggal ini sud
 
 // POSSales is what the POS recorded for a day.
 type POSSales struct {
-	Items    []SoldItem     `json:"items" doc:"The most popular first. Something that had two prices is in it twice"`
-	Quantity int64          `json:"quantity"`
-	Total    int64          `json:"total" doc:"What customers paid, in rupiah"`
-	Discount int64          `json:"discount" doc:"How much less that is than the items cost"`
-	Cash     int64          `json:"cash" doc:"The part of the total that was paid in cash"`
-	QRIS     int64          `json:"qris" doc:"The part of the total that was paid with QRIS"`
-	Orders   []orders.Order `json:"orders" doc:"The latest first"`
+	Orders   int        `json:"orders" doc:"How many, without the cancelled ones"`
+	Items    []SoldItem `json:"items" doc:"The most popular first. Something that had two prices is in it twice"`
+	Quantity int64      `json:"quantity"`
+	Total    int64      `json:"total" doc:"What customers paid, in rupiah"`
+	Discount int64      `json:"discount" doc:"How much less that is than the items cost"`
+	Cash     int64      `json:"cash" doc:"The part of the total that was paid in cash"`
+	QRIS     int64      `json:"qris" doc:"The part of the total that was paid with QRIS"`
 }
 
-// posSales returns nil if there was no order that day.
-func posSales(ctx context.Context, queries *dbgen.Queries, day time.Time) (*POSSales, error) {
-	list, err := orders.List(ctx, queries, day)
-	if err != nil || len(list) == 0 {
-		return nil, err
-	}
-	sold := &POSSales{Orders: list}
+// addUp returns nil if there is no order that counts.
+func addUp(list []orders.Order) *POSSales {
+	sold := &POSSales{Items: []SoldItem{}}
 	type priced struct{ variantID, price int64 }
 	places := map[priced]int{}
 	for _, order := range list {
+		if order.Cancellation != nil {
+			continue
+		}
+		sold.Orders++
 		sold.Total += order.Total
 		sold.Discount += order.Discount
 		if order.Payment == "cash" {
@@ -53,6 +50,9 @@ func posSales(ctx context.Context, queries *dbgen.Queries, day time.Time) (*POSS
 			sold.Items = append(sold.Items, SoldItem(item))
 		}
 	}
+	if sold.Orders == 0 {
+		return nil
+	}
 	slices.SortFunc(sold.Items, func(a, b SoldItem) int {
 		return cmp.Or(
 			cmp.Compare(b.Quantity, a.Quantity),
@@ -60,5 +60,5 @@ func posSales(ctx context.Context, queries *dbgen.Queries, day time.Time) (*POSS
 			cmp.Compare(a.Price, b.Price),
 		)
 	})
-	return sold, nil
+	return sold
 }

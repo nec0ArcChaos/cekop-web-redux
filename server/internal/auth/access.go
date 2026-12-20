@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -12,16 +13,16 @@ import (
 
 // access says who may use a route.
 type access struct {
-	public     bool
-	ownerOnly  bool
-	permission Permission // empty if the route needs none
+	public      bool
+	ownerOnly   bool
+	permissions []Permission // one of these, or empty if the route needs none
 }
 
 func (a access) allows(user User) bool {
 	if a.ownerOnly {
 		return user.Owner
 	}
-	return a.permission == "" || user.May(a.permission)
+	return len(a.permissions) == 0 || slices.ContainsFunc(a.permissions, user.May)
 }
 
 const accessKey = "access"
@@ -33,9 +34,9 @@ func Public() map[string]any { return map[string]any{accessKey: access{public: t
 // SignedIn is for routes that every employee may use.
 func SignedIn() map[string]any { return map[string]any{accessKey: access{}} }
 
-// Require is for routes that need a permission.
-func Require(permission Permission) map[string]any {
-	return map[string]any{accessKey: access{permission: permission}}
+// Require is for routes that need a permission, or one of several.
+func Require(permission Permission, others ...Permission) map[string]any {
+	return map[string]any{accessKey: access{permissions: append(others, permission)}}
 }
 
 // OwnerOnly is for routes that cannot be opened up to another role, because

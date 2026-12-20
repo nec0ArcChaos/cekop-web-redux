@@ -1,6 +1,5 @@
 import type { Category } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@cerita-kopi/ui/button.tsx";
 import { closeDialog } from "@cerita-kopi/ui/close-dialog.ts";
@@ -10,8 +9,14 @@ import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { formatPrice } from "@cerita-kopi/ui/menu/format-price.ts";
 import { menuQuery } from "@cerita-kopi/ui/menu/menu-query.ts";
 import { SoldOut } from "@cerita-kopi/ui/menu/sold-out.tsx";
-import { listChoices, matches } from "@cerita-kopi/ui/menu/choices.ts";
+import {
+  listChoices,
+  matches,
+  searchMenu,
+} from "@cerita-kopi/ui/menu/choices.ts";
+import { SearchField } from "@cerita-kopi/ui/search-field.tsx";
 import { joinMenu } from "./menu-choices.ts";
+import list from "@cerita-kopi/ui/menu/menu-list.module.css";
 import styles from "./menu-window.module.css";
 
 type MenuWindowProps = {
@@ -34,23 +39,15 @@ export function MenuWindow({ chosen, onChoose, onClose }: MenuWindowProps) {
 
   return (
     <Dialog title="Pilih menu" onClose={onClose}>
-      <div className={styles.search}>
-        <div className={form.box}>
-          <Search className={form.searchIcon} size={20} aria-hidden="true" />
-          <input
-            ref={searchField}
-            className={form.search}
-            type="search"
-            aria-label="Cari menu"
-            placeholder="Cari menu"
-            autoComplete="off"
-            enterKeyHint="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
+      <div className={list.search}>
+        <SearchField
+          ref={searchField}
+          label="Cari menu"
+          value={search}
+          onChange={setSearch}
+        />
       </div>
-      <div className={styles.list}>
+      <div className={list.list}>
         <Loaded query={menu}>
           {(categories) => (
             <Choices
@@ -97,14 +94,7 @@ function Choices({ menu, search, before, names, onChange }: ChoicesProps) {
   const offMenu = before.filter(
     (name) => !known.has(name) && matches(name, search),
   );
-  const categories = all
-    .map(({ name: category, choices }) => ({
-      category,
-      choices: choices.filter(({ name }) =>
-        matches(`${category} ${name}`, search),
-      ),
-    }))
-    .filter(({ choices }) => choices.length > 0);
+  const categories = searchMenu(all, search);
 
   const boxFor = (name: string) => (
     <input
@@ -129,7 +119,7 @@ function Choices({ menu, search, before, names, onChange }: ChoicesProps) {
   return (
     <>
       {offMenu.length > 0 && (
-        <fieldset className={styles.category}>
+        <fieldset className={list.category}>
           <legend>Tidak ada di menu</legend>
           {offMenu.map((name) => (
             <label key={name} className={form.choiceWithEnd}>
@@ -139,8 +129,8 @@ function Choices({ menu, search, before, names, onChange }: ChoicesProps) {
           ))}
         </fieldset>
       )}
-      {categories.map(({ category, choices }) => (
-        <fieldset key={category} className={styles.category}>
+      {categories.map(({ name: category, choices }) => (
+        <fieldset key={category} className={list.category}>
           <legend>{category}</legend>
           {choices.map(({ id, name, price, soldOut }) => (
             <label key={id} className={form.choiceWithEnd}>

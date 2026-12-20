@@ -43,6 +43,7 @@ export type Report = Schemas["Report"];
 export type ItemTotal = Schemas["ItemTotal"];
 export type Order = Schemas["Order"];
 export type OrderInput = Schemas["OrderInput"];
+export type OrderCancellation = Schemas["CancellationInput"];
 export type OrderItemInput = Schemas["OrderItemInput"];
 export type Today = Schemas["Today"];
 

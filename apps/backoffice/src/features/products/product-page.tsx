@@ -7,8 +7,9 @@ import { Page, Section } from "../../components/page.tsx";
 import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { formatPrice } from "@cerita-kopi/ui/menu/format-price.ts";
 import { LoadProduct, type Found } from "./load-product.tsx";
-import { useSetProductActive, useSetSoldOut } from "./products.ts";
+import { useSetProductActive } from "./products.ts";
 import { SoldOut } from "@cerita-kopi/ui/menu/sold-out.tsx";
+import { useSetSoldOut } from "@cerita-kopi/ui/menu/use-set-sold-out.ts";
 
 export function ProductPage() {
   return <LoadProduct>{(found) => <ShowProduct {...found} />}</LoadProduct>;

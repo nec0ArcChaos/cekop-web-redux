@@ -18,7 +18,7 @@ export function DayPage() {
 
 function ShowDay({ day }: { day: DaySales }) {
   const user = useUser();
-  const { date, pos, version, sale, cancelled } = day;
+  const { date, pos, orders, version, sale, cancelled } = day;
   const cancel = useCancelSales(date);
   const form = `/penjualan/${date}/isi`;
 
@@ -68,7 +68,7 @@ function ShowDay({ day }: { day: DaySales }) {
         />
       )}
       {cancelled.length > 0 && <CancelledSection sales={cancelled} />}
-      {pos && <OrdersSection orders={pos.orders} />}
+      {orders.length > 0 && <OrdersSection orders={orders} />}
     </Page>
   );
 }

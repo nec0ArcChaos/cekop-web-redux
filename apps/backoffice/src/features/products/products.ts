@@ -6,7 +6,7 @@ import {
 } from "@cerita-kopi/api";
 import { menuQuery } from "@cerita-kopi/ui/menu/menu-query.ts";
 import { useMutation } from "@tanstack/react-query";
-import { useRefresh } from "../../lib/use-refresh.ts";
+import { useRefresh } from "@cerita-kopi/ui/use-refresh.ts";
 
 export function useAddProduct() {
   return useMutation({
@@ -30,19 +30,6 @@ export function useSetProductActive(id: number) {
         api.PUT("/products/{id}/active", {
           params: { path: { id } },
           body: { active },
-        }),
-      ),
-    ...useRefresh(menuQuery.queryKey),
-  });
-}
-
-export function useSetSoldOut(variantId: number) {
-  return useMutation({
-    mutationFn: (soldOut: boolean) =>
-      call(
-        api.PUT("/variants/{id}/sold-out", {
-          params: { path: { id: variantId } },
-          body: { soldOut },
         }),
       ),
     ...useRefresh(menuQuery.queryKey),

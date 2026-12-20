@@ -129,7 +129,7 @@ func expectSold(t *testing.T, sale *sales.Sale, want ...string) {
 func TestRecordADay(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
-	if got, want := cafe.get(day(0)), (sales.DaySales{Date: day(0), Cancelled: []sales.Sale{}}); !reflect.DeepEqual(got, want) {
+	if got, want := cafe.get(day(0)), (sales.DaySales{Date: day(0), Orders: []orders.Order{}, Cancelled: []sales.Sale{}}); !reflect.DeepEqual(got, want) {
 		t.Errorf("before anyone fills it in: got %+v, want %+v", got, want)
 	}
 
@@ -462,8 +462,15 @@ func (c cafe) order(id int, payment string, discount int64, sold sold) {
 	if payment == "cash" {
 		order.CashReceived = order.Total
 	}
-	path := fmt.Sprintf("/orders/0193e1a0-0000-7000-8000-%012d", id)
-	apitest.Expect(c.t, c.dika.Send(http.MethodPut, path, order), http.StatusNoContent, "")
+	apitest.Expect(c.t, c.dika.Send(http.MethodPut, orderPath(id), order), http.StatusNoContent, "")
+}
+
+func orderPath(id int) string { return fmt.Sprintf("/orders/0193e1a0-0000-7000-8000-%012d", id) }
+
+func (c cafe) cancelOrder(id int) {
+	c.t.Helper()
+	answer := c.dika.Send(http.MethodPut, orderPath(id)+"/cancellation", orders.CancellationInput{Reason: "Salah pesan"})
+	apitest.Expect(c.t, answer, http.StatusNoContent, "")
 }
 
 func TestOrdersCount(t *testing.T) {
@@ -482,9 +489,9 @@ func TestOrdersCount(t *testing.T) {
 	if pos := got.POS; pos.Quantity != 10 || pos.Total != 172000 || pos.Discount != 7000 || pos.Cash != 108000 || pos.QRIS != 64000 {
 		t.Errorf("got %+v", pos)
 	}
-	latest := got.POS.Orders[0]
-	if len(got.POS.Orders) != 3 || latest.Number != 3 || latest.MadeBy != "Dika" || latest.Total != 56000 || len(latest.Items) != 2 {
-		t.Errorf("orders %+v", got.POS.Orders)
+	latest := got.Orders[0]
+	if got.POS.Orders != 3 || len(got.Orders) != 3 || latest.Number != 3 || latest.MadeBy != "Dika" || latest.Total != 56000 || len(latest.Items) != 2 {
+		t.Errorf("orders %+v", got.Orders)
 	}
 
 	want := sales.DayTotal{Date: day(-1), Recorded: true, Quantity: 10, Total: 172000, Discount: 7000, Cash: 108000, QRIS: 64000}
@@ -530,5 +537,47 @@ func TestOrdersTakeThePlaceOfACount(t *testing.T) {
 	apitest.Expect(t, cafe.tryCancel(cafe.dika, day(-1), before.Version, "Sudah dari kasir"), http.StatusNoContent, "")
 	if got := total(); got != 60000 {
 		t.Errorf("after cancelling the count: %d, want 60000", got)
+	}
+}
+
+func TestCancelledOrdersDoNotCount(t *testing.T) {
+	t.Parallel()
+	cafe := open(t)
+	report := func() (sales.DayTotal, int) {
+		t.Helper()
+		got := apitest.Read[sales.Report](t, cafe.dika.Send(http.MethodGet, fmt.Sprintf("/sales/report?from=%s&to=%s", day(-1), day(-1)), nil))
+		return got.Days[0], len(got.Items)
+	}
+	counted := cafe.save(cafe.sari, day(-1), sold{"Latte, Dingin": 1}) // 22000
+	cafe.order(1, "cash", 0, sold{"Tubruk": 1})                        // 12000
+	cafe.order(2, "qris", 1000, sold{"Latte, Panas": 2})               // 39000
+
+	cafe.cancelOrder(2)
+	want := sales.DayTotal{Date: day(-1), Recorded: true, Quantity: 1, Total: 12000, Cash: 12000}
+	if total, items := report(); total != want || items != 1 {
+		t.Errorf("got %+v with %d items, want %+v", total, items, want)
+	}
+	got := cafe.get(day(-1))
+	if pos := got.POS; pos == nil || pos.Orders != 1 || pos.Total != 12000 || pos.QRIS != 0 || pos.Discount != 0 {
+		t.Errorf("got %+v", pos)
+	}
+	expectSold(t, &sales.Sale{Items: got.POS.Items}, "1 Tubruk @12000")
+	if len(got.Orders) != 2 || got.Orders[0].Cancellation == nil || got.Orders[1].Cancellation != nil {
+		t.Errorf("orders %+v", got.Orders)
+	}
+
+	// Without any order left, the count is all there is, so it can change again.
+	cafe.cancelOrder(1)
+	want = sales.DayTotal{Date: day(-1), Recorded: true, Quantity: 1, Total: 22000}
+	if total, items := report(); total != want || items != 1 {
+		t.Errorf("got %+v with %d items, want %+v", total, items, want)
+	}
+	if got := cafe.get(day(-1)); got.POS != nil || len(got.Orders) != 2 {
+		t.Errorf("got %+v", got)
+	}
+	edited := cafe.sari.Send(http.MethodPut, path(day(-1)), cafe.input(counted.Version, sold{"Tubruk": 5}))
+	apitest.Expect(t, edited, http.StatusNoContent, "")
+	if total, _ := report(); total.Total != 60000 {
+		t.Errorf("after a correction: %+v", total)
 	}
 }

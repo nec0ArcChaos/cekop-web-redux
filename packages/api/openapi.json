@@ -44,6 +44,29 @@
         ],
         "type": "object"
       },
+      "CancellationInput": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "Missing if it is now",
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "description": "ID of the employee who cancelled it. Missing if that is who sends it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "Category": {
         "additionalProperties": false,
         "properties": {
@@ -175,13 +198,20 @@
             "format": "date",
             "type": "string"
           },
+          "orders": {
+            "description": "All orders of the POS, the latest first",
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            },
+            "type": "array"
+          },
           "pos": {
             "$ref": "#/components/schemas/POSSales",
-            "description": "What the POS recorded. Missing if it had no orders"
+            "description": "What the POS sold. Missing if it had no orders that count"
           },
           "sale": {
             "$ref": "#/components/schemas/Sale",
-            "description": "What was filled in by hand. It only counts if the POS had no orders"
+            "description": "What was filled in by hand. It only counts if pos is missing"
           },
           "version": {
             "description": "Goes up with every change by hand to this day. Send it along to make the next one",
@@ -191,6 +221,7 @@
         },
         "required": [
           "date",
+          "orders",
           "version",
           "cancelled"
         ],
@@ -421,6 +452,15 @@
       "Order": {
         "additionalProperties": false,
         "properties": {
+          "cancellation": {
+            "$ref": "#/components/schemas/Cancellation",
+            "description": "Missing if the order counts"
+          },
+          "cashReceived": {
+            "description": "What the customer handed over. Only for cash",
+            "format": "int64",
+            "type": "integer"
+          },
           "customerName": {
             "description": "Empty if nobody asked, and after 30 days",
             "type": "string"
@@ -436,8 +476,8 @@
             "type": "integer"
           },
           "id": {
-            "format": "int64",
-            "type": "integer"
+            "format": "uuid",
+            "type": "string"
           },
           "items": {
             "items": {
@@ -661,11 +701,9 @@
             "type": "array"
           },
           "orders": {
-            "description": "The latest first",
-            "items": {
-              "$ref": "#/components/schemas/Order"
-            },
-            "type": "array"
+            "description": "How many, without the cancelled ones",
+            "format": "int64",
+            "type": "integer"
           },
           "qris": {
             "description": "The part of the total that was paid with QRIS",
@@ -683,13 +721,13 @@
           }
         },
         "required": [
+          "orders",
           "items",
           "quantity",
           "total",
           "discount",
           "cash",
-          "qris",
-          "orders"
+          "qris"
         ],
         "type": "object"
       },
@@ -2186,6 +2224,37 @@
         "summary": "Get all products by category"
       }
     },
+    "/orders": {
+      "get": {
+        "operationId": "list-orders-today",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the orders of today, the latest first"
+      }
+    },
     "/orders/today": {
       "get": {
         "operationId": "get-orders-today",
@@ -2257,6 +2326,49 @@
           }
         },
         "summary": "Save an order that has been paid"
+      }
+    },
+    "/orders/{id}/cancellation": {
+      "put": {
+        "description": "The order of an earlier day needs the permission for reports.",
+        "operationId": "cancel-order",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancellationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Cancel an order"
       }
     },
     "/products": {

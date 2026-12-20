@@ -193,6 +193,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the orders of today, the latest first */
+        get: operations["list-orders-today"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/today": {
         parameters: {
             query?: never;
@@ -223,6 +240,26 @@ export interface paths {
          * @description Sending the same order again changes nothing.
          */
         put: operations["add-order"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cancel an order
+         * @description The order of an earlier day needs the permission for reports.
+         */
+        put: operations["cancel-order"];
         post?: never;
         delete?: never;
         options?: never;
@@ -661,6 +698,19 @@ export interface components {
             by: string;
             reason: string;
         };
+        CancellationInput: {
+            /**
+             * Format: date-time
+             * @description Missing if it is now
+             */
+            at?: string;
+            /**
+             * Format: int64
+             * @description ID of the employee who cancelled it. Missing if that is who sends it
+             */
+            by?: number;
+            reason: string;
+        };
         Category: {
             /** Format: int64 */
             id: number;
@@ -703,9 +753,11 @@ export interface components {
             cancelled: components["schemas"]["Sale"][];
             /** Format: date */
             date: string;
-            /** @description What the POS recorded. Missing if it had no orders */
+            /** @description All orders of the POS, the latest first */
+            orders: components["schemas"]["Order"][];
+            /** @description What the POS sold. Missing if it had no orders that count */
             pos?: components["schemas"]["POSSales"];
-            /** @description What was filled in by hand. It only counts if the POS had no orders */
+            /** @description What was filled in by hand. It only counts if pos is missing */
             sale?: components["schemas"]["Sale"];
             /**
              * Format: int32
@@ -802,6 +854,13 @@ export interface components {
             username: string;
         };
         Order: {
+            /** @description Missing if the order counts */
+            cancellation?: components["schemas"]["Cancellation"];
+            /**
+             * Format: int64
+             * @description What the customer handed over. Only for cash
+             */
+            cashReceived?: number;
             /** @description Empty if nobody asked, and after 30 days */
             customerName: string;
             /**
@@ -814,8 +873,8 @@ export interface components {
              * @description Only if the discount was a percentage
              */
             discountPercent?: number;
-            /** Format: int64 */
-            id: number;
+            /** Format: uuid */
+            id: string;
             items: components["schemas"]["OrderItem"][];
             /** Format: date-time */
             madeAt: string;
@@ -915,8 +974,11 @@ export interface components {
             discount: number;
             /** @description The most popular first. Something that had two prices is in it twice */
             items: components["schemas"]["SoldItem"][];
-            /** @description The latest first */
-            orders: components["schemas"]["Order"][];
+            /**
+             * Format: int64
+             * @description How many, without the cancelled ones
+             */
+            orders: number;
             /**
              * Format: int64
              * @description The part of the total that was paid with QRIS
@@ -1717,6 +1779,35 @@ export interface operations {
             };
         };
     };
+    "list-orders-today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "get-orders-today": {
         parameters: {
             query?: never;
@@ -1759,6 +1850,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["OrderInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "cancel-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancellationInput"];
             };
         };
         responses: {

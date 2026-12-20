@@ -58,6 +58,7 @@ beforeEach(() => {
 function connect(user = sari) {
   answer("GET /api/me", { body: user });
   answer("GET /api/menu", { body: menu });
+  answer("GET /api/orders", { body: [] });
   answer("GET /api/orders/today", {
     body: { now: new Date(), day: dayOf(new Date()), lastNumber: 6 },
   });

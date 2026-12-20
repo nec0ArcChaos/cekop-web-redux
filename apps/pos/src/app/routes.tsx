@@ -2,9 +2,12 @@ import { LoginPage } from "@cerita-kopi/ui/auth/login-page.tsx";
 import { RequireLogin } from "@cerita-kopi/ui/auth/require-login.tsx";
 import { CrashedPage } from "@cerita-kopi/ui/problem.tsx";
 import { Navigate, type RouteObject } from "react-router";
+import { HistoryPage } from "../features/history/history-page.tsx";
+import { PastOrderPage } from "../features/history/past-order-page.tsx";
+import { OrderPage } from "../features/order/order-page.tsx";
 import { WaitingForLogin } from "../features/outbox/outbox.tsx";
-import { HomePage } from "./home-page.tsx";
 import { Layout } from "./layout.tsx";
+import { RequireOrders } from "./require-orders.tsx";
 
 export const routes: RouteObject[] = [
   {
@@ -22,7 +25,16 @@ export const routes: RouteObject[] = [
             <Layout />
           </RequireLogin>
         ),
-        children: [{ path: "/", element: <HomePage /> }],
+        children: [
+          {
+            element: <RequireOrders />,
+            children: [
+              { path: "/", element: <OrderPage /> },
+              { path: "/riwayat", element: <HistoryPage /> },
+              { path: "/riwayat/:id", element: <PastOrderPage /> },
+            ],
+          },
+        ],
       },
       { path: "*", element: <Navigate to="/" replace /> },
     ],

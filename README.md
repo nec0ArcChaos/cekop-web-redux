@@ -130,7 +130,7 @@ When filled in by hand, an item counts for the price it has when it is first fil
 
 The permission **Penjualan** opens today and yesterday. Admins, bartenders and cashiers have it from the start. With **Laporan penjualan**, someone also sees the earlier days and the income per month, and can correct or cancel any day. Owners and admins have that. Cancelling needs a reason. What was cancelled no longer counts, but it stays on the page of that day.
 
-When a day has both orders and a count by hand, only the orders count, and the count cannot be changed any more. The database does this in the views of `server/db/migrations/00012_day_totals.sql`, which the reports use as well.
+When a day has both orders and a count by hand, only the orders count, and the count cannot be changed any more. The database does this in the views `sold_items` and `day_totals`, which the reports use as well. Their latest version is in `server/db/migrations/00014_order_cancellations.sql`.
 
 ### Sales reports
 
@@ -150,7 +150,8 @@ After the first visit the pages stay on the tablet, so the app also opens withou
 
 The POS also sells without internet. Every paid order is first saved on the tablet and then sent, and the POS keeps trying until the server has it. The top of the screen shows how many orders did not get through. Tapping that lists them, with the reason if the server refused one. A refused order stays on the tablet until it is sent again with **Kirim sekarang**.
 
-- The order on the screen, the menu and the login are kept as well, so the app opens where it was. Logging in and out do need internet.
+- The order on the screen, the menu, the orders of today and the login are kept as well, so the app opens where it was. Logging in and out, and marking what is sold out, do need internet.
+- Cancelling an order works the same way: it is saved on the tablet first, and then sent.
 - If the login has ended by the time there is internet again, the orders are sent after the next login. They still count for whoever made them.
 - The tablet numbers the orders itself, so two tablets that are offline both use the same numbers.
 - Orders that were not sent yet are only on the tablet. Removing the app or clearing its data loses them.
@@ -174,6 +175,10 @@ The POS works out the total and the server checks it, so both do the same sum: `
 
 The orders show up in **Penjualan** and **Laporan** within a minute.
 
+**Riwayat** in the POS lists the orders of today with their receipts. Whoever takes orders can cancel one there, with a reason. The order of an earlier day can only be cancelled in the back office, on the page of that day in **Penjualan**, by someone with **Laporan penjualan**. A cancelled order stays on record and keeps its number, but no longer counts. If a day has no other orders, its count by hand counts again and can be changed.
+
+With **Tandai habis**, the POS marks what has run out. It is the same mark as in **Produk**, so it shows on every device.
+
 ### Changing the API or the database
 
 Run `pnpm generate` after changing an API route, a query or a migration, and commit what it writes. It updates `server/internal/dbgen` and `packages/api`, so the type check shows every place that has to change too.
@@ -186,7 +191,7 @@ Every API route says who may use it in its `Metadata`:
 | ------------------ | ---------------------------------------------------- |
 | `auth.Public()`    | Everyone, also without logging in                    |
 | `auth.SignedIn()`  | Every employee                                       |
-| `auth.Require(…)`  | Employees whose role has that permission             |
+| `auth.Require(…)`  | Employees whose role has (one of) the permissions    |
 | `auth.OwnerOnly()` | Owners, for what must not be given to any other role |
 
 The server refuses a route without a rule. A test points it out, and also finds routes that need no permission by mistake.

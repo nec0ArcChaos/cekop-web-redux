@@ -24,6 +24,21 @@ FROM employees e
 JOIN roles r ON r.id = e.role_id
 WHERE e.id = $1;
 
+-- name: LockOrder :one
+-- Others who cancel it wait until the transaction is done.
+SELECT *
+FROM orders
+WHERE uuid = $1
+FOR UPDATE;
+
+-- name: CancelOrder :exec
+UPDATE orders
+SET
+    cancelled_by = @cancelled_by::bigint,
+    cancelled_at = @cancelled_at::timestamptz,
+    cancel_reason = @reason::text
+WHERE id = @id;
+
 -- name: GetLastOrderNumber :one
 SELECT coalesce(max(number), 0)::integer
 FROM orders
@@ -35,12 +50,14 @@ SET customer_name = ''
 WHERE made_at < $1 AND customer_name <> '';
 
 -- name: ListOrders :many
--- The orders of a day, the latest first.
+-- The orders of a day, the latest first, also the cancelled ones.
 SELECT
     sqlc.embed(o),
-    e.name AS made_by
+    e.name AS made_by,
+    c.name AS cancelled_by
 FROM orders o
 JOIN employees e ON e.id = o.made_by
+LEFT JOIN employees c ON c.id = o.cancelled_by
 WHERE o.day = $1
 ORDER BY o.made_at DESC, o.id DESC;
 

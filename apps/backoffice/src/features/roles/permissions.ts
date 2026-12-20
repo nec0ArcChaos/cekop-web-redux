@@ -27,7 +27,7 @@ const texts: Record<Permission, { label: string; hint: string }> = {
   },
   orders: {
     label: "Kasir (POS)",
-    hint: "Buat pesanan dan terima pembayarannya di aplikasi kasir.",
+    hint: "Buat pesanan, terima pembayarannya, dan batalkan pesanan hari itu di aplikasi kasir.",
   },
   discounts: {
     label: "Diskon",

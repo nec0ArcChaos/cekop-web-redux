@@ -5,16 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import { CloudOff } from "lucide-react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { formatMoment } from "../../lib/moments.ts";
 import { calculate } from "../order/order.ts";
+import { nameOf } from "../payment/payment.ts";
 import type { WaitingOrder } from "./storage.ts";
 import { useOutbox, waitingQuery } from "./use-outbox.ts";
 import styles from "./outbox.module.css";
-
-const time = new Intl.DateTimeFormat("id-ID", {
-  dateStyle: "short",
-  timeStyle: "short",
-  timeZone: "Asia/Jakarta",
-});
 
 /** Sends the orders. It only shows something if that does not work. */
 export function Outbox() {
@@ -45,7 +41,7 @@ export function Outbox() {
                   <p>
                     {failure
                       ? "Pesanan ini tersimpan di perangkat ini, dan terkirim sendiri begitu server bisa dihubungi. Kamu tetap bisa berjualan."
-                      : "Server menolak pesanan ini, tapi pesanannya tetap tersimpan di perangkat ini. Bereskan dulu alasannya, lalu kirim lagi."}
+                      : "Server menolaknya, tapi semuanya tetap tersimpan di perangkat ini. Bereskan dulu alasannya, lalu kirim lagi."}
                   </p>
                   <ul className={styles.orders}>
                     {stuck.map((order) => (
@@ -71,15 +67,15 @@ export function Outbox() {
 }
 
 function OrderRow({ order: paid }: { order: WaitingOrder }) {
-  const { number, madeAt, order, refused } = paid;
+  const { madeAt, order, cancellation, refused } = paid;
   return (
     <li>
       <div>
-        <p className={styles.number}>
-          Pesanan {number}
-          {order.customerName.trim() && `, ${order.customerName}`}
-        </p>
-        <p className={styles.small}>{time.format(madeAt)}</p>
+        <p className={styles.number}>{nameOf(paid)}</p>
+        <p className={styles.small}>{formatMoment(madeAt)}</p>
+        {cancellation && (
+          <p className={styles.small}>Dibatalkan: {cancellation.reason}</p>
+        )}
         {refused && <p className={styles.refused}>Ditolak: {refused}</p>}
       </div>
       <p>{formatRupiah(calculate(order).total)}</p>

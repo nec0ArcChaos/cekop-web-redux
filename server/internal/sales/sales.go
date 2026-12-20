@@ -11,6 +11,7 @@ import (
 
 	"ceritakopi/server/internal/auth"
 	"ceritakopi/server/internal/dbgen"
+	"ceritakopi/server/internal/orders"
 	"ceritakopi/server/internal/platform/apierror"
 	"ceritakopi/server/internal/platform/wib"
 )
@@ -45,25 +46,26 @@ type DayTotal struct {
 	QRIS     int64  `json:"qris" doc:"The part of the total that was paid with QRIS. Only the POS knows it"`
 }
 
-// DaySales is everything that was recorded for a day. If the POS had orders, only
-// those count.
+// DaySales is everything that was recorded for a day. If the POS had orders that
+// were not cancelled, only those count.
 type DaySales struct {
-	Date      string    `json:"date" format:"date"`
-	POS       *POSSales `json:"pos,omitempty" doc:"What the POS recorded. Missing if it had no orders"`
-	Version   int32     `json:"version" doc:"Goes up with every change by hand to this day. Send it along to make the next one"`
-	Sale      *Sale     `json:"sale,omitempty" doc:"What was filled in by hand. It only counts if the POS had no orders"`
-	Cancelled []Sale    `json:"cancelled" doc:"What was filled in before, but does not count any more"`
+	Date      string         `json:"date" format:"date"`
+	POS       *POSSales      `json:"pos,omitempty" doc:"What the POS sold. Missing if it had no orders that count"`
+	Orders    []orders.Order `json:"orders" doc:"All orders of the POS, the latest first"`
+	Version   int32          `json:"version" doc:"Goes up with every change by hand to this day. Send it along to make the next one"`
+	Sale      *Sale          `json:"sale,omitempty" doc:"What was filled in by hand. It only counts if pos is missing"`
+	Cancelled []Sale         `json:"cancelled" doc:"What was filled in before, but does not count any more"`
 }
 
 // Sale is what someone recorded as sold.
 type Sale struct {
-	ID           int64         `json:"id"`
-	Items        []SoldItem    `json:"items" doc:"The most popular first"`
-	Quantity     int64         `json:"quantity"`
-	Total        int64         `json:"total" doc:"In rupiah"`
-	SavedBy      string        `json:"savedBy" doc:"Name of the employee who saved it last"`
-	SavedAt      time.Time     `json:"savedAt"`
-	Cancellation *Cancellation `json:"cancellation,omitempty"`
+	ID           int64                `json:"id"`
+	Items        []SoldItem           `json:"items" doc:"The most popular first"`
+	Quantity     int64                `json:"quantity"`
+	Total        int64                `json:"total" doc:"In rupiah"`
+	SavedBy      string               `json:"savedBy" doc:"Name of the employee who saved it last"`
+	SavedAt      time.Time            `json:"savedAt"`
+	Cancellation *orders.Cancellation `json:"cancellation,omitempty"`
 }
 
 type SoldItem struct {
@@ -80,12 +82,6 @@ func (i SoldItem) name() string {
 		return i.Product
 	}
 	return i.Product + ", " + i.Variant
-}
-
-type Cancellation struct {
-	By     string    `json:"by" doc:"Name of the employee who cancelled it"`
-	At     time.Time `json:"at"`
-	Reason string    `json:"reason"`
 }
 
 // checkDay reports whether the user can open a day. Without the permission for
@@ -163,12 +159,12 @@ func getDay(ctx context.Context, queries *dbgen.Queries, date string) (DaySales,
 		return DaySales{}, err
 	}
 
-	pos, err := posSales(ctx, queries, day)
+	fromPOS, err := orders.List(ctx, queries, day)
 	if err != nil {
 		return DaySales{}, err
 	}
 
-	found := DaySales{Date: date, POS: pos, Cancelled: []Sale{}}
+	found := DaySales{Date: date, POS: addUp(fromPOS), Orders: fromPOS, Cancelled: []Sale{}}
 	for _, row := range rows {
 		sale := Sale{ID: row.Sale.ID, Items: []SoldItem{}, SavedBy: row.SavedBy, SavedAt: row.Sale.SavedAt}
 		for _, item := range items {
@@ -189,7 +185,7 @@ func getDay(ctx context.Context, queries *dbgen.Queries, date string) (DaySales,
 			found.Sale = &sale
 			continue
 		}
-		sale.Cancellation = &Cancellation{
+		sale.Cancellation = &orders.Cancellation{
 			By:     *row.CancelledBy,
 			At:     *row.Sale.CancelledAt,
 			Reason: *row.Sale.CancelReason,

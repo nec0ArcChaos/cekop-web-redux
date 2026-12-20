@@ -7,7 +7,7 @@ import {
   type ReservationWebsite,
 } from "@cerita-kopi/api";
 import { queryOptions, useMutation } from "@tanstack/react-query";
-import { useRefresh } from "../../lib/use-refresh.ts";
+import { useRefresh } from "@cerita-kopi/ui/use-refresh.ts";
 import { reservationsKey } from "../reservations/reservations.ts";
 
 export const settingsQuery = queryOptions({

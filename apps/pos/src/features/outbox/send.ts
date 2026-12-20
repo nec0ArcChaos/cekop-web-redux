@@ -1,7 +1,12 @@
 import { api, ApiError, call, type OrderInput } from "@cerita-kopi/api";
 import { calculate, percentOf } from "../order/order.ts";
-import type { PaidOrder } from "../payment/payment.ts";
-import { listWaiting, removeSent, saveRefusal } from "./storage.ts";
+import type { PaidOrder, PastOrder } from "../payment/payment.ts";
+import {
+  listWaiting,
+  removeSent,
+  saveRefusal,
+  type WaitingOrder,
+} from "./storage.ts";
 
 const TIMEOUT = 20_000;
 
@@ -10,20 +15,17 @@ const TIMEOUT = 20_000;
  * hearing about it is sent again, and the server then keeps the first. Returns
  * whether the server refused any.
  */
-export async function sendWaiting({ again }: { again: boolean }) {
+export async function sendWaiting(
+  { again }: { again: boolean },
+  onSent: (order: PastOrder) => void,
+) {
   let refusals = false;
   let failure: ApiError | undefined;
 
   for (const order of await listWaiting()) {
     if (order.refused && !again) continue;
     try {
-      await call(
-        api.PUT("/orders/{id}", {
-          params: { path: { id: order.id } },
-          body: toInput(order),
-          signal: AbortSignal.timeout(TIMEOUT),
-        }),
-      );
+      await send(order);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       if (isRefusal(error)) {
@@ -36,10 +38,34 @@ export async function sendWaiting({ again }: { again: boolean }) {
       failure = error;
       continue;
     }
-    await removeSent(order.id);
+    onSent(order);
+    await removeSent(order);
   }
   if (failure) throw failure;
   return refusals;
+}
+
+async function send(order: WaitingOrder) {
+  const params = { path: { id: order.id } };
+  if (!order.sent) {
+    await call(
+      api.PUT("/orders/{id}", {
+        params,
+        body: toInput(order),
+        signal: AbortSignal.timeout(TIMEOUT),
+      }),
+    );
+  }
+  if (order.cancellation) {
+    const { by, at, reason } = order.cancellation;
+    await call(
+      api.PUT("/orders/{id}/cancellation", {
+        params,
+        body: { by: by.id, at: at.toISOString(), reason },
+        signal: AbortSignal.timeout(TIMEOUT),
+      }),
+    );
+  }
 }
 
 /** Whether it is about the order, and not about who is logged in or how busy it is. */

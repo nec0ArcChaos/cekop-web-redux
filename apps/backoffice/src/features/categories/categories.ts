@@ -1,6 +1,6 @@
 import { api, call, type CategoryInput } from "@cerita-kopi/api";
 import { useMutation } from "@tanstack/react-query";
-import { useRefresh } from "../../lib/use-refresh.ts";
+import { useRefresh } from "@cerita-kopi/ui/use-refresh.ts";
 import { menuQuery } from "@cerita-kopi/ui/menu/menu-query.ts";
 
 export function useAddCategory() {

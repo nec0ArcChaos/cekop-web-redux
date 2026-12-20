@@ -12,6 +12,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { MenuPanel } from "../menu/menu-panel.tsx";
+import { SoldOutButton } from "../menu/sold-out-button.tsx";
 import { readTill, saveTill, type Till } from "../outbox/storage.ts";
 import { PaymentWindow } from "../payment/payment-window.tsx";
 import type { Payment } from "../payment/payment.ts";
@@ -33,9 +34,9 @@ import styles from "./order-page.module.css";
 const tillQuery = queryOptions({
   queryKey: ["till"],
   queryFn: readTill,
-  // Only read when the page opens. After that, the page knows better.
+  // Read every time the page opens. After that, the page knows better.
   staleTime: Infinity,
-  gcTime: 0,
+  refetchOnMount: "always",
 });
 
 export function OrderPage() {
@@ -43,6 +44,8 @@ export function OrderPage() {
   const menu = useQuery(menuQuery);
   usePageTitle("Kasir");
 
+  // What is there before that is from the last time the page was open.
+  if (!till.isFetchedAfterMount) return <Waiting />;
   return (
     <Loaded query={till}>
       {(saved) => (
@@ -132,9 +135,12 @@ function OrderForm({
   return (
     <div className={styles.page} data-showing={showing}>
       <section className={styles.menu}>
-        <h1 ref={menuTitle} tabIndex={-1}>
-          Menu
-        </h1>
+        <div className={styles.title}>
+          <h1 ref={menuTitle} tabIndex={-1}>
+            Menu
+          </h1>
+          <SoldOutButton menu={menu} />
+        </div>
         <MenuPanel
           menu={menu}
           items={items}
