@@ -1,0 +1,23 @@
+{
+  "name": "@cerita-kopi/excel",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "lint": "oxlint"
+  },
+  "dependencies": {
+    "fflate": "0.8.4"
+  },
+  "devDependencies": {
+    "jsdom": "31.2.0",
+    "oxlint": "^1.94.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -540,6 +540,96 @@
         ],
         "type": "object"
       },
+      "MenuChanges": {
+        "additionalProperties": false,
+        "properties": {
+          "newCategories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "products": {
+            "description": "The ones that are new or different, in the order of the file",
+            "items": {
+              "$ref": "#/components/schemas/ProductChange"
+            },
+            "type": "array"
+          },
+          "unchanged": {
+            "description": "How many products in the file stay the same",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "products",
+          "unchanged",
+          "newCategories"
+        ],
+        "type": "object"
+      },
+      "MenuImport": {
+        "additionalProperties": false,
+        "properties": {
+          "dryRun": {
+            "description": "Only say what would change, and save nothing",
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MenuRow"
+            },
+            "maxItems": 2000,
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "type": "object"
+      },
+      "MenuRow": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "description": "The same for every variant of a product",
+            "type": "boolean"
+          },
+          "category": {
+            "description": "A category that does not exist yet is added",
+            "maxLength": 50,
+            "type": "string"
+          },
+          "code": {
+            "description": "Of a variant that is already there, such as M-0012. Leave it out for a new one",
+            "maxLength": 20,
+            "type": "string"
+          },
+          "price": {
+            "description": "In rupiah. 0 keeps the price there is, or leaves a new variant without one",
+            "format": "int64",
+            "maximum": 10000000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "product": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "variant": {
+            "maxLength": 50,
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "product",
+          "price",
+          "active"
+        ],
+        "type": "object"
+      },
       "Order": {
         "additionalProperties": false,
         "properties": {
@@ -879,6 +969,51 @@
           "version",
           "name",
           "active",
+          "variants"
+        ],
+        "type": "object"
+      },
+      "ProductChange": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "category": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "new": {
+            "type": "boolean"
+          },
+          "oldCategory": {
+            "description": "Set if it moves to another category",
+            "type": "string"
+          },
+          "oldName": {
+            "description": "Set if it gets another name",
+            "type": "string"
+          },
+          "switched": {
+            "description": "Whether it is sold again, or no longer",
+            "type": "boolean"
+          },
+          "variants": {
+            "description": "Only the ones that are new or different",
+            "items": {
+              "$ref": "#/components/schemas/VariantChange"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "category",
+          "new",
+          "active",
+          "switched",
           "variants"
         ],
         "type": "object"
@@ -1814,6 +1949,10 @@
       "Variant": {
         "additionalProperties": false,
         "properties": {
+          "code": {
+            "description": "Never changes, such as M-0012. The menu file and the POS know the variant by it",
+            "type": "string"
+          },
           "id": {
             "format": "int64",
             "type": "integer"
@@ -1833,9 +1972,40 @@
         },
         "required": [
           "id",
+          "code",
           "name",
           "price",
           "soldOut"
+        ],
+        "type": "object"
+      },
+      "VariantChange": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "new": {
+            "type": "boolean"
+          },
+          "oldName": {
+            "description": "Set if it gets another name",
+            "type": "string"
+          },
+          "oldPrice": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "price": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "new",
+          "oldPrice",
+          "price"
         ],
         "type": "object"
       },
@@ -2389,6 +2559,45 @@
           }
         },
         "summary": "Get all products by category"
+      }
+    },
+    "/menu/import": {
+      "post": {
+        "description": "Products are found by the codes of their variants, or else by name. Variants that are not in the file stay as they are.",
+        "operationId": "import-menu",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MenuImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuChanges"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Save the rows of a menu file, all of them or none"
       }
     },
     "/orders": {

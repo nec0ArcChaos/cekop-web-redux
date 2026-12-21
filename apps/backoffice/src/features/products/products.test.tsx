@@ -16,8 +16,8 @@ const latte: Product = {
   name: "Latte",
   active: true,
   variants: [
-    { id: 31, name: "Panas", price: 20_000, soldOut: false },
-    { id: 32, name: "Dingin", price: 22_000, soldOut: false },
+    { id: 31, code: "M-0031", name: "Panas", price: 20_000, soldOut: false },
+    { id: 32, code: "M-0032", name: "Dingin", price: 22_000, soldOut: false },
   ],
 };
 const soldOutIced: Product = {
@@ -29,7 +29,9 @@ const tubruk: Product = {
   version: 1,
   name: "Tubruk",
   active: true,
-  variants: [{ id: 51, name: "", price: 12_000, soldOut: true }],
+  variants: [
+    { id: 51, code: "M-0051", name: "", price: 12_000, soldOut: true },
+  ],
 };
 const bread: Product = {
   id: 8,
@@ -37,8 +39,8 @@ const bread: Product = {
   name: "Roti bakar",
   active: true,
   variants: [
-    { id: 81, name: "Cokelat", price: 0, soldOut: false },
-    { id: 82, name: "Keju", price: 15_000, soldOut: false },
+    { id: 81, code: "M-0081", name: "Cokelat", price: 0, soldOut: false },
+    { id: 82, code: "M-0082", name: "Keju", price: 15_000, soldOut: false },
   ],
 };
 const mocha: Product = {
@@ -46,7 +48,9 @@ const mocha: Product = {
   version: 2,
   name: "Mocha",
   active: false,
-  variants: [{ id: 41, name: "", price: 25_000, soldOut: true }],
+  variants: [
+    { id: 41, code: "M-0041", name: "", price: 25_000, soldOut: true },
+  ],
 };
 
 /** What the server answers if the café has these products. */
@@ -107,6 +111,7 @@ test("shows every employee what the café sells", async () => {
     "TubrukRp 12.000 Habis",
     "Makanan",
     "Roti bakarCokelat: Belum ada harga Keju: Rp 15.000",
+    "Menu dalam Excel",
   ]);
   expect(screen.queryByRole("link", { name: "Tambah" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Kategori" })).toBeNull();
@@ -114,7 +119,7 @@ test("shows every employee what the café sells", async () => {
 
 test("lists separately what the café no longer sells", async () => {
   openPage("/produk", lina);
-  expect((await listed()).slice(-2)).toEqual([
+  expect((await listed()).slice(-3, -1)).toEqual([
     "Tidak dijual lagi",
     "MochaRp 25.000",
   ]);

@@ -105,6 +105,7 @@ type ProductVariant struct {
 	Price     int64
 	SoldOut   bool
 	Active    bool
+	Code      string
 }
 
 type Reservation struct {

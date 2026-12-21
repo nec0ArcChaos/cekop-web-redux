@@ -10,7 +10,9 @@ const mocha: Product = {
   version: 2,
   name: "Mocha",
   active: false,
-  variants: [{ id: 41, name: "", price: 25_000, soldOut: false }],
+  variants: [
+    { id: 41, code: "M-0041", name: "", price: 25_000, soldOut: false },
+  ],
 };
 const coffee: Category = { id: 1, name: "Kopi", products: [mocha] };
 const food: Category = { id: 3, name: "Makanan", products: [] };

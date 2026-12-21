@@ -54,6 +54,15 @@ func (s *Service) Register(api huma.API) {
 	}, s.handleSetActive)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "import-menu",
+		Method:      http.MethodPost,
+		Path:        "/menu/import",
+		Summary:     "Save the rows of a menu file, all of them or none",
+		Description: "Products are found by the codes of their variants, or else by name. Variants that are not in the file stay as they are.",
+		Metadata:    auth.Require(auth.ManageProducts),
+	}, s.handleImport)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "add-category",
 		Method:      http.MethodPost,
 		Path:        "/categories",
@@ -88,6 +97,18 @@ func (s *Service) handleMenu(ctx context.Context, _ *struct{}) (*menuOutput, err
 		return nil, err
 	}
 	return &menuOutput{Body: menu}, nil
+}
+
+type importOutput struct {
+	Body MenuChanges
+}
+
+func (s *Service) handleImport(ctx context.Context, input *struct{ Body MenuImport }) (*importOutput, error) {
+	changes, err := s.importMenu(ctx, auth.CurrentUser(ctx), input.Body)
+	if err != nil {
+		return nil, err
+	}
+	return &importOutput{Body: changes}, nil
 }
 
 type setSoldOutInput struct {

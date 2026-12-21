@@ -10,6 +10,7 @@ The public website, back office and point of sale for Cerita Kopi. The back offi
 | `server`          | API, and the only program that connects to PostgreSQL | http://localhost:8080         |
 | `packages/api`    | API client for the back office and the POS            |                               |
 | `packages/ui`     | Buttons, forms, colors and the login that both use    |                               |
+| `packages/excel`  | Excel files that the apps exchange                    |                               |
 
 ## Requirements
 
@@ -119,6 +120,16 @@ The menu is on the page **Produk**. Every product is in one category and has at 
 Changing the menu needs the permission **Produk**, and changing a price also needs **Harga produk**. Owners and admins have both. Someone who only has the first can still add a product, and its price is filled in later.
 
 A product that the café stops selling is switched off instead of deleted, so its history stays and it can come back. A variant that someone removes stays in the database for the same reason.
+
+Every variant has a code, such as `M-0012`. It comes from the variant's id, so it never changes and is never used twice. The menu file and the POS know a variant by it.
+
+### Excel files
+
+Menus, and later sales and expenses, move between the apps as `.xlsx` files. Each kind of file is described once in `packages/excel`, with its columns and the text of its sheet **Petunjuk**. Exporting, the empty template and importing all use that description, so they always match. To add a kind of file, add a description like `packages/excel/src/menu.ts`.
+
+The files are written and read by our own small code on top of [fflate](https://github.com/101arrowz/fflate), which only zips. Text is always written as text, so a cell that starts with `=` is never a formula. A file is checked completely before anything is saved, and every mistake names its row and column.
+
+On **Produk**, everyone can download the menu for the cashier. Whoever may change products can also import a menu file: the back office shows what would change, and saves it only after **Simpan perubahan**. Products are found by the codes of their variants, or else by name. A row without a code is a new variant. Variants that are not in the file stay as they are, and a price of 0 keeps the price there is. Changing a price still needs **Harga produk**.
 
 ### Sales
 

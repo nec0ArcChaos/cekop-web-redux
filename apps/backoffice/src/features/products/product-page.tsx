@@ -59,7 +59,7 @@ type VariantRowProps = {
 };
 
 function VariantRow({ variant, active }: VariantRowProps) {
-  const { id, name, price, soldOut } = variant;
+  const { id, code, name, price, soldOut } = variant;
   const setSoldOut = useSetSoldOut(id);
 
   return (
@@ -67,7 +67,8 @@ function VariantRow({ variant, active }: VariantRowProps) {
       title={name || formatPrice(price)}
       note={
         <>
-          {name && formatPrice(price)} {active && soldOut && <SoldOut />}
+          {name && `${formatPrice(price)}, `}kode {code}{" "}
+          {active && soldOut && <SoldOut />}
         </>
       }
       action={

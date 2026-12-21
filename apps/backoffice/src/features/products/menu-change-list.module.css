@@ -1,0 +1,15 @@
+.products {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.notes {
+  padding-left: 1.25rem;
+  color: var(--ink-soft);
+}

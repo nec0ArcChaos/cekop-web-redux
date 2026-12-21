@@ -47,6 +47,7 @@ type Product struct {
 
 type Variant struct {
 	ID      int64  `json:"id"`
+	Code    string `json:"code" doc:"Never changes, such as M-0012. The menu file and the POS know the variant by it"`
 	Name    string `json:"name" doc:"Empty if it is the only one"`
 	Price   int64  `json:"price" doc:"In rupiah. 0 if nobody has set it, so it cannot be sold yet"`
 	SoldOut bool   `json:"soldOut"`
@@ -119,6 +120,7 @@ func (s *Service) menu(ctx context.Context) ([]Category, error) {
 	for _, row := range variants {
 		byProduct[row.ProductID] = append(byProduct[row.ProductID], Variant{
 			ID:      row.ID,
+			Code:    row.Code,
 			Name:    row.Name,
 			Price:   row.Price,
 			SoldOut: row.SoldOut,

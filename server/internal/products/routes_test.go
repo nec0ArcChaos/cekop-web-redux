@@ -116,6 +116,9 @@ func TestMenu(t *testing.T) {
 	if latte.Version == 0 || latte.Variants[0].ID == 0 {
 		t.Errorf("nobody can change %+v", latte)
 	}
+	if code := latte.Variants[1].Code; code != fmt.Sprintf("M-%04d", latte.Variants[1].ID) {
+		t.Errorf("the code is %q", code)
+	}
 	apitest.Expect(t, cafe.dika.Send(http.MethodPut, path(latte)+"/active", map[string]any{"active": false}), http.StatusNoContent, "")
 
 	var got []string
@@ -192,8 +195,8 @@ func TestEditProduct(t *testing.T) {
 
 	got := cafe.category("Non-kopi").Products[0]
 	want := products.Product{ID: latte.ID, Version: latte.Version + 1, Name: "Kopi latte", Active: true, Variants: []products.Variant{
-		{ID: iced.ID, Name: "Es", Price: 23000, SoldOut: true},
-		{ID: got.Variants[1].ID, Name: "Es besar", Price: 28000},
+		{ID: iced.ID, Code: iced.Code, Name: "Es", Price: 23000, SoldOut: true},
+		{ID: got.Variants[1].ID, Code: got.Variants[1].Code, Name: "Es besar", Price: 28000},
 	}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)

@@ -37,7 +37,9 @@ const menu: Category[] = [
         name: "Tubruk",
         active: true,
         version: 1,
-        variants: [{ id: 11, name: "", price: 12_500, soldOut: false }],
+        variants: [
+          { id: 11, code: "M-0011", name: "", price: 12_500, soldOut: false },
+        ],
       },
     ],
   },

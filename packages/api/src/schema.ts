@@ -230,6 +230,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/menu/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save the rows of a menu file, all of them or none
+         * @description Products are found by the codes of their variants, or else by name. Variants that are not in the file stay as they are.
+         */
+        post: operations["import-menu"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders": {
         parameters: {
             query?: never;
@@ -929,6 +949,36 @@ export interface components {
             password: string;
             username: string;
         };
+        MenuChanges: {
+            newCategories: string[];
+            /** @description The ones that are new or different, in the order of the file */
+            products: components["schemas"]["ProductChange"][];
+            /**
+             * Format: int64
+             * @description How many products in the file stay the same
+             */
+            unchanged: number;
+        };
+        MenuImport: {
+            /** @description Only say what would change, and save nothing */
+            dryRun?: boolean;
+            rows: components["schemas"]["MenuRow"][];
+        };
+        MenuRow: {
+            /** @description The same for every variant of a product */
+            active: boolean;
+            /** @description A category that does not exist yet is added */
+            category: string;
+            /** @description Of a variant that is already there, such as M-0012. Leave it out for a new one */
+            code?: string;
+            /**
+             * Format: int64
+             * @description In rupiah. 0 keeps the price there is, or leaves a new variant without one
+             */
+            price: number;
+            product: string;
+            variant?: string;
+        };
         Order: {
             /** @description Missing if the order counts */
             cancellation?: components["schemas"]["Cancellation"];
@@ -1091,6 +1141,20 @@ export interface components {
              * @description Goes up with every edit. Send it along to make the next one
              */
             version: number;
+        };
+        ProductChange: {
+            active: boolean;
+            category: string;
+            name: string;
+            new: boolean;
+            /** @description Set if it moves to another category */
+            oldCategory?: string;
+            /** @description Set if it gets another name */
+            oldName?: string;
+            /** @description Whether it is sold again, or no longer */
+            switched: boolean;
+            /** @description Only the ones that are new or different */
+            variants: components["schemas"]["VariantChange"][];
         };
         ProductEdit: {
             /** Format: int64 */
@@ -1420,6 +1484,8 @@ export interface components {
             username: string;
         };
         Variant: {
+            /** @description Never changes, such as M-0012. The menu file and the POS know the variant by it */
+            code: string;
             /** Format: int64 */
             id: number;
             /** @description Empty if it is the only one */
@@ -1430,6 +1496,16 @@ export interface components {
              */
             price: number;
             soldOut: boolean;
+        };
+        VariantChange: {
+            name: string;
+            new: boolean;
+            /** @description Set if it gets another name */
+            oldName?: string;
+            /** Format: int64 */
+            oldPrice: number;
+            /** Format: int64 */
+            price: number;
         };
         VariantInput: {
             /**
@@ -1905,6 +1981,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Category"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "import-menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuImport"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuChanges"];
                 };
             };
             /** @description Error */

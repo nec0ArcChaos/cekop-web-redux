@@ -1,7 +1,9 @@
 import type { Category, Product } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
-import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
+import { Download, Plus, Upload } from "lucide-react";
+import { writeFile, download } from "@cerita-kopi/excel/format.ts";
+import { menuFormat } from "@cerita-kopi/excel/menu.ts";
+import { Button, ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { LinkList, LinkRow } from "@cerita-kopi/ui/link-list.tsx";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page, Section } from "../../components/page.tsx";
@@ -9,6 +11,9 @@ import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { formatPrice } from "@cerita-kopi/ui/menu/format-price.ts";
 import { menuQuery } from "@cerita-kopi/ui/menu/menu-query.ts";
 import { SoldOut } from "@cerita-kopi/ui/menu/sold-out.tsx";
+import { today } from "../../lib/dates.ts";
+import { fileName, rowsOf } from "./menu-file.ts";
+import styles from "./products-page.module.css";
 
 export function ProductsPage() {
   const user = useUser();
@@ -33,7 +38,12 @@ export function ProductsPage() {
       }
     >
       <Loaded query={menu}>
-        {(categories) => <Menu categories={categories} manages={manages} />}
+        {(categories) => (
+          <>
+            <Menu categories={categories} manages={manages} />
+            <FileSection categories={categories} manages={manages} />
+          </>
+        )}
       </Loaded>
     </Page>
   );
@@ -86,5 +96,34 @@ function ProductList({ products }: { products: Product[] }) {
         </LinkRow>
       ))}
     </LinkList>
+  );
+}
+
+function FileSection({ categories, manages }: MenuProps) {
+  const save = () =>
+    download(fileName(today()), writeFile(menuFormat, rowsOf(categories)));
+
+  return (
+    <Section
+      title="Menu dalam Excel"
+      intro={
+        manages
+          ? "Untuk kasir, atau untuk mengubah banyak menu sekaligus lalu mengimpornya lagi."
+          : "Untuk kasir."
+      }
+    >
+      <div className={styles.buttons}>
+        <Button look="secondary" onClick={save}>
+          <Download size={18} aria-hidden="true" />
+          Unduh menu
+        </Button>
+        {manages && (
+          <ButtonLink look="secondary" to="/produk/impor">
+            <Upload size={18} aria-hidden="true" />
+            Impor menu
+          </ButtonLink>
+        )}
+      </div>
+    </Section>
   );
 }

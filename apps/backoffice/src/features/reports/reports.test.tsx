@@ -20,6 +20,7 @@ const lina: User = { ...nia, id: 9, name: "Lina", permissions: ["sales"] };
 
 const variant = (id: number, name: string, price: number) => ({
   id,
+  code: `M-${String(id).padStart(4, "0")}`,
   name,
   price,
   soldOut: false,

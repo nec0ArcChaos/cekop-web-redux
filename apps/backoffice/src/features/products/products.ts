@@ -1,6 +1,7 @@
 import {
   api,
   call,
+  type MenuRow,
   type ProductEdit,
   type ProductInput,
 } from "@cerita-kopi/api";
@@ -32,6 +33,22 @@ export function useSetProductActive(id: number) {
           body: { active },
         }),
       ),
+    ...useRefresh(menuQuery.queryKey),
+  });
+}
+
+/** Says what the rows of a menu file would change, and saves nothing. */
+export function usePreviewMenu() {
+  return useMutation({
+    mutationFn: (rows: MenuRow[]) =>
+      call(api.POST("/menu/import", { body: { rows, dryRun: true } })),
+  });
+}
+
+export function useImportMenu() {
+  return useMutation({
+    mutationFn: (rows: MenuRow[]) =>
+      call(api.POST("/menu/import", { body: { rows } })),
     ...useRefresh(menuQuery.queryKey),
   });
 }

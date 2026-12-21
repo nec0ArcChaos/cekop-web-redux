@@ -71,8 +71,20 @@ const menu: Category[] = [
         name: "Latte",
         active: true,
         variants: [
-          { id: 31, name: "Panas", price: 20_000, soldOut: false },
-          { id: 32, name: "Dingin", price: 22_000, soldOut: true },
+          {
+            id: 31,
+            code: "M-0031",
+            name: "Panas",
+            price: 20_000,
+            soldOut: false,
+          },
+          {
+            id: 32,
+            code: "M-0032",
+            name: "Dingin",
+            price: 22_000,
+            soldOut: true,
+          },
         ],
       },
       {
@@ -80,7 +92,9 @@ const menu: Category[] = [
         version: 1,
         name: "Mocha",
         active: false,
-        variants: [{ id: 41, name: "", price: 25_000, soldOut: false }],
+        variants: [
+          { id: 41, code: "M-0041", name: "", price: 25_000, soldOut: false },
+        ],
       },
     ],
   },
@@ -93,7 +107,9 @@ const menu: Category[] = [
         version: 1,
         name: "Roti bakar",
         active: true,
-        variants: [{ id: 81, name: "", price: 15_000, soldOut: false }],
+        variants: [
+          { id: 81, code: "M-0081", name: "", price: 15_000, soldOut: false },
+        ],
       },
     ],
   },

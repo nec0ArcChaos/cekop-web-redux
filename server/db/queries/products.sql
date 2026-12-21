@@ -94,3 +94,18 @@ FOR NO KEY UPDATE OF v;
 UPDATE product_variants
 SET sold_out = $2
 WHERE id = $1;
+
+-- name: ListAllVariants :many
+-- Also the removed ones, which a menu file can still name.
+SELECT v.*, p.name AS product
+FROM product_variants v
+JOIN products p ON p.id = v.product_id
+ORDER BY v.id;
+
+-- name: FindCategory :one
+SELECT id FROM categories
+WHERE lower(name) = lower(@name::text);
+
+-- name: FindProduct :one
+SELECT id FROM products
+WHERE lower(name) = lower(@name::text);

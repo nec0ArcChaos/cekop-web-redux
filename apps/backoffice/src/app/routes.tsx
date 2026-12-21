@@ -10,6 +10,7 @@ import { EmployeesPage } from "../features/employees/employees-page.tsx";
 import { HomePage } from "../features/home/home-page.tsx";
 import { AddProductPage } from "../features/products/add-product-page.tsx";
 import { EditProductPage } from "../features/products/edit-product-page.tsx";
+import { ImportMenuPage } from "../features/products/import-menu-page.tsx";
 import { ProductPage } from "../features/products/product-page.tsx";
 import { ProductsPage } from "../features/products/products-page.tsx";
 import { ReservationSettingsPage } from "../features/reservation-settings/reservation-settings-page.tsx";
@@ -53,6 +54,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: "/produk/baru", element: <AddProductPage /> },
               { path: "/produk/:id/ubah", element: <EditProductPage /> },
+              { path: "/produk/impor", element: <ImportMenuPage /> },
               { path: "/produk/kategori", element: <CategoriesPage /> },
               { path: "/produk/kategori/baru", element: <AddCategoryPage /> },
               { path: "/produk/kategori/:id", element: <CategoryPage /> },

@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@cerita-kopi/api": "workspace:*",
+    "@cerita-kopi/excel": "workspace:*",
     "@cerita-kopi/ui": "workspace:*",
     "@tanstack/react-query": "5.108.7",
     "lucide-react": "1.91.0",

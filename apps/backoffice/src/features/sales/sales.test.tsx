@@ -29,6 +29,7 @@ const lina: User = {
 
 const variant = (id: number, name: string, price: number) => ({
   id,
+  code: `M-${String(id).padStart(4, "0")}`,
   name,
   price,
   soldOut: false,

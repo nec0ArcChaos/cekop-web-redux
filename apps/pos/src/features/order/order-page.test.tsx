@@ -34,6 +34,7 @@ const dika: User = {
 
 const variant = (id: number, name: string, price: number, soldOut = false) => ({
   id,
+  code: `M-${String(id).padStart(4, "0")}`,
   name,
   price,
   soldOut,

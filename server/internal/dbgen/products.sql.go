@@ -119,6 +119,30 @@ func (q *Queries) EditVariant(ctx context.Context, arg EditVariantParams) error 
 	return err
 }
 
+const findCategory = `-- name: FindCategory :one
+SELECT id FROM categories
+WHERE lower(name) = lower($1::text)
+`
+
+func (q *Queries) FindCategory(ctx context.Context, name string) (int64, error) {
+	row := q.db.QueryRow(ctx, findCategory, name)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
+const findProduct = `-- name: FindProduct :one
+SELECT id FROM products
+WHERE lower(name) = lower($1::text)
+`
+
+func (q *Queries) FindProduct(ctx context.Context, name string) (int64, error) {
+	row := q.db.QueryRow(ctx, findProduct, name)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const keepCategory = `-- name: KeepCategory :one
 SELECT name FROM categories
 WHERE id = $1
@@ -131,6 +155,54 @@ func (q *Queries) KeepCategory(ctx context.Context, id int64) (string, error) {
 	var name string
 	err := row.Scan(&name)
 	return name, err
+}
+
+const listAllVariants = `-- name: ListAllVariants :many
+SELECT v.id, v.product_id, v.name, v.price, v.sold_out, v.active, v.code, p.name AS product
+FROM product_variants v
+JOIN products p ON p.id = v.product_id
+ORDER BY v.id
+`
+
+type ListAllVariantsRow struct {
+	ID        int64
+	ProductID int64
+	Name      string
+	Price     int64
+	SoldOut   bool
+	Active    bool
+	Code      string
+	Product   string
+}
+
+// Also the removed ones, which a menu file can still name.
+func (q *Queries) ListAllVariants(ctx context.Context) ([]ListAllVariantsRow, error) {
+	rows, err := q.db.Query(ctx, listAllVariants)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAllVariantsRow{}
+	for rows.Next() {
+		var i ListAllVariantsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProductID,
+			&i.Name,
+			&i.Price,
+			&i.SoldOut,
+			&i.Active,
+			&i.Code,
+			&i.Product,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listCategories = `-- name: ListCategories :many
@@ -191,7 +263,7 @@ func (q *Queries) ListProducts(ctx context.Context) ([]Product, error) {
 }
 
 const listVariants = `-- name: ListVariants :many
-SELECT id, product_id, name, price, sold_out, active FROM product_variants
+SELECT id, product_id, name, price, sold_out, active, code FROM product_variants
 WHERE active
     AND (product_id = $1 OR $1 IS NULL)
 ORDER BY id
@@ -214,6 +286,7 @@ func (q *Queries) ListVariants(ctx context.Context, productID *int64) ([]Product
 			&i.Price,
 			&i.SoldOut,
 			&i.Active,
+			&i.Code,
 		); err != nil {
 			return nil, err
 		}

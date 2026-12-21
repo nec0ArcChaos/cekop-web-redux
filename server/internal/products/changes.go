@@ -20,29 +20,34 @@ func (s *Service) add(ctx context.Context, by auth.User, input ProductInput) err
 		return err
 	}
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		queries := s.queries.WithTx(tx)
-		category, err := keepCategory(ctx, queries, input.CategoryID)
-		if err != nil {
-			return err
-		}
-		id, err := queries.AddProduct(ctx, dbgen.AddProductParams{CategoryID: input.CategoryID, Name: input.Name})
-		if err != nil {
-			return nameTaken(err)
-		}
-		if _, err := saveVariants(ctx, queries, by, id, nil, input.Variants); err != nil {
-			return err
-		}
+		_, err := addProduct(ctx, s.queries.WithTx(tx), by, input)
+		return err
+	})
+}
 
-		variants := make([]map[string]any, len(input.Variants))
-		for i, variant := range input.Variants {
-			variants[i] = map[string]any{"name": variant.Name, "price": variant.Price}
-		}
-		return changelog.Add(ctx, queries, changelog.Entry{
-			EmployeeID: by.ID,
-			Action:     "product.added",
-			SubjectID:  id,
-			Details:    map[string]any{"name": input.Name, "category": category, "variants": variants},
-		})
+// addProduct saves a product that is already clean, and returns its id.
+func addProduct(ctx context.Context, queries *dbgen.Queries, by auth.User, input ProductInput) (int64, error) {
+	category, err := keepCategory(ctx, queries, input.CategoryID)
+	if err != nil {
+		return 0, err
+	}
+	id, err := queries.AddProduct(ctx, dbgen.AddProductParams{CategoryID: input.CategoryID, Name: input.Name})
+	if err != nil {
+		return 0, nameTaken(err)
+	}
+	if _, err := saveVariants(ctx, queries, by, id, nil, input.Variants); err != nil {
+		return 0, err
+	}
+
+	variants := make([]map[string]any, len(input.Variants))
+	for i, variant := range input.Variants {
+		variants[i] = map[string]any{"name": variant.Name, "price": variant.Price}
+	}
+	return id, changelog.Add(ctx, queries, changelog.Entry{
+		EmployeeID: by.ID,
+		Action:     "product.added",
+		SubjectID:  id,
+		Details:    map[string]any{"name": input.Name, "category": category, "variants": variants},
 	})
 }
 
@@ -55,59 +60,64 @@ func (s *Service) edit(ctx context.Context, by auth.User, id int64, edit Product
 		if before.Version != edit.Version {
 			return errChanged
 		}
-		category, err := keepCategory(ctx, queries, input.CategoryID)
-		if err != nil {
-			return err
-		}
-		err = queries.EditProduct(ctx, dbgen.EditProductParams{ID: id, CategoryID: input.CategoryID, Name: input.Name})
-		if err != nil {
-			return nameTaken(err)
-		}
-		variants, err := queries.ListVariants(ctx, &id)
-		if err != nil {
-			return err
-		}
-		prices, err := saveVariants(ctx, queries, by, id, variants, input.Variants)
-		if err != nil {
-			return err
-		}
-
-		from, to := []string{}, []string{}
-		for _, variant := range variants {
-			from = append(from, variant.Name)
-		}
-		for _, variant := range input.Variants {
-			to = append(to, variant.Name)
-		}
-		changes := changelog.Changed(map[string]changelog.Change{
-			"name":     {From: before.Name, To: input.Name},
-			"category": {From: before.Category, To: category},
-			"variants": {From: from, To: to},
-		})
-		if len(changes) > 0 {
-			err := changelog.Add(ctx, queries, changelog.Entry{
-				EmployeeID: by.ID,
-				Action:     "product.edited",
-				SubjectID:  id,
-				Details:    map[string]any{"name": input.Name, "changes": changes},
-			})
-			if err != nil {
-				return err
-			}
-		}
-		for _, price := range prices {
-			err := changelog.Add(ctx, queries, changelog.Entry{
-				EmployeeID: by.ID,
-				Action:     "product.price_changed",
-				SubjectID:  id,
-				Details:    map[string]any{"name": input.Name, "variant": price.variant, "from": price.from, "to": price.to},
-			})
-			if err != nil {
-				return err
-			}
-		}
-		return nil
+		return editProduct(ctx, queries, by, id, before, input)
 	})
+}
+
+// editProduct saves a product that is already clean. Before is how it was.
+func editProduct(ctx context.Context, queries *dbgen.Queries, by auth.User, id int64, before dbgen.LockProductRow, input ProductInput) error {
+	category, err := keepCategory(ctx, queries, input.CategoryID)
+	if err != nil {
+		return err
+	}
+	err = queries.EditProduct(ctx, dbgen.EditProductParams{ID: id, CategoryID: input.CategoryID, Name: input.Name})
+	if err != nil {
+		return nameTaken(err)
+	}
+	variants, err := queries.ListVariants(ctx, &id)
+	if err != nil {
+		return err
+	}
+	prices, err := saveVariants(ctx, queries, by, id, variants, input.Variants)
+	if err != nil {
+		return err
+	}
+
+	from, to := []string{}, []string{}
+	for _, variant := range variants {
+		from = append(from, variant.Name)
+	}
+	for _, variant := range input.Variants {
+		to = append(to, variant.Name)
+	}
+	changes := changelog.Changed(map[string]changelog.Change{
+		"name":     {From: before.Name, To: input.Name},
+		"category": {From: before.Category, To: category},
+		"variants": {From: from, To: to},
+	})
+	if len(changes) > 0 {
+		err := changelog.Add(ctx, queries, changelog.Entry{
+			EmployeeID: by.ID,
+			Action:     "product.edited",
+			SubjectID:  id,
+			Details:    map[string]any{"name": input.Name, "changes": changes},
+		})
+		if err != nil {
+			return err
+		}
+	}
+	for _, price := range prices {
+		err := changelog.Add(ctx, queries, changelog.Entry{
+			EmployeeID: by.ID,
+			Action:     "product.price_changed",
+			SubjectID:  id,
+			Details:    map[string]any{"name": input.Name, "variant": price.variant, "from": price.from, "to": price.to},
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type priceChange struct {
@@ -161,23 +171,27 @@ func saveVariants(ctx context.Context, queries *dbgen.Queries, by auth.User, pro
 // setActive takes a product off the menu, or puts it back.
 func (s *Service) setActive(ctx context.Context, by auth.User, id int64, active bool) error {
 	return s.change(ctx, id, func(queries *dbgen.Queries, before dbgen.LockProductRow) error {
-		if before.Active == active {
-			return nil
-		}
-		err := queries.SetProductActive(ctx, dbgen.SetProductActiveParams{ID: id, Active: active})
-		if err != nil {
-			return err
-		}
-		action := "product.switched_on"
-		if !active {
-			action = "product.switched_off"
-		}
-		return changelog.Add(ctx, queries, changelog.Entry{
-			EmployeeID: by.ID,
-			Action:     action,
-			SubjectID:  id,
-			Details:    map[string]any{"name": before.Name},
-		})
+		return switchProduct(ctx, queries, by, id, before, active)
+	})
+}
+
+func switchProduct(ctx context.Context, queries *dbgen.Queries, by auth.User, id int64, before dbgen.LockProductRow, active bool) error {
+	if before.Active == active {
+		return nil
+	}
+	err := queries.SetProductActive(ctx, dbgen.SetProductActiveParams{ID: id, Active: active})
+	if err != nil {
+		return err
+	}
+	action := "product.switched_on"
+	if !active {
+		action = "product.switched_off"
+	}
+	return changelog.Add(ctx, queries, changelog.Entry{
+		EmployeeID: by.ID,
+		Action:     action,
+		SubjectID:  id,
+		Details:    map[string]any{"name": before.Name},
 	})
 }
 

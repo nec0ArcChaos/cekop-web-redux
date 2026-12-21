@@ -175,6 +175,9 @@ importers:
       '@cerita-kopi/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@cerita-kopi/excel':
+        specifier: workspace:*
+        version: link:../../packages/excel
       '@cerita-kopi/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -365,6 +368,28 @@ importers:
       typescript:
         specifier: ^5
         version: 5.9.3
+
+  packages/excel:
+    dependencies:
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
+    devDependencies:
+      jsdom:
+        specifier: 31.2.0
+        version: 31.2.0
+      oxlint:
+        specifier: ^1.94.0
+        version: 1.97.0
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.4.0
+        version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(terser@5.51.4)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.5)(jsdom@31.2.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(terser@5.51.4))
 
   packages/ui:
     dependencies:
@@ -3194,6 +3219,9 @@ packages:
       picomatch:
         optional: true
 
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
+
   file-entry-cache@11.1.5:
     resolution: {integrity: sha512-+PFTHITI08JIGhnNpGNI8T8inUpgZfk3GNEqfT9R2zZV2iFXg3CvqzSl/uEhs7TSGujYRELEANyDvS8Fj7+S7Q==}
 
@@ -4768,7 +4796,7 @@ snapshots:
 
   '@babel/helper-annotate-as-pure@7.29.17':
     dependencies:
-      '@babel/types': 7.29.18
+      '@babel/types': 7.29.20
 
   '@babel/helper-compilation-targets@7.29.17':
     dependencies:
@@ -4786,7 +4814,7 @@ snapshots:
       '@babel/helper-optimise-call-expression': 7.29.17
       '@babel/helper-replace-supers': 7.29.17(@babel/core@7.29.19(supports-color@10.2.2))(supports-color@10.2.2)
       '@babel/helper-skip-transparent-expression-wrappers': 7.29.17(supports-color@10.2.2)
-      '@babel/traverse': 7.29.18(supports-color@10.2.2)
+      '@babel/traverse': 7.29.20(supports-color@10.2.2)
       semver: 6.3.2
     transitivePeerDependencies:
       - supports-color
@@ -4814,8 +4842,8 @@ snapshots:
   '@babel/helper-member-expression-to-functions@7.29.17(supports-color@10.2.2)':
     dependencies:
       '@babel/helper-skip-transparent-expression-wrappers': 7.29.17(supports-color@10.2.2)
-      '@babel/traverse': 7.29.18(supports-color@10.2.2)
-      '@babel/types': 7.29.18
+      '@babel/traverse': 7.29.20(supports-color@10.2.2)
+      '@babel/types': 7.29.20
     transitivePeerDependencies:
       - supports-color
 
@@ -4837,7 +4865,7 @@ snapshots:
 
   '@babel/helper-optimise-call-expression@7.29.17':
     dependencies:
-      '@babel/types': 7.29.18
+      '@babel/types': 7.29.20
 
   '@babel/helper-plugin-utils@7.29.17': {}
 
@@ -4846,7 +4874,7 @@ snapshots:
       '@babel/core': 7.29.19(supports-color@10.2.2)
       '@babel/helper-annotate-as-pure': 7.29.17
       '@babel/helper-wrap-function': 7.29.18(supports-color@10.2.2)
-      '@babel/traverse': 7.29.18(supports-color@10.2.2)
+      '@babel/traverse': 7.29.20(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
@@ -4855,14 +4883,14 @@ snapshots:
       '@babel/core': 7.29.19(supports-color@10.2.2)
       '@babel/helper-member-expression-to-functions': 7.29.17(supports-color@10.2.2)
       '@babel/helper-optimise-call-expression': 7.29.17
-      '@babel/traverse': 7.29.18(supports-color@10.2.2)
+      '@babel/traverse': 7.29.20(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
   '@babel/helper-skip-transparent-expression-wrappers@7.29.17(supports-color@10.2.2)':
     dependencies:
-      '@babel/traverse': 7.29.18(supports-color@10.2.2)
-      '@babel/types': 7.29.18
+      '@babel/traverse': 7.29.20(supports-color@10.2.2)
+      '@babel/types': 7.29.20
     transitivePeerDependencies:
       - supports-color
 
@@ -4879,8 +4907,8 @@ snapshots:
   '@babel/helper-wrap-function@7.29.18(supports-color@10.2.2)':
     dependencies:
       '@babel/template': 7.29.17
-      '@babel/traverse': 7.29.18(supports-color@10.2.2)
-      '@babel/types': 7.29.18
+      '@babel/traverse': 7.29.20(supports-color@10.2.2)
+      '@babel/types': 7.29.20
     transitivePeerDependencies:
       - supports-color
 
@@ -4901,7 +4929,7 @@ snapshots:
     dependencies:
       '@babel/core': 7.29.19(supports-color@10.2.2)
       '@babel/helper-plugin-utils': 7.29.17
-      '@babel/traverse': 7.29.18(supports-color@10.2.2)
+      '@babel/traverse': 7.29.20(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
@@ -4936,7 +4964,7 @@ snapshots:
     dependencies:
       '@babel/core': 7.29.19(supports-color@10.2.2)
       '@babel/helper-plugin-utils': 7.29.17
-      '@babel/traverse': 7.29.18(supports-color@10.2.2)
+      '@babel/traverse': 7.29.20(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
@@ -4970,7 +4998,7 @@ snapshots:
       '@babel/core': 7.29.19(supports-color@10.2.2)
       '@babel/helper-plugin-utils': 7.29.17
       '@babel/helper-remap-async-to-generator': 7.29.17(@babel/core@7.29.19(supports-color@10.2.2))(supports-color@10.2.2)
-      '@babel/traverse': 7.29.18(supports-color@10.2.2)
+      '@babel/traverse': 7.29.20(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
@@ -5031,7 +5059,7 @@ snapshots:
     dependencies:
       '@babel/core': 7.29.19(supports-color@10.2.2)
       '@babel/helper-plugin-utils': 7.29.17
-      '@babel/traverse': 7.29.18(supports-color@10.2.2)
+      '@babel/traverse': 7.29.20(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
@@ -5088,7 +5116,7 @@ snapshots:
       '@babel/core': 7.29.19(supports-color@10.2.2)
       '@babel/helper-compilation-targets': 7.29.17
       '@babel/helper-plugin-utils': 7.29.17
-      '@babel/traverse': 7.29.18(supports-color@10.2.2)
+      '@babel/traverse': 7.29.20(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
@@ -5133,8 +5161,8 @@ snapshots:
       '@babel/core': 7.29.19(supports-color@10.2.2)
       '@babel/helper-module-transforms': 7.29.17(@babel/core@7.29.19(supports-color@10.2.2))(supports-color@10.2.2)
       '@babel/helper-plugin-utils': 7.29.17
-      '@babel/helper-validator-identifier': 7.29.17
-      '@babel/traverse': 7.29.18(supports-color@10.2.2)
+      '@babel/helper-validator-identifier': 7.29.20
+      '@babel/traverse': 7.29.20(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
@@ -5174,7 +5202,7 @@ snapshots:
       '@babel/helper-plugin-utils': 7.29.17
       '@babel/plugin-transform-destructuring': 7.29.17(@babel/core@7.29.19(supports-color@10.2.2))(supports-color@10.2.2)
       '@babel/plugin-transform-parameters': 7.29.20(@babel/core@7.29.19(supports-color@10.2.2))
-      '@babel/traverse': 7.29.18(supports-color@10.2.2)
+      '@babel/traverse': 7.29.20(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
@@ -5377,7 +5405,7 @@ snapshots:
     dependencies:
       '@babel/core': 7.29.19(supports-color@10.2.2)
       '@babel/helper-plugin-utils': 7.29.17
-      '@babel/types': 7.29.18
+      '@babel/types': 7.29.20
       esutils: 2.0.3
 
   '@babel/runtime@7.29.19': {}
@@ -7302,6 +7330,8 @@ snapshots:
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
       picomatch: 4.0.7
+
+  fflate@0.8.4: {}
 
   file-entry-cache@11.1.5:
     dependencies:
