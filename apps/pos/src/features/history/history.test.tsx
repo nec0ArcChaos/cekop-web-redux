@@ -80,6 +80,7 @@ function connect(orders = [saved]) {
   answer("GET /api/me", { body: sari });
   answer("GET /api/menu", { body: menu });
   answer("GET /api/orders", { body: orders });
+  answer("GET /api/cash-counts", { body: [] });
   answer("GET /api/orders/today", {
     body: { now: new Date(), day: dayOf(new Date()), lastNumber: 6 },
   });

@@ -23,13 +23,13 @@
   overflow-y: auto;
 }
 
-.orders {
+.waiting {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.orders li {
+.waiting li {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
@@ -38,7 +38,7 @@
   line-height: 1.35;
 }
 
-.orders li > :last-child {
+.waiting li > :last-child {
   flex: none;
   font-variant-numeric: tabular-nums;
 }

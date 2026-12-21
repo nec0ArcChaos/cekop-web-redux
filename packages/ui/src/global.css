@@ -106,6 +106,16 @@ svg {
   outline-offset: 2px;
 }
 
+/* The change between light and dark, see theme.ts. */
+::view-transition-group(root) {
+  animation-duration: 0.45s;
+}
+
+/* Taps still work while it fades. */
+::view-transition {
+  pointer-events: none;
+}
+
 /* Only for screen readers. */
 .visually-hidden {
   position: absolute;

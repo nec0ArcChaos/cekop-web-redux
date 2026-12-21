@@ -1,8 +1,10 @@
+import { openDB } from "idb";
 import { expect, test } from "vitest";
 import { emptyOrder } from "../order/order.ts";
 import type { PaidOrder } from "../payment/payment.ts";
 import {
   listWaiting,
+  listWaitingCounts,
   removeSent,
   saveCancellation,
   savePaid,
@@ -47,4 +49,19 @@ test("keeps a cancellation when the order is refused", async () => {
     refused: "Menu ini tidak dikenal.",
   });
   expect(left.sent).toBeUndefined();
+});
+
+test("keeps what an older version of the app saved", async () => {
+  const old = await openDB("pos", 1, {
+    upgrade(storage) {
+      storage.createObjectStore("answers");
+      storage.createObjectStore("till");
+      storage.createObjectStore("waiting", { keyPath: "id" });
+    },
+  });
+  await old.put("waiting", paid);
+  old.close();
+
+  expect(await listWaiting()).toEqual([paid]);
+  expect(await listWaitingCounts()).toEqual([]);
 });

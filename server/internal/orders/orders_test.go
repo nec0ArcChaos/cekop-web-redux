@@ -20,7 +20,7 @@ func TestDayOf(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := dayOf(moment.In(time.UTC)); got != want {
+		if got := DayOf(moment.In(time.UTC)); got != want {
 			t.Errorf("an order at %s counts for %s, want %s", clock, got, want)
 		}
 	}

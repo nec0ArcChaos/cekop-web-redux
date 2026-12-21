@@ -74,7 +74,7 @@ Everyone else is added in the back office, on the page **Karyawan**. It shows a 
 
 What someone may do depends on their role. Owners decide that in **Karyawan** > **Atur peran**, and can add roles there too. Their own role may do everything and cannot be changed. Others who manage employees cannot give someone a role that goes further than their own, or change the account of someone who may do more.
 
-The back office is white, with the menu in the dark blue of the café. **Mode gelap** in the menu makes the whole page dark, on a phone it is on the page **Akun**. Each device remembers its own choice. The colors of both are in `packages/ui/src/global.css`.
+The back office is white, with the menu in the dark blue of the café. **Mode gelap** in the menu makes the whole page dark, on a phone it is on the page **Akun**. Each device remembers its own choice. The colors of both are in `packages/ui/src/global.css`. The change fades with a view transition, see `packages/ui/src/theme.ts`. Browsers that do not have those change right away.
 
 Someone is logged out after 12 hours without using the back office, and after 7 days in any case. A page that is only left open does not count as using it.
 
@@ -148,10 +148,10 @@ The POS is a website that can be installed as an app, for a tablet in the café.
 
 After the first visit the pages stay on the tablet, so the app also opens without internet. When there is a new version, it shows **Perbarui**, and nothing changes until someone taps it. `pnpm dev:pos` leaves this out. To try it, run `pnpm --filter pos build` and then `pnpm --filter pos preview`.
 
-The POS also sells without internet. Every paid order is first saved on the tablet and then sent, and the POS keeps trying until the server has it. The top of the screen shows how many orders did not get through. Tapping that lists them, with the reason if the server refused one. A refused order stays on the tablet until it is sent again with **Kirim sekarang**.
+The POS also sells without internet. Every paid order is first saved on the tablet and then sent, and the POS keeps trying until the server has it. The top of the screen shows how many did not get through. Tapping that lists them, with the reason if the server refused one. A refused order stays on the tablet until it is sent again with **Kirim sekarang**.
 
-- The order on the screen, the menu, the orders of today and the login are kept as well, so the app opens where it was. Logging in and out, and marking what is sold out, do need internet.
-- Cancelling an order works the same way: it is saved on the tablet first, and then sent.
+- The order on the screen, the menu, the orders and cash counts of today, and the login are kept as well, so the app opens where it was. Logging in and out, and marking what is sold out, do need internet.
+- Cancelling an order and counting the cash work the same way: it is saved on the tablet first, and then sent.
 - If the login has ended by the time there is internet again, the orders are sent after the next login. They still count for whoever made them.
 - The tablet numbers the orders itself, so two tablets that are offline both use the same numbers.
 - Orders that were not sent yet are only on the tablet. Removing the app or clearing its data loses them.
@@ -178,6 +178,17 @@ The orders show up in **Penjualan** and **Laporan** within a minute.
 **Riwayat** in the POS lists the orders of today with their receipts. Whoever takes orders can cancel one there, with a reason. The order of an earlier day can only be cancelled in the back office, on the page of that day in **Penjualan**, by someone with **Laporan penjualan**. A cancelled order stays on record and keeps its number, but no longer counts. If a day has no other orders, its count by hand counts again and can be changed.
 
 With **Tandai habis**, the POS marks what has run out. It is the same mark as in **Produk**, so it shows on every device.
+
+### Cash count
+
+On the page **Kas** of the POS, staff count the money in the drawer before the first sale of the day and again when the café closes. Once they have saved the second count, the POS shows what should be in the drawer and the difference. That is the first count plus the cash orders until that moment, without the cancelled ones.
+
+- It does not show what should be in the drawer before the count, so that staff really count.
+- Money that was taken out, such as for ice, shows up as a difference. The note is for explaining that.
+- A count can be done again on the same day. The latest one counts, and the ones before it stay on record.
+- When more cash comes in after the last count, the POS asks for another one.
+
+The page of a day in **Penjualan** shows the same numbers, who counted, and the counts that were replaced. Counting needs the permission **Kasir (POS)**. The server only keeps the counts, and both apps compare them with the orders in `packages/ui/src/cash.ts`, because the POS also has to do that without internet.
 
 ### Changing the API or the database
 

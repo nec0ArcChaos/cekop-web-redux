@@ -59,6 +59,7 @@ function connect(user = sari) {
   answer("GET /api/me", { body: user });
   answer("GET /api/menu", { body: menu });
   answer("GET /api/orders", { body: [] });
+  answer("GET /api/cash-counts", { body: [] });
   answer("GET /api/orders/today", {
     body: { now: new Date(), day: dayOf(new Date()), lastNumber: 6 },
   });
@@ -166,7 +167,7 @@ test("keeps what the server refuses, with the reason", async () => {
   expect(screen.getByText("Ditolak: Menu ini tidak dikenal.")).toBeTruthy();
   answer(first, { status: 204 });
   await tap("Kirim sekarang");
-  await screen.findByText("Semua pesanan sudah terkirim.");
+  await screen.findByText("Semuanya sudah terkirim.");
   expect(requestCount(first)).toBe(2);
 });
 

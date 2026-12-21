@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ceritakopi/server/internal/auth"
+	"ceritakopi/server/internal/cash"
 	"ceritakopi/server/internal/employees"
 	"ceritakopi/server/internal/orders"
 	"ceritakopi/server/internal/products"
@@ -46,6 +47,7 @@ func New(db *pgxpool.Pool) huma.API {
 	products.NewService(db).Register(api)
 	sales.NewService(db).Register(api)
 	orders.NewService(db).Register(api)
+	cash.NewService(db).Register(api)
 
 	return api
 }

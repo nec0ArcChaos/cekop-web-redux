@@ -61,21 +61,21 @@ type Today struct {
 	LastNumber int32     `json:"lastNumber" doc:"0 if there is no order yet"`
 }
 
-// dayOf returns the date that an order of that moment counts for.
-func dayOf(moment time.Time) string { return wib.Date(moment.Add(-dayStarts)) }
+// DayOf returns the date that an order of that moment counts for.
+func DayOf(moment time.Time) string { return wib.Date(moment.Add(-dayStarts)) }
 
 func (s *Service) today(ctx context.Context) (Today, error) {
 	now := time.Now()
-	day, err := wib.At(dayOf(now), "00:00")
+	day, err := wib.At(DayOf(now), "00:00")
 	if err != nil {
 		return Today{}, err
 	}
 	number, err := s.queries.GetLastOrderNumber(ctx, day)
-	return Today{Now: now, Day: dayOf(now), LastNumber: number}, err
+	return Today{Now: now, Day: DayOf(now), LastNumber: number}, err
 }
 
 func (s *Service) listToday(ctx context.Context) ([]Order, error) {
-	day, err := wib.At(dayOf(time.Now()), "00:00")
+	day, err := wib.At(DayOf(time.Now()), "00:00")
 	if err != nil {
 		return nil, err
 	}

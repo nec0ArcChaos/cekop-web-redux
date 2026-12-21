@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ceritakopi/server/internal/auth"
+	"ceritakopi/server/internal/cash"
 	"ceritakopi/server/internal/dbgen"
 	"ceritakopi/server/internal/orders"
 	"ceritakopi/server/internal/platform/apierror"
@@ -49,12 +50,13 @@ type DayTotal struct {
 // DaySales is everything that was recorded for a day. If the POS had orders that
 // were not cancelled, only those count.
 type DaySales struct {
-	Date      string         `json:"date" format:"date"`
-	POS       *POSSales      `json:"pos,omitempty" doc:"What the POS sold. Missing if it had no orders that count"`
-	Orders    []orders.Order `json:"orders" doc:"All orders of the POS, the latest first"`
-	Version   int32          `json:"version" doc:"Goes up with every change by hand to this day. Send it along to make the next one"`
-	Sale      *Sale          `json:"sale,omitempty" doc:"What was filled in by hand. It only counts if pos is missing"`
-	Cancelled []Sale         `json:"cancelled" doc:"What was filled in before, but does not count any more"`
+	Date       string         `json:"date" format:"date"`
+	POS        *POSSales      `json:"pos,omitempty" doc:"What the POS sold. Missing if it had no orders that count"`
+	Orders     []orders.Order `json:"orders" doc:"All orders of the POS, the latest first"`
+	CashCounts []cash.Count   `json:"cashCounts" doc:"What staff counted in the drawer, the latest last"`
+	Version    int32          `json:"version" doc:"Goes up with every change by hand to this day. Send it along to make the next one"`
+	Sale       *Sale          `json:"sale,omitempty" doc:"What was filled in by hand. It only counts if pos is missing"`
+	Cancelled  []Sale         `json:"cancelled" doc:"What was filled in before, but does not count any more"`
 }
 
 // Sale is what someone recorded as sold.
@@ -164,7 +166,12 @@ func getDay(ctx context.Context, queries *dbgen.Queries, date string) (DaySales,
 		return DaySales{}, err
 	}
 
-	found := DaySales{Date: date, POS: addUp(fromPOS), Orders: fromPOS, Cancelled: []Sale{}}
+	counts, err := cash.List(ctx, queries, day)
+	if err != nil {
+		return DaySales{}, err
+	}
+
+	found := DaySales{Date: date, POS: addUp(fromPOS), Orders: fromPOS, CashCounts: counts, Cancelled: []Sale{}}
 	for _, row := range rows {
 		sale := Sale{ID: row.Sale.ID, Items: []SoldItem{}, SavedBy: row.SavedBy, SavedAt: row.Sale.SavedAt}
 		for _, item := range items {

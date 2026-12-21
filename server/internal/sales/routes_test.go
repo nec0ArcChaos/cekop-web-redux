@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"ceritakopi/server/internal/api/apitest"
+	"ceritakopi/server/internal/cash"
 	"ceritakopi/server/internal/orders"
 	"ceritakopi/server/internal/platform/wib"
 	"ceritakopi/server/internal/products"
@@ -129,7 +130,7 @@ func expectSold(t *testing.T, sale *sales.Sale, want ...string) {
 func TestRecordADay(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
-	if got, want := cafe.get(day(0)), (sales.DaySales{Date: day(0), Orders: []orders.Order{}, Cancelled: []sales.Sale{}}); !reflect.DeepEqual(got, want) {
+	if got, want := cafe.get(day(0)), (sales.DaySales{Date: day(0), Orders: []orders.Order{}, CashCounts: []cash.Count{}, Cancelled: []sales.Sale{}}); !reflect.DeepEqual(got, want) {
 		t.Errorf("before anyone fills it in: got %+v, want %+v", got, want)
 	}
 

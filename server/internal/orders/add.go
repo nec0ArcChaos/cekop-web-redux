@@ -32,7 +32,7 @@ func (s *Service) add(ctx context.Context, by auth.User, uuid string, input Orde
 	if now := time.Now(); madeAt.After(now) {
 		madeAt = now
 	}
-	day, err := wib.At(dayOf(madeAt), "00:00")
+	day, err := wib.At(DayOf(madeAt), "00:00")
 	if err != nil {
 		return err
 	}
@@ -82,7 +82,7 @@ func (s *Service) add(ctx context.Context, by auth.User, uuid string, input Orde
 }
 
 func (s *Service) checkMaker(ctx context.Context, input OrderInput) error {
-	granted, err := rightsOf(ctx, s.queries, input.MadeBy, "madeBy")
+	granted, err := RightsOf(ctx, s.queries, input.MadeBy, "madeBy")
 	if err != nil {
 		return err
 	}

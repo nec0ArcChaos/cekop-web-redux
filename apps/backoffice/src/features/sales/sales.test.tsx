@@ -7,7 +7,7 @@ import type {
   Sale,
   User,
 } from "@cerita-kopi/api";
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { dika, heading, openPage, sari } from "../../test/app.tsx";
@@ -91,6 +91,7 @@ const empty: DaySales = {
   date: "2026-12-14",
   version: 0,
   orders: [],
+  cashCounts: [],
   cancelled: [],
 };
 const recorded: DaySales = { ...empty, version: 1, sale };
@@ -477,6 +478,51 @@ test("shows what the POS recorded, which nobody has to fill in", async () => {
   );
   for (const name of ["Ubah", "Isi penjualan"])
     expect(screen.queryByRole("link", { name })).toBeNull();
+});
+
+test("shows whether the money in the drawer was right", async () => {
+  const count = { note: "", by: "Sari", at: "2026-12-14T03:00:00Z" };
+  const cash: Order = {
+    ...orders[0],
+    id: "0193e1a0-0000-7000-8000-000000000003",
+    payment: "cash",
+    total: 50_000,
+  };
+  const cashCounts: DaySales["cashCounts"] = [
+    { ...count, id: "a", kind: "opening", amount: 20_000 },
+    { ...count, id: "b", kind: "opening", amount: 200_000 },
+  ];
+  const body = { ...empty, pos, orders: [...orders, cash], cashCounts };
+  answer("GET /api/sales/2026-12-14", { body });
+  openPage("/penjualan/2026-12-14", dika);
+  await heading("Kas");
+  const section = () =>
+    textOf(
+      screen
+        .getByRole("heading", { name: "Kas" })
+        .closest("section") as HTMLElement,
+    );
+  expect(section()).toBe(
+    "KasBelum dihitung waktu tutup." +
+      "Uang awalRp 200.000Penjualan tunaiRp 50.000SeharusnyaRp 250.000" +
+      "Hitungan yang sudah diganti:Uang awal14 Des jam 10:00, oleh SariRp 20.000",
+  );
+
+  cleanup();
+  cashCounts.push({
+    id: "c",
+    kind: "closing",
+    amount: 255_000,
+    note: "Tip",
+    by: "Lina",
+    at: "2026-12-14T16:00:00Z",
+  });
+  openPage("/penjualan/2026-12-14", dika);
+  await screen.findByText("Catatan: Tip");
+  expect(section()).toContain(
+    "Dihitung waktu tutup oleh Lina, 14 Des jam 23:00.",
+  );
+  expect(section()).toContain("DihitungRp 255.000SelisihLebih Rp 5.000");
 });
 
 test("says that a count by hand no longer counts", async () => {

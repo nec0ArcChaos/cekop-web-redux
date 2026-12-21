@@ -86,10 +86,10 @@ func checkCancellation(ctx context.Context, queries *dbgen.Queries, sender auth.
 	if input.By == sender.ID && sender.May(auth.SeeSalesReports) {
 		return nil
 	}
-	if dayOf(input.At) != wib.Date(order.Day) {
+	if DayOf(input.At) != wib.Date(order.Day) {
 		return errEarlierDay
 	}
-	granted, err := rightsOf(ctx, queries, input.By, "by")
+	granted, err := RightsOf(ctx, queries, input.By, "by")
 	if err != nil {
 		return err
 	}
@@ -99,9 +99,9 @@ func checkCancellation(ctx context.Context, queries *dbgen.Queries, sender auth.
 	return nil
 }
 
-// rightsOf returns what an employee may do, who can be someone else than the one
+// RightsOf returns what an employee may do, who can be someone else than the one
 // who is logged in.
-func rightsOf(ctx context.Context, queries *dbgen.Queries, employeeID int64, field string) ([]auth.Permission, error) {
+func RightsOf(ctx context.Context, queries *dbgen.Queries, employeeID int64, field string) ([]auth.Permission, error) {
 	rights, err := queries.GetRights(ctx, employeeID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, apierror.Invalid(field, "Karyawan ini tidak dikenal.")

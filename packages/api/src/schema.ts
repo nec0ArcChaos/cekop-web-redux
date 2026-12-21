@@ -4,6 +4,43 @@
  */
 
 export interface paths {
+    "/cash-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List what was counted in the drawer today, the latest last */
+        get: operations["list-cash-counts-today"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cash-counts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save what was counted in the drawer
+         * @description Sending the same count again changes nothing.
+         */
+        put: operations["add-cash-count"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories": {
         parameters: {
             query?: never;
@@ -748,9 +785,48 @@ export interface components {
             /** Format: date */
             to: string;
         };
+        Count: {
+            /**
+             * Format: int64
+             * @description In rupiah
+             */
+            amount: number;
+            /** Format: date-time */
+            at: string;
+            /** @description Name of the employee who counted */
+            by: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Opening is before the first sale of the day, also if someone filled it in later
+             * @enum {string}
+             */
+            kind: "opening" | "closing";
+            note: string;
+        };
+        CountInput: {
+            /**
+             * Format: int64
+             * @description In rupiah
+             */
+            amount: number;
+            /** Format: date-time */
+            at: string;
+            /**
+             * Format: int64
+             * @description ID of the employee who counted
+             */
+            by: number;
+            /** @enum {string} */
+            kind: "opening" | "closing";
+            /** @description Why it differs from what it should be. Can be empty */
+            note: string;
+        };
         DaySales: {
             /** @description What was filled in before, but does not count any more */
             cancelled: components["schemas"]["Sale"][];
+            /** @description What staff counted in the drawer, the latest last */
+            cashCounts: components["schemas"]["Count"][];
             /** Format: date */
             date: string;
             /** @description All orders of the POS, the latest first */
@@ -1378,6 +1454,69 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "list-cash-counts-today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Count"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "add-cash-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A new one for every count, made by the POS */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "add-category": {
         parameters: {
             query?: never;

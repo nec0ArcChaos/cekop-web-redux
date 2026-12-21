@@ -19,7 +19,13 @@ export function useTheme(): Theme {
 
 /** Also remembers it, for this device only. */
 export function setTheme(theme: Theme) {
-  page.dataset.theme = theme;
   localStorage.setItem("theme", theme);
-  listeners.forEach((listener) => listener());
+  const change = () => {
+    page.dataset.theme = theme;
+    listeners.forEach((listener) => listener());
+  };
+  // The browser fades from a picture of the old look to the new one. That is
+  // much lighter than a transition on every color. See global.css.
+  if (document.startViewTransition) document.startViewTransition(change);
+  else change();
 }

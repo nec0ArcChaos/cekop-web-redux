@@ -5,6 +5,7 @@ import {
   type QueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
+import { countsQuery } from "../features/cash/counts.ts";
 import { ordersQuery } from "../features/history/orders.ts";
 import {
   readAnswer,
@@ -22,6 +23,7 @@ const answers: { name: string; queryKey: QueryKey }[] = [
   { name: "menu", queryKey: menuQuery.queryKey },
   { name: "today", queryKey: todayQuery.queryKey },
   { name: "orders", queryKey: ordersQuery.queryKey },
+  { name: "cash-counts", queryKey: countsQuery.queryKey },
 ];
 
 /**

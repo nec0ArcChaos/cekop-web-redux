@@ -46,6 +46,8 @@ export type OrderInput = Schemas["OrderInput"];
 export type OrderCancellation = Schemas["CancellationInput"];
 export type OrderItemInput = Schemas["OrderItemInput"];
 export type Today = Schemas["Today"];
+export type CashCount = Schemas["Count"];
+export type CashCountInput = Schemas["CountInput"];
 
 /** Use it through `call`, for example `call(api.GET("/me"))`. */
 export const api = createClient<paths>({ baseUrl: `${location.origin}/api` });

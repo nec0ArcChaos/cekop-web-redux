@@ -8,6 +8,18 @@ import (
 	"time"
 )
 
+type CashCount struct {
+	ID         string
+	Day        time.Time
+	Kind       string
+	Amount     int64
+	Note       string
+	CountedBy  int64
+	SentBy     int64
+	CountedAt  time.Time
+	ReceivedAt time.Time
+}
+
 type Category struct {
 	ID   int64
 	Name string

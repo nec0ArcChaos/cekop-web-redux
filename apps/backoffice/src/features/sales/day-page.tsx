@@ -6,6 +6,7 @@ import { formatLongDate, formatMoment, monthOf } from "../../lib/dates.ts";
 import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { CancelSection } from "./cancel-section.tsx";
 import { CancelledSection } from "./cancelled-section.tsx";
+import { CashSection } from "./cash-section.tsx";
 import { LoadDay } from "./load-day.tsx";
 import { OrdersSection, POSSection } from "./pos-sections.tsx";
 import { useCancelSales } from "./sales.ts";
@@ -18,7 +19,7 @@ export function DayPage() {
 
 function ShowDay({ day }: { day: DaySales }) {
   const user = useUser();
-  const { date, pos, orders, version, sale, cancelled } = day;
+  const { date, pos, orders, cashCounts, version, sale, cancelled } = day;
   const cancel = useCancelSales(date);
   const form = `/penjualan/${date}/isi`;
 
@@ -39,6 +40,9 @@ function ShowDay({ day }: { day: DaySales }) {
         <Notice kind="success">Penjualannya sudah dibatalkan.</Notice>
       )}
       {pos && <POSSection pos={pos} />}
+      {cashCounts.length > 0 && (
+        <CashSection counts={cashCounts} orders={orders} />
+      )}
       {sale && (
         <Section
           title={pos ? "Diisi dengan tangan" : "Terjual"}

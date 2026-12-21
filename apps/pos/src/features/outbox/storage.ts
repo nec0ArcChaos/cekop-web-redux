@@ -1,3 +1,4 @@
+import type { CashCount } from "@cerita-kopi/ui/cash.ts";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { emptyOrder, type Order } from "../order/order.ts";
 import type { Cancellation, PaidOrder, PastOrder } from "../payment/payment.ts";
@@ -17,12 +18,20 @@ export type WaitingOrder = (
   refused?: string;
 };
 
+/** The server does not have it yet. */
+export type WaitingCount = Omit<CashCount, "by"> & {
+  by: Cancellation["by"];
+  /** Why the server did not take it. */
+  refused?: string;
+};
+
 // Not in localStorage, because a browser can lose the last minute of that when
 // the app is forced to close.
 interface Tables extends DBSchema {
   answers: { key: string; value: unknown };
   till: { key: "till"; value: Till };
   waiting: { key: string; value: WaitingOrder };
+  counts: { key: string; value: WaitingCount };
 }
 
 type Work<Result> = (storage: IDBPDatabase<Tables>) => Promise<Result>;
@@ -45,11 +54,17 @@ function withStorage<Result>(work: Work<Result>): Promise<Result> {
  */
 async function connect<Result>(work: Work<Result>): Promise<Result> {
   try {
-    const storage = await openDB<Tables>("pos", 1, {
-      upgrade(storage) {
-        storage.createObjectStore("answers");
-        storage.createObjectStore("till");
-        storage.createObjectStore("waiting", { keyPath: "id" });
+    const storage = await openDB<Tables>("pos", 2, {
+      // Devices keep what an older version of the app saved.
+      upgrade(storage, version) {
+        if (version < 1) {
+          storage.createObjectStore("answers");
+          storage.createObjectStore("till");
+          storage.createObjectStore("waiting", { keyPath: "id" });
+        }
+        if (version < 2) {
+          storage.createObjectStore("counts", { keyPath: "id" });
+        }
       },
     });
     try {
@@ -142,3 +157,22 @@ const changeWaiting = (
     const changed = change(await store.get(id));
     await Promise.all([changed ? store.put(changed) : store.delete(id), done]);
   });
+
+/** The oldest first. */
+export const listWaitingCounts = () =>
+  withStorage(async (storage) => {
+    const waiting = await storage.getAll("counts");
+    return waiting.sort((a, b) => a.at.getTime() - b.at.getTime());
+  });
+
+export const saveCount = (count: WaitingCount) =>
+  withStorage(async (storage) => {
+    const { store, done } = storage.transaction("counts", "readwrite", {
+      durability: "strict",
+    });
+    await Promise.all([store.put(count), done]);
+  });
+
+/** Only once the server has it. */
+export const removeSentCount = ({ id }: WaitingCount) =>
+  withStorage((storage) => storage.delete("counts", id));

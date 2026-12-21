@@ -184,6 +184,89 @@
         ],
         "type": "object"
       },
+      "Count": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "In rupiah",
+            "format": "int64",
+            "type": "integer"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "description": "Name of the employee who counted",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Opening is before the first sale of the day, also if someone filled it in later",
+            "enum": [
+              "opening",
+              "closing"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "note",
+          "by",
+          "at"
+        ],
+        "type": "object"
+      },
+      "CountInput": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "In rupiah",
+            "format": "int64",
+            "maximum": 1000000000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "description": "ID of the employee who counted",
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "opening",
+              "closing"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "description": "Why it differs from what it should be. Can be empty",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "note",
+          "by",
+          "at"
+        ],
+        "type": "object"
+      },
       "DaySales": {
         "additionalProperties": false,
         "properties": {
@@ -191,6 +274,13 @@
             "description": "What was filled in before, but does not count any more",
             "items": {
               "$ref": "#/components/schemas/Sale"
+            },
+            "type": "array"
+          },
+          "cashCounts": {
+            "description": "What staff counted in the drawer, the latest last",
+            "items": {
+              "$ref": "#/components/schemas/Count"
             },
             "type": "array"
           },
@@ -222,6 +312,7 @@
         "required": [
           "date",
           "orders",
+          "cashCounts",
           "version",
           "cancelled"
         ],
@@ -1782,6 +1873,82 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/cash-counts": {
+      "get": {
+        "operationId": "list-cash-counts-today",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Count"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what was counted in the drawer today, the latest last"
+      }
+    },
+    "/cash-counts/{id}": {
+      "put": {
+        "description": "Sending the same count again changes nothing.",
+        "operationId": "add-cash-count",
+        "parameters": [
+          {
+            "description": "A new one for every count, made by the POS",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "A new one for every count, made by the POS",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Save what was counted in the drawer"
+      }
+    },
     "/categories": {
       "post": {
         "operationId": "add-category",
