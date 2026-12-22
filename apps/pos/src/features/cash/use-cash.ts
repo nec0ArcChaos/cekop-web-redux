@@ -1,10 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useToday } from "../../lib/day.ts";
 import { useHistory } from "../history/use-history.ts";
-import { calculate } from "../order/order.ts";
-import type { PaidOrder } from "../payment/payment.ts";
-import { compareCash, type CashOrder } from "./cash.ts";
-import { countsQuery, toCashCount } from "./counts.ts";
+import { countsQuery } from "./counts.ts";
+import { drawerOf } from "./drawer.ts";
 
 /** The drawer of today. */
 export function useCash() {
@@ -13,20 +11,9 @@ export function useCash() {
   const counts = useQuery(countsQuery(day));
 
   return {
-    ...compareCash(
-      (counts.data ?? []).map(toCashCount),
-      history.orders.filter(isCash).map(toCashOrder),
-    ),
+    ...drawerOf(counts.data ?? [], history.orders),
     day,
     isPending: history.isPending || counts.isPending,
     error: history.error ?? counts.error,
   };
 }
-
-const isCash = ({ payment }: PaidOrder) => payment.method === "cash";
-
-const toCashOrder = (paid: PaidOrder): CashOrder => ({
-  total: calculate(paid.order).total,
-  paidAt: paid.madeAt,
-  cancelledAt: paid.cancellation?.at,
-});

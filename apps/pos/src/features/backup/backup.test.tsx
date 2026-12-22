@@ -1,0 +1,218 @@
+import { cleanup, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { IDBFactory } from "fake-indexeddb";
+import { beforeEach, describe, expect, test } from "vitest";
+import { dayOf } from "../../lib/day.ts";
+import { catchDownloads } from "../../test/downloads.ts";
+import {
+  dika,
+  openApp,
+  sari,
+  seedAccounts,
+  seedMenu,
+} from "../../test/seed.tsx";
+import { cashierKey } from "../cashier-key/cashier-key.ts";
+import type { PaidOrder } from "../payment/payment.ts";
+import { inOneStep, settled, withStorage } from "../storage/storage.ts";
+import { makeBackup, readBackup } from "./backup.ts";
+
+const DAY = 86_400_000;
+
+const paid = (number: number, madeAt: Date): PaidOrder => ({
+  id: `0193e1a0-0000-7000-8000-00000000020${number}`,
+  number,
+  day: dayOf(madeAt),
+  cashier: { id: sari.id, name: "Sari" },
+  madeAt,
+  order: {
+    items: [{ code: "M-0021", name: "Tubruk", price: 12_500, quantity: 2 }],
+    customerName: "Rina",
+    service: "takeaway",
+    discount: { kind: "amount", value: 5_000 },
+  },
+  payment: { method: "cash", received: 20_000 },
+});
+
+const addOrders = (...orders: PaidOrder[]) =>
+  withStorage((storage) =>
+    inOneStep(storage, ["orders"], async (step) => {
+      for (const order of orders) await step.objectStore("orders").put(order);
+    }),
+  );
+
+const everything = () =>
+  withStorage(async (storage) => ({
+    accounts: await storage.getAll("accounts"),
+    orders: await storage.getAll("orders"),
+    menu: await storage.get("state", "menu"),
+  }));
+
+/** Starts again with an empty tablet. */
+async function newTablet() {
+  cleanup();
+  await settled();
+  indexedDB = new IDBFactory();
+}
+
+const tap = async (name: string) =>
+  userEvent.click(await screen.findByRole("button", { name }));
+
+const choose = async (content: string) =>
+  userEvent.upload(
+    await screen.findByLabelText("Pilih file cadangan"),
+    new File([content], "cadangan-kasir.json", { type: "application/json" }),
+  );
+
+beforeEach(async () => {
+  await seedAccounts([dika, sari], sari);
+  await seedMenu();
+  await addOrders(paid(1, new Date(Date.now() - DAY)));
+});
+
+test("backs up everything and puts it on a new tablet", async () => {
+  const files = catchDownloads();
+  const before = await everything();
+  openApp("/data");
+  expect(await screen.findByText("Belum pernah dicadangkan.")).toBeTruthy();
+  // Baristas can back up, but not replace the data.
+  expect(
+    screen.queryByRole("heading", { name: "Pulihkan dari cadangan" }),
+  ).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Kunci kasir" })).toBeNull();
+
+  await tap("Cadangkan");
+  await screen.findByText(/cadangan-kasir-.+\.json sudah diunduh/);
+  await screen.findByText(/^Terakhir dicadangkan/);
+  expect(files).toHaveLength(1);
+  const content = await files[0].blob.text();
+
+  await newTablet();
+  openApp();
+  await tap("Pulihkan dari cadangan");
+  await choose(content);
+  expect(await screen.findByText("2 akun")).toBeTruthy();
+  expect(screen.getByText(/^1 pesanan, tanggal \d+ \w+ \d{4}$/)).toBeTruthy();
+  expect(screen.getByText("5 menu")).toBeTruthy();
+  await tap("Pulihkan");
+
+  await screen.findByRole("heading", { name: "Masuk ke kasir" });
+  expect(await everything()).toEqual(before);
+});
+
+test("lets an admin replace the data, after saying what gets lost", async () => {
+  const { content } = await makeBackup();
+  const key = await cashierKey();
+  await addOrders(paid(2, new Date()));
+  await seedAccounts([dika, sari], dika);
+
+  openApp("/data");
+  await choose(content);
+  await screen.findByText(
+    /1 pesanan di kasir ini tidak ada di cadangan, dan akan hilang/,
+  );
+  await tap("Pulihkan");
+  await screen.findByRole("heading", { name: "Masuk ke kasir" });
+
+  const { orders } = await everything();
+  expect(orders.map(({ number }) => number)).toEqual([1]);
+  // The key belongs to the tablet, not to the data.
+  expect((await cashierKey()).id).toBe(key.id);
+});
+
+describe("refuses a file that is not a good backup", async () => {
+  const good = async () =>
+    JSON.parse((await makeBackup()).content) as Record<string, unknown>;
+
+  test.each<[string, (data: Record<string, unknown>) => unknown, RegExp]>([
+    ["not JSON", () => "{", /bukan file cadangan/],
+    [
+      "another file",
+      (data) => ({ ...data, type: "menu" }),
+      /bukan file cadangan/,
+    ],
+    [
+      "from a newer app",
+      (data) => ({ ...data, version: 2 }),
+      /versi kasir yang lebih baru/,
+    ],
+    [
+      "a broken order",
+      (data) => ({
+        ...data,
+        orders: [{ ...(data.orders as object[])[0], madeAt: "kemarin" }],
+      }),
+      /rusak: cadangan.orders\[0\].madeAt tidak sesuai/,
+    ],
+    [
+      "without an admin",
+      (data) => ({
+        ...data,
+        accounts: (data.accounts as { role: string }[]).filter(
+          ({ role }) => role !== "admin",
+        ),
+      }),
+      /tidak punya admin/,
+    ],
+    [
+      "a username twice",
+      (data) => {
+        const accounts = data.accounts as object[];
+        return {
+          ...data,
+          accounts: [...accounts, { ...accounts[0], id: "x" }],
+        };
+      },
+      /username yang dobel/,
+    ],
+  ])("%s", async (_, change, message) => {
+    const changed = change(await good());
+    const content =
+      typeof changed === "string" ? changed : JSON.stringify(changed);
+    expect(() => readBackup(content)).toThrow(message);
+  });
+});
+
+test("reminds everyone when there is no backup of 3 days", async () => {
+  await addOrders(paid(3, new Date(Date.now() - 4 * DAY)));
+  catchDownloads();
+  openApp("/riwayat");
+  await screen.findByText(/Data kasir belum dicadangkan sejak/);
+  await userEvent.click(
+    screen.getByRole("link", { name: "Cadangkan sekarang" }),
+  );
+  await tap("Cadangkan");
+  await screen.findByText(/sudah diunduh/);
+
+  await userEvent.click(screen.getByRole("link", { name: "Riwayat" }));
+  await screen.findByRole("heading", { name: "Riwayat" });
+  expect(screen.queryByText(/belum dicadangkan/)).toBeNull();
+});
+
+test("does not remind about data of the last 3 days", async () => {
+  openApp("/riwayat");
+  await screen.findByRole("heading", { name: "Riwayat" });
+  await settled();
+  expect(screen.queryByText(/belum dicadangkan/)).toBeNull();
+});
+
+test("shows the cashier key to admins, to register in the back office", async () => {
+  const files = catchDownloads();
+  await seedAccounts([dika, sari], dika);
+  openApp("/data");
+  await screen.findByRole("heading", { name: "Kunci kasir" });
+  const id = (await screen.findByText(/^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/))
+    .textContent;
+  expect((await cashierKey()).id).toBe(id);
+
+  await tap("Unduh kunci kasir");
+  expect(files[0].name).toBe(`kunci-kasir-${id?.slice(0, 9)}.json`);
+  const file = JSON.parse(await files[0].blob.text());
+  expect(file).toEqual({
+    type: "cerita-kopi/kunci-kasir",
+    version: 1,
+    id,
+    algorithm: "ECDSA P-256 SHA-256",
+    publicKey: (await cashierKey()).publicKey,
+    createdAt: expect.any(String),
+  });
+});

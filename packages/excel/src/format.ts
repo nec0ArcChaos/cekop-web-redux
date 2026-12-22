@@ -61,11 +61,20 @@ const kindNotes: Record<Kind, string> = {
 };
 
 /** A file with the sheet Petunjuk first and the data after it. */
-export function writeFile<Key extends string>(
+export const writeFile = <Key extends string>(
   format: Format<Key>,
   rows: Row<Key>[],
-): Uint8Array {
-  const { title, about, columns } = format;
+): Uint8Array => writeBook(format, [{ format, rows }]);
+
+/** What a file with several sheets of data is about. */
+export type Book = Pick<Format<string>, "title" | "file" | "about">;
+
+/** One sheet of data, and what goes in it. */
+export type Part = { format: Format<string>; rows: Row<string>[] };
+
+/** Like `writeFile`, with a sheet for each part. */
+export function writeBook(book: Book, parts: Part[]): Uint8Array {
+  const several = parts.length > 1;
   const instructions: Sheet = {
     name: INSTRUCTIONS,
     columns: [
@@ -74,21 +83,26 @@ export function writeFile<Key extends string>(
       { width: 90, style: "plain" },
     ],
     rows: [
-      [`Petunjuk: ${title}`],
-      ...about.map((paragraph) => [paragraph]),
-      [
-        `Isi datanya di sheet "${title}". Baris pertama di sana adalah judul kolom, jangan diubah.`,
-      ],
-      [],
-      ["Kolom", "Wajib", "Penjelasan"],
-      ...columns.map(({ header, required, kind, note }) => [
-        header,
-        required ? "Ya" : "Tidak",
-        `${note} ${kindNotes[kind]}`,
+      [`Petunjuk: ${book.title}`],
+      ...book.about.map((paragraph) => [paragraph]),
+      ...parts.flatMap(({ format: { title, about, columns } }) => [
+        ...(several
+          ? [[], [`Sheet "${title}"`], ...about.map((paragraph) => [paragraph])]
+          : []),
+        [
+          `Isi datanya di sheet "${title}". Baris pertama di sana adalah judul kolom, jangan diubah.`,
+        ],
+        [],
+        ["Kolom", "Wajib", "Penjelasan"],
+        ...columns.map(({ header, required, kind, note }) => [
+          header,
+          required ? "Ya" : "Tidak",
+          `${note} ${kindNotes[kind]}`,
+        ]),
       ]),
     ],
   };
-  const data: Sheet = {
+  const data = parts.map(({ format: { title, columns }, rows }): Sheet => ({
     name: title,
     header: true,
     columns: columns.map(({ width, kind }) => ({
@@ -101,8 +115,8 @@ export function writeFile<Key extends string>(
         columns.map(({ key, kind }) => cellOf(row[key], kind)),
       ),
     ],
-  };
-  return writeXlsx([instructions, data]);
+  }));
+  return writeXlsx([instructions, ...data]);
 }
 
 function cellOf(value: Value | undefined, kind: Kind): Cell {

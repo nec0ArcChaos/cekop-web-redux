@@ -9,6 +9,7 @@ import {
 import type { Account } from "../accounts/accounts.ts";
 import type { Secret } from "../accounts/secrets.ts";
 import type { CashRecord } from "../cash/counts.ts";
+import type { CashierKey } from "../cashier-key/cashier-key.ts";
 import type { Menu } from "../menu/menu.ts";
 import type { Till } from "../order/till.ts";
 import type { PaidOrder } from "../payment/payment.ts";
@@ -24,6 +25,9 @@ export type State = {
   soldOut: string[];
   /** What is on the screen: an order, or the receipt of the last one. */
   till: Till;
+  cashierKey: CashierKey;
+  /** When all data was last saved in a file, or restored from one. */
+  lastBackup: Date;
 };
 
 // Everything of the POS is on this device only. Not in localStorage, because a

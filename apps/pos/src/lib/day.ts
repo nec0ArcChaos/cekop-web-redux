@@ -21,3 +21,28 @@ export function useToday(): string {
   }, []);
   return today;
 }
+
+const longDays = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "full",
+  timeZone: "UTC",
+});
+
+const shortDays = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
+
+const startOf = (day: string) => {
+  const [year, month, date] = day.split("-").map(Number);
+  return Date.UTC(year, month - 1, date);
+};
+
+/** "Senin, 21 Desember 2026" for "2026-12-21". */
+export const formatDay = (day: string) => longDays.format(startOf(day));
+
+/** "21 Des 2026" */
+export const formatShortDay = (day: string) => shortDays.format(startOf(day));
+
+/** Whether a text, such as part of an address, is a day like "2026-12-21". */
+export const isDay = (text: string | undefined): text is string =>
+  /^\d{4}-\d{2}-\d{2}$/.test(text ?? "");

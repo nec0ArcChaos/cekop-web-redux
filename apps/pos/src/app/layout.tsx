@@ -5,6 +5,7 @@ import { LogOut } from "lucide-react";
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { roleNames } from "../features/accounts/accounts.ts";
+import { BackupReminder } from "../features/backup/backup-reminder.tsx";
 import {
   isAdmin,
   useAccount,
@@ -32,6 +33,8 @@ export function Layout() {
           <NavLink to="/">Kasir</NavLink>
           <NavLink to="/riwayat">Riwayat</NavLink>
           <NavLink to="/kas">Kas</NavLink>
+          <NavLink to="/harian">Harian</NavLink>
+          <NavLink to="/data">Data</NavLink>
           {isAdmin(account) && (
             <>
               <NavLink to="/menu">Menu</NavLink>
@@ -51,6 +54,7 @@ export function Layout() {
           <LogOut size={18} aria-hidden="true" />
           Keluar
         </ActionButton>
+        <BackupReminder />
       </header>
       <main key={pathname} className={styles.content}>
         <Outlet />

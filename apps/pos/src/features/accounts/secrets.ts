@@ -1,3 +1,5 @@
+import { fromBase64, toBase64 } from "../../lib/base64.ts";
+
 /** A password or a code, kept so that nobody can read it back. */
 export type Secret = { salt: string; hash: string; iterations: number };
 
@@ -59,8 +61,3 @@ export function newRecoveryCode(): string {
 /** Also takes the code in small letters, and with other spaces or dashes. */
 export const normalCode = (text: string) =>
   text.toUpperCase().replaceAll(/[^0-9A-Z]/g, "");
-
-const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
-
-const fromBase64 = (text: string) =>
-  Uint8Array.from(atob(text), (character) => character.charCodeAt(0));

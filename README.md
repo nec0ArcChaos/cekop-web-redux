@@ -125,7 +125,7 @@ Every variant has a code, such as `M-0012`. It comes from the variant's id, so i
 
 ### Excel files
 
-Menus, and later sales and expenses, move between the apps as `.xlsx` files. Each kind of file is described once in `packages/excel`, with its columns and the text of its sheet **Petunjuk**. Exporting, the empty template and importing all use that description, so they always match. To add a kind of file, add a description like `packages/excel/src/menu.ts`.
+Menus and sales, and later expenses, move between the apps as `.xlsx` files. Each kind of file is described once in `packages/excel`, with its columns and the text of its sheet **Petunjuk**. Exporting, the empty template and importing all use that description, so they always match. To add a kind of file, add a description like `packages/excel/src/menu.ts`. A file with more than one sheet of data, like the sales file, is written with `writeBook`.
 
 The files are written and read by our own small code on top of [fflate](https://github.com/101arrowz/fflate), which only zips. Text is always written as text, so a cell that starts with `=` is never a formula. A file is checked completely before anything is saved, and every mistake names its row and column.
 
@@ -153,7 +153,7 @@ Days that nobody filled in are marked in the graph and listed above it, because 
 
 ### POS
 
-The POS is a website that can be installed as an app, for one tablet in the café. It does not use the server or the internet: its accounts, menu, orders and cash counts are only on the tablet, in IndexedDB (`apps/pos/src/features/storage`). Removing the app or clearing its data loses them, so the POS asks the browser to keep its storage. Set the tablet to take the time from the network, because the POS dates orders with its clock.
+The POS is a website that can be installed as an app, for one tablet in the café. It does not use the server or the internet: its accounts, menu, orders and cash counts are only on the tablet, in IndexedDB (`apps/pos/src/features/storage`). Removing the app or clearing its data loses them, so the POS asks the browser to keep its storage, and reminds staff to make a backup. Set the tablet to take the time from the network, because the POS dates orders with its clock.
 
 After the first visit the pages stay on the tablet, so the app also opens without internet. When there is a new version, it shows **Perbarui**, and nothing changes until someone taps it. `pnpm dev:pos` leaves this out. To try it, run `pnpm --filter pos build` and then `pnpm --filter pos preview`.
 
@@ -163,7 +163,7 @@ Once the POS is on the internet over HTTPS, its address can be turned into an An
 
 The first time the POS opens, it asks for an admin account and shows a recovery code once. The accounts of the POS have nothing to do with those of the back office (`apps/pos/src/features/accounts`).
 
-- **Admin** imports the menu and manages the accounts on **Akun**. **Barista** takes orders, and gives discounts when an admin allows it.
+- **Admin** imports the menu, manages the accounts on **Akun**, and restores backups. **Barista** takes orders, and gives discounts when an admin allows it.
 - Passwords and the recovery code are kept as PBKDF2 hashes (SHA-256, 600,000 iterations). Five wrong passwords in a row pause the login for 30 seconds.
 - An admin who forgot their password logs in again with the recovery code, which then gets replaced. An admin can also make a new code. A barista who forgot gets a new password from an admin.
 - An admin cannot change their own role or switch off their own account, so there is always an admin.
@@ -192,6 +192,25 @@ On the page **Kas**, staff count the money in the drawer before the first sale o
 - Money that was taken out, such as for ice, shows up as a difference. The note is for explaining that.
 - A count can be done again on the same day. The latest one counts, and the ones before it stay on record.
 - When more cash comes in after the last count, the POS asks for another one.
+
+#### Daily receipt and sales file
+
+**Harian** lists the days with sales. The receipt of a day has everything of it: what was sold at which price, the discounts, cash and QRIS, the cancelled orders with their reasons, and the cash counts (`apps/pos/src/features/report`).
+
+**Ekspor penjualan** saves the sales of that day as an Excel file for the back office, with the sheets **Ringkasan** and **Terjual** (`packages/excel/src/sales.ts`). Exporting today before it ends is allowed, and the file of the full day can be exported again later.
+
+The POS signs every file, so the back office can tell when someone changed a number:
+
+- When the POS first needs it, it makes a cashier key: ECDSA P-256 with SHA-256, in WebCrypto. The private half cannot be read, also not by the app, and stays in IndexedDB on this tablet. It is not in a backup.
+- **Data** > **Kunci kasir** shows its code, such as `1A2B-3C4D-5E6F-7A8B`, and downloads the public half as `kunci-kasir-….json`, to register once in the back office. Another tablet has another key.
+- What gets signed is a short text that `signedText` makes from the numbers and the codes of the menu, not the file itself. Opening and saving the file in Excel keeps it valid, while a changed number does not. Names are not signed, because the back office finds menus by code.
+- The signature is in the column **Tanda tangan**, in base64: the 32 bytes of r and then of s.
+
+#### Backup
+
+All data is on the tablet only, so **Data** > **Cadangkan** saves it as one JSON file: accounts with their password hashes, the recovery code's hash, the menu, the orders and the cash counts. Everyone can make a backup. When the last one is more than 3 days old, every page says so.
+
+Restoring replaces everything with the file and logs everyone out. It is on the first screen of a new tablet, and for admins on **Data**. Before anything changes, the POS checks the whole file (`apps/pos/src/lib/check.ts`), shows what is in it, and says how many orders on this tablet are not in it and would be lost.
 
 ### Changing the API or the database
 

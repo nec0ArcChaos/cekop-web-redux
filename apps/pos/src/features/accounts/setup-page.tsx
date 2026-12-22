@@ -3,6 +3,7 @@ import { Button } from "@cerita-kopi/ui/button.tsx";
 import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
 import { TextField } from "@cerita-kopi/ui/text-field.tsx";
 import { useState } from "react";
+import { RestoreForm } from "../backup/restore-form.tsx";
 import { startTill } from "./accounts.ts";
 import { NewPasswordField } from "./password-field.tsx";
 import { RecoveryCode } from "./recovery-code.tsx";
@@ -12,7 +13,9 @@ import { UsernameField } from "./username-field.tsx";
 /** The first time the POS opens on a device. */
 export function SetupPage() {
   const [code, setCode] = useState<string>();
+  const [restoring, setRestoring] = useState(false);
   if (code) return <SaveCodePage code={code} />;
+  if (restoring) return <RestorePage onBack={() => setRestoring(false)} />;
 
   return (
     <EntryPage title="Siapkan kasir">
@@ -38,6 +41,27 @@ export function SetupPage() {
         <NewPasswordField name="password" label="Password" />
         <SubmitButton>Buat akun admin</SubmitButton>
       </Form>
+      <p>Pindah dari tablet lain, atau tablet ini pernah direset?</p>
+      <Button look="secondary" onClick={() => setRestoring(true)}>
+        Pulihkan dari cadangan
+      </Button>
+    </EntryPage>
+  );
+}
+
+/** Puts a backup on a tablet without accounts. */
+function RestorePage({ onBack }: { onBack: () => void }) {
+  const refresh = useRefreshAccounts();
+  return (
+    <EntryPage title="Pulihkan dari cadangan">
+      <p>
+        Pilih file cadangan dari kasir sebelumnya. Sesudah dipulihkan, masuk
+        dengan akunmu di cadangan itu.
+      </p>
+      <RestoreForm onRestored={refresh} />
+      <Button look="secondary" onClick={onBack}>
+        Kembali
+      </Button>
     </EntryPage>
   );
 }
