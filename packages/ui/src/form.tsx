@@ -9,6 +9,7 @@ import {
 import { Button, type Look } from "./button.tsx";
 import { FormContext, type Answer, type Mistakes } from "./form-context.ts";
 import { Notice } from "./notice.tsx";
+import { Refusal } from "./refusal.ts";
 import styles from "./form.module.css";
 
 type FieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -69,7 +70,7 @@ export function Form<Field extends string>({
       const text = await onSubmit(values as Record<Field, string>, form);
       if (text) setAnswer({ kind: "success", text });
     } catch (error) {
-      if (!(error instanceof ApiError)) throw error;
+      if (!(error instanceof ApiError || error instanceof Refusal)) throw error;
       const { fields, message } = error;
       showMistakes(form, fields);
       // It can also be about something that has no field here.

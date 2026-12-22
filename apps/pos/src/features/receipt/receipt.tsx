@@ -3,10 +3,10 @@ import { paymentNames, serviceNames } from "@cerita-kopi/ui/order-names.ts";
 import { formatLongMoment } from "../../lib/moments.ts";
 import { Bill } from "../order/bill.tsx";
 import { calculate } from "../order/order.ts";
-import { changeOf, type PastOrder } from "../payment/payment.ts";
+import { changeOf, type PaidOrder } from "../payment/payment.ts";
 import styles from "./receipt.module.css";
 
-export function Receipt({ paid }: { paid: PastOrder }) {
+export function Receipt({ paid }: { paid: PaidOrder }) {
   const { number, cashier, madeAt, order, payment } = paid;
   const { total } = calculate(order);
 
@@ -25,8 +25,8 @@ export function Receipt({ paid }: { paid: PastOrder }) {
         <Row name="Pesanan" value={serviceNames[order.service]} />
       </dl>
       <ul className={styles.items} aria-label="Isi pesanan">
-        {order.items.map(({ id, name, quantity, price }) => (
-          <li key={id}>
+        {order.items.map(({ code, name, quantity, price }) => (
+          <li key={code}>
             <div>
               <p>{name}</p>
               <p className={styles.small}>

@@ -1,0 +1,40 @@
+.page {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  width: min(40rem, 100%);
+  margin-inline: auto;
+}
+
+.parent {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.25rem;
+  padding-block: 0.5rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.intro {
+  margin-top: 0.25rem;
+  color: var(--ink-soft);
+}
+
+.section {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: var(--card-edge);
+}
+
+@media (hover: hover) {
+  .parent:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}

@@ -1,18 +1,14 @@
-import type { Category } from "@cerita-kopi/api";
-import {
-  listChoices,
-  searchMenu,
-  type MenuChoice,
-} from "@cerita-kopi/ui/menu/choices.ts";
+import { searchMenu } from "@cerita-kopi/ui/menu/choices.ts";
 import { formatPrice } from "@cerita-kopi/ui/menu/format-price.ts";
 import { SoldOut } from "@cerita-kopi/ui/menu/sold-out.tsx";
 import { SearchField } from "@cerita-kopi/ui/search-field.tsx";
 import { useState } from "react";
 import type { OrderItem } from "../order/order.ts";
+import type { ChoiceGroup, MenuChoice } from "./menu.ts";
 import styles from "./menu-panel.module.css";
 
 type MenuPanelProps = {
-  menu: Category[];
+  menu: ChoiceGroup[];
   /** What is on the order so far. */
   items: OrderItem[];
   onAdd: (choice: MenuChoice) => void;
@@ -22,14 +18,10 @@ export function MenuPanel({ menu, items, onAdd }: MenuPanelProps) {
   const [search, setSearch] = useState("");
   const [chosen, setChosen] = useState<string>();
 
-  const sold = listChoices(menu).filter(({ choices }) => choices.length > 0);
-  if (sold.length === 0) {
-    return <p>Belum ada produk. Tambahkan dulu di back office.</p>;
-  }
   // The menu can change, and then the chosen category may be gone.
-  const category = sold.find(({ name }) => name === chosen)?.name;
+  const category = menu.find(({ name }) => name === chosen)?.name;
   const shown = searchMenu(
-    sold.filter(({ name }) => !category || name === category),
+    menu.filter(({ name }) => !category || name === category),
     search,
   );
 
@@ -44,7 +36,7 @@ export function MenuPanel({ menu, items, onAdd }: MenuPanelProps) {
         }}
       />
       <ul className={styles.categories} aria-label="Kategori">
-        {[undefined, ...sold.map(({ name }) => name)].map((name) => (
+        {[undefined, ...menu.map(({ name }) => name)].map((name) => (
           <li key={name ?? ""}>
             <button
               type="button"
@@ -67,10 +59,12 @@ export function MenuPanel({ menu, items, onAdd }: MenuPanelProps) {
           <h2>{name}</h2>
           <ul className={styles.tiles}>
             {choices.map((choice) => (
-              <li key={choice.id}>
+              <li key={choice.code}>
                 <Tile
                   choice={choice}
-                  quantity={items.find(({ id }) => id === choice.id)?.quantity}
+                  quantity={
+                    items.find(({ code }) => code === choice.code)?.quantity
+                  }
                   onAdd={() => onAdd(choice)}
                 />
               </li>

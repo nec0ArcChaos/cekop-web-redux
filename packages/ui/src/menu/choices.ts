@@ -27,8 +27,8 @@ export function listChoices(menu: Category[]) {
 }
 
 /** Leaves out what does not match, and categories in which nothing does. */
-export const searchMenu = (
-  menu: ReturnType<typeof listChoices>,
+export const searchMenu = <Choice extends { name: string }>(
+  menu: { name: string; choices: Choice[] }[],
   search: string,
 ) =>
   menu

@@ -1,19 +1,21 @@
-import type { Category } from "@cerita-kopi/api";
-import { useUser } from "@cerita-kopi/ui/auth/session.ts";
-import { Button } from "@cerita-kopi/ui/button.tsx";
-import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
-import { listChoices } from "@cerita-kopi/ui/menu/choices.ts";
-import { menuQuery } from "@cerita-kopi/ui/menu/menu-query.ts";
+import { Button, ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { usePageTitle } from "@cerita-kopi/ui/use-page-title.ts";
 import { Waiting } from "@cerita-kopi/ui/waiting.tsx";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { mayGiveDiscount } from "../accounts/accounts.ts";
+import { isAdmin, useAccount } from "../accounts/session.ts";
 import { MenuPanel } from "../menu/menu-panel.tsx";
+import {
+  listChoices,
+  menuQuery,
+  soldOutQuery,
+  type ChoiceGroup,
+} from "../menu/menu.ts";
 import { SoldOutButton } from "../menu/sold-out-button.tsx";
-import { readTill, saveTill, type Till } from "../outbox/storage.ts";
 import { PaymentWindow } from "../payment/payment-window.tsx";
 import type { Payment } from "../payment/payment.ts";
 import { usePay } from "../payment/use-pay.ts";
@@ -29,38 +31,52 @@ import {
   type Order,
   type OrderUpdate,
 } from "./order.ts";
+import { saveTill, tillQuery, type Till } from "./till.ts";
 import styles from "./order-page.module.css";
-
-const tillQuery = queryOptions({
-  queryKey: ["till"],
-  queryFn: readTill,
-  // Read every time the page opens. After that, the page knows better.
-  staleTime: Infinity,
-  refetchOnMount: "always",
-});
 
 export function OrderPage() {
   const till = useQuery(tillQuery);
   const menu = useQuery(menuQuery);
+  const soldOut = useQuery(soldOutQuery);
   usePageTitle("Kasir");
 
+  const failure = till.error ?? menu.error ?? soldOut.error;
+  if (failure) return <Notice kind="error">{failure.message}</Notice>;
   // What is there before that is from the last time the page was open.
-  if (!till.isFetchedAfterMount) return <Waiting />;
+  if (!till.isFetchedAfterMount || menu.isPending || soldOut.isPending)
+    return <Waiting />;
+  if (!menu.data) return <NoMenu />;
   return (
-    <Loaded query={till}>
-      {(saved) => (
-        <Loaded query={menu}>
-          {(categories) => <TillPage saved={saved} menu={categories} />}
-        </Loaded>
+    <TillPage
+      saved={till.data!}
+      menu={listChoices(menu.data.items, soldOut.data ?? [])}
+    />
+  );
+}
+
+function NoMenu() {
+  const admin = isAdmin(useAccount());
+  return (
+    <div className={styles.empty}>
+      <h1>Belum ada menu</h1>
+      {admin ? (
+        <>
+          <p>Impor file menu dari back office dulu.</p>
+          <div>
+            <ButtonLink to="/menu">Impor menu</ButtonLink>
+          </div>
+        </>
+      ) : (
+        <p>Minta admin mengimpor menu dari back office.</p>
       )}
-    </Loaded>
+    </div>
   );
 }
 
 type TillPageProps = {
   /** Where it was when the app closed. */
   saved: Till;
-  menu: Category[];
+  menu: ChoiceGroup[];
 };
 
 function TillPage({ saved, menu }: TillPageProps) {
@@ -99,7 +115,7 @@ function TillPage({ saved, menu }: TillPageProps) {
 }
 
 type OrderFormProps = {
-  menu: Category[];
+  menu: ChoiceGroup[];
   order: Order;
   problem: string | undefined;
   onChange: (update: OrderUpdate) => void;
@@ -114,7 +130,7 @@ function OrderForm({
   onChange,
   onPaid,
 }: OrderFormProps) {
-  const { permissions } = useUser();
+  const account = useAccount();
   const [showing, setShowing] = useState<"menu" | "order">(
     problem ? "order" : "menu",
   );
@@ -122,13 +138,13 @@ function OrderForm({
   const menuTitle = useRef<HTMLHeadingElement>(null);
   const orderTitle = useRef<HTMLHeadingElement>(null);
 
-  const choices = listChoices(menu).flatMap((category) => category.choices);
-  const mayGiveDiscount = permissions.includes("discounts");
+  const choices = menu.flatMap((category) => category.choices);
+  const mayDiscount = mayGiveDiscount(account);
   const order = {
     ...chosen,
     items: withLatestPrices(chosen.items, choices),
     // It can be from whoever was logged in before.
-    discount: mayGiveDiscount ? chosen.discount : undefined,
+    discount: mayDiscount ? chosen.discount : undefined,
   };
   const { items } = order;
 
@@ -177,10 +193,10 @@ function OrderForm({
           order={order}
           soldOut={
             new Set(
-              choices.filter(({ soldOut }) => soldOut).map(({ id }) => id),
+              choices.filter(({ soldOut }) => soldOut).map(({ code }) => code),
             )
           }
-          mayGiveDiscount={mayGiveDiscount}
+          mayGiveDiscount={mayDiscount}
           onChange={onChange}
           // The price must not change once the customer has heard it.
           onPay={() => setPaying(order)}

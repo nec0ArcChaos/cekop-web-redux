@@ -1,121 +1,24 @@
-import type { Category, OrderInput, User } from "@cerita-kopi/api";
-import { UserContext } from "@cerita-kopi/ui/auth/session.ts";
-import { createQueryClient } from "@cerita-kopi/ui/query-client.ts";
-import {
-  answer,
-  refuse,
-  requestCount,
-  sentTo,
-} from "@cerita-kopi/ui/test/server.ts";
-import { QueryClientProvider } from "@tanstack/react-query";
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import { dayOf } from "../outbox/today.ts";
-import { Outbox } from "../outbox/outbox.tsx";
-import { OrderPage } from "./order-page.tsx";
+import { dayOf } from "../../lib/day.ts";
+import {
+  dika,
+  openApp,
+  sari,
+  seedAccounts,
+  seedMenu,
+} from "../../test/seed.tsx";
+import { listOrders } from "../history/orders.ts";
 
-const dika: User = {
-  id: 1,
-  name: "Dika",
-  username: "dika",
-  role: "Pemilik",
-  passwordTemporary: false,
-  owner: true,
-  permissions: ["orders", "discounts"],
-};
-
-const variant = (id: number, name: string, price: number, soldOut = false) => ({
-  id,
-  code: `M-${String(id).padStart(4, "0")}`,
-  name,
-  price,
-  soldOut,
+beforeEach(async () => {
+  await seedMenu(undefined, ["M-0041"]);
 });
 
-const menu: Category[] = [
-  {
-    id: 1,
-    name: "Kopi",
-    products: [
-      {
-        id: 1,
-        name: "Latte",
-        active: true,
-        version: 1,
-        variants: [variant(11, "Panas", 20_000), variant(12, "Dingin", 22_000)],
-      },
-      {
-        id: 2,
-        name: "Tubruk",
-        active: true,
-        version: 1,
-        variants: [variant(21, "", 12_500)],
-      },
-      {
-        id: 3,
-        name: "Kopi lama",
-        active: false,
-        version: 1,
-        variants: [variant(31, "", 9_000)],
-      },
-    ],
-  },
-  {
-    id: 2,
-    name: "Makanan",
-    products: [
-      {
-        id: 4,
-        name: "Roti bakar",
-        active: true,
-        version: 1,
-        variants: [variant(41, "", 15_000, true)],
-      },
-      {
-        id: 5,
-        name: "Pisang goreng",
-        active: true,
-        version: 1,
-        variants: [variant(51, "", 0)],
-      },
-    ],
-  },
-];
-
-const id = "0193e1a0-0000-7000-8000-000000000001";
-const route = `PUT /api/orders/${id}`;
-
-beforeEach(() => {
-  vi.spyOn(crypto, "randomUUID").mockReturnValue(id);
-  answer("GET /api/menu", { body: menu });
-  answer("GET /api/orders", { body: [] });
-  answer("GET /api/orders/today", {
-    body: { now: new Date(), day: dayOf(new Date()), lastNumber: 6 },
-  });
-  answer(route, { status: 204 });
-});
-
-const askedToday = () => requestCount("GET /api/orders/today");
-
-async function openPage(user = dika) {
-  render(
-    <QueryClientProvider client={createQueryClient()}>
-      <UserContext value={user}>
-        <Outbox />
-        <OrderPage />
-      </UserContext>
-    </QueryClientProvider>,
-  );
+async function openPage(account = dika) {
+  await seedAccounts([dika, sari, account], account);
+  openApp();
   await screen.findByRole("heading", { name: "Menu" });
-  await waitFor(() => expect(askedToday()).toBeGreaterThan(0));
 }
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -124,7 +27,7 @@ const type = (label: string, text: string) =>
   userEvent.type(screen.getByLabelText(label), text);
 const choose = (name: string) =>
   userEvent.click(screen.getByRole("radio", { name }));
-const sent = () => sentTo(route) as OrderInput;
+const saved = async () => (await listOrders(dayOf(new Date())))[0];
 
 test("takes an order and gives change", async () => {
   await openPage();
@@ -138,33 +41,32 @@ test("takes an order and gives change", async () => {
   await type("Uang yang diterima", "50.000");
   await tap("Selesai");
   await screen.findByText("Kurang Rp 2.500.");
-  expect(requestCount(route)).toBe(0);
 
   await tap(/^Rp\s100.000$/);
   expect(screen.queryByText("Kurang Rp 2.500.")).toBeNull();
   expect(screen.getByText("Rp 47.500")).toBeTruthy();
   await tap("Selesai");
 
-  await screen.findByRole("heading", { name: "Pesanan 7" });
+  await screen.findByRole("heading", { name: "Pesanan 1" });
   const receipt = screen.getByRole("region", { name: "Struk" });
   expect(screen.getByText("Kembalian", { selector: "p" })).toBeTruthy();
   for (const text of ["Rina", "Dika", "2 × Rp 20.000", "Rp 47.500"])
     expect(within(receipt).getByText(text)).toBeTruthy();
-  await waitFor(() => expect(requestCount(route)).toBe(1));
-  expect(sent()).toEqual({
-    number: 7,
-    madeBy: 1,
-    madeAt: expect.stringMatching(/Z$/),
-    customerName: "Rina",
-    service: "takeaway",
-    items: [
-      { variantId: 11, quantity: 2, price: 20_000 },
-      { variantId: 21, quantity: 1, price: 12_500 },
-    ],
-    discount: 0,
-    total: 52_500,
-    payment: "cash",
-    cashReceived: 100_000,
+  expect(await saved()).toEqual({
+    id: expect.any(String),
+    number: 1,
+    day: dayOf(new Date()),
+    cashier: { id: dika.id, name: "Dika" },
+    madeAt: expect.any(Date),
+    order: {
+      items: [
+        { code: "M-0011", name: "Latte, Panas", price: 20_000, quantity: 2 },
+        { code: "M-0021", name: "Tubruk", price: 12_500, quantity: 1 },
+      ],
+      customerName: "Rina",
+      service: "takeaway",
+    },
+    payment: { method: "cash", received: 100_000 },
   });
 
   await tap("Pesanan baru");
@@ -219,16 +121,16 @@ test("gives a discount", async () => {
   await tap("Bayar");
   await choose("QRIS");
   await tap("Uang sudah masuk");
-  await screen.findByRole("heading", { name: "Pesanan 7" });
-  await waitFor(() => expect(requestCount(route)).toBe(1));
-  const { discount, discountPercent, total, payment, cashReceived } = sent();
-  expect({ discount, discountPercent, total, payment, cashReceived }).toEqual({
-    discount: 1_900,
-    discountPercent: 15,
-    total: 10_600,
-    payment: "qris",
-    cashReceived: undefined,
-  });
+  await screen.findByRole("heading", { name: "Pesanan 1" });
+  const { order, payment } = await saved();
+  expect(order.discount).toEqual({ kind: "percent", value: 15 });
+  expect(payment).toEqual({ method: "qris" });
+  await tap("Pesanan baru");
+  await tap(/^Tubruk/);
+  await tap("Bayar");
+  await tap("Uang pas");
+  await tap("Selesai");
+  await screen.findByRole("heading", { name: "Pesanan 2" });
 });
 
 test("can be free, and takes a discount off again", async () => {
@@ -253,24 +155,10 @@ test("can be free, and takes a discount off again", async () => {
 });
 
 test("does not offer a discount to who may not give it", async () => {
-  await openPage({ ...dika, permissions: ["orders"] });
+  await openPage(sari);
   await tap(/^Tubruk/);
   expect(button("Bayar")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Beri diskon" })).toBeNull();
-});
-
-test("sells on if the order cannot be sent", async () => {
-  await openPage();
-  await tap(/^Tubruk/);
-  await tap("Bayar");
-  await tap("Uang pas");
-  refuse(route, 500, "Ada yang salah di server.");
-  await tap("Selesai");
-  await screen.findByRole("heading", { name: "Pesanan 7" });
-  await tap("Pesanan baru");
-  expect(
-    await screen.findByText("Ketuk menu untuk menambahkannya."),
-  ).toBeTruthy();
 });
 
 test("says so if the device cannot save the order", async () => {
@@ -286,6 +174,7 @@ test("says so if the device cannot save the order", async () => {
   expect(screen.queryByRole("heading", { name: /^Pesanan \d/ })).toBeNull();
 
   vi.restoreAllMocks();
+  expect(await listOrders(dayOf(new Date()))).toEqual([]);
   await tap("Tambah Tubruk");
   expect(screen.queryByRole("alert")).toBeNull();
   expect(button("Bayar")).toBeTruthy();
@@ -314,7 +203,38 @@ test("takes off a discount of whoever was logged in before", async () => {
   expect(screen.getByText("Diskon 100%")).toBeTruthy();
   cleanup();
 
-  await openPage({ ...dika, id: 2, permissions: ["orders"] });
+  await openPage(sari);
   expect(button(/^Tubruk/).textContent).toContain("1×");
   expect(screen.queryByText("Diskon 100%")).toBeNull();
+});
+
+test("gives a discount if the admin allows it", async () => {
+  await openPage({ ...sari, mayDiscount: true });
+  await tap(/^Tubruk/);
+  expect(button("Beri diskon")).toBeTruthy();
+});
+
+test("counts the orders of every day from 1", async () => {
+  vi.useFakeTimers({
+    toFake: ["Date"],
+    now: new Date("2026-12-20T03:30:00+07:00"),
+    shouldAdvanceTime: true,
+  });
+  await openPage();
+  for (const moment of [
+    "2026-12-20T03:59:00+07:00",
+    "2026-12-20T04:00:00+07:00",
+  ]) {
+    vi.setSystemTime(new Date(moment));
+    await tap(/^Tubruk/);
+    await tap("Bayar");
+    await tap("Uang pas");
+    await tap("Selesai");
+    // The day starts at 04.00.
+    await screen.findByRole("heading", { name: "Pesanan 1" });
+    await tap("Pesanan baru");
+  }
+  vi.useRealTimers();
+  expect(await listOrders("2026-12-19")).toHaveLength(1);
+  expect(await listOrders("2026-12-20")).toHaveLength(1);
 });

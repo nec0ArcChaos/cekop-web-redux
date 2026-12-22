@@ -1,62 +1,60 @@
-import { api, call, type Order as SavedOrder } from "@cerita-kopi/api";
-import { itemName } from "@cerita-kopi/ui/menu/item-name.ts";
-import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import type { Discount } from "../order/order.ts";
-import type { PastOrder } from "../payment/payment.ts";
+import { Refusal } from "@cerita-kopi/ui/refusal.ts";
+import { queryOptions } from "@tanstack/react-query";
+import { dayOf } from "../../lib/day.ts";
+import { emptyOrder } from "../order/order.ts";
+import type { Cancellation, PaidOrder } from "../payment/payment.ts";
+import { inOneStep, withStorage } from "../storage/storage.ts";
 
-/** What the server has of today, in any order. */
-export const ordersQuery = queryOptions({
-  queryKey: ["orders", "list"],
-  queryFn: async (): Promise<PastOrder[]> =>
-    (await call(api.GET("/orders"))).map(toPastOrder),
-});
+/** The orders of a day, the latest first. */
+export const ordersQuery = (day: string) =>
+  queryOptions({
+    queryKey: ["orders", day],
+    queryFn: () => listOrders(day),
+  });
+
+export const listOrders = (day: string) =>
+  withStorage(async (storage) =>
+    (await storage.getAllFromIndex("orders", "day", day)).sort(
+      (a, b) => b.madeAt.getTime() - a.madeAt.getTime(),
+    ),
+  );
 
 /**
- * Adds what the server has just received, so that it stays in sight if there is
- * no internet to ask for the list again.
+ * Keeps a paid order, with the next number of its day. The order leaves the
+ * screen in the same step, so it cannot be paid twice if the app closes halfway.
  */
-export function addToHistory(queryClient: QueryClient, sent: PastOrder) {
-  queryClient.setQueryData(ordersQuery.queryKey, (known = []) => [
-    ...known.filter(({ id }) => id !== sent.id),
-    sent,
-  ]);
-}
+export const savePaid = (paid: Omit<PaidOrder, "number" | "day">) =>
+  withStorage((storage) =>
+    inOneStep(storage, ["orders", "state"], async (step) => {
+      const orders = step.objectStore("orders");
+      const day = dayOf(paid.madeAt);
+      const numbers = (await orders.index("day").getAll(day)).map(
+        ({ number }) => number,
+      );
+      const saved: PaidOrder = {
+        ...paid,
+        day,
+        number: 1 + Math.max(0, ...numbers),
+      };
+      await orders.add(saved);
+      await step
+        .objectStore("state")
+        .put({ order: emptyOrder, paid: saved }, "till");
+      return saved;
+    }),
+  );
 
-function toPastOrder(saved: SavedOrder): PastOrder {
-  const { id, number, madeBy, madeAt, items, cancellation } = saved;
-  const { customerName, service, payment, cashReceived = 0 } = saved;
-  return {
-    id,
-    number,
-    cashier: { name: madeBy },
-    madeAt: new Date(madeAt),
-    order: {
-      items: items.map(({ variantId, product, variant, quantity, price }) => ({
-        id: variantId,
-        name: itemName(product, variant),
-        quantity,
-        price,
-      })),
-      customerName,
-      service,
-      discount: discountOf(saved),
-    },
-    payment:
-      payment === "cash"
-        ? { method: payment, received: cashReceived }
-        : { method: payment },
-    cancellation: cancellation && {
-      by: { name: cancellation.by },
-      at: new Date(cancellation.at),
-      reason: cancellation.reason,
-    },
-  };
-}
-
-function discountOf({
-  discount,
-  discountPercent,
-}: SavedOrder): Discount | undefined {
-  if (discountPercent) return { kind: "percent", value: discountPercent };
-  return discount > 0 ? { kind: "amount", value: discount } : undefined;
-}
+export const saveCancellation = (id: string, cancellation: Cancellation) =>
+  withStorage((storage) =>
+    inOneStep(storage, ["orders"], async (step) => {
+      const order = await step.objectStore("orders").get(id);
+      if (!order) throw new Refusal("Pesanan ini tidak ada.");
+      if (order.cancellation) return;
+      // The page can stay open past the end of the day.
+      if (dayOf(cancellation.at) !== order.day)
+        throw new Refusal(
+          "Pesanan ini dari hari sebelumnya, jadi sudah tidak bisa dibatalkan.",
+        );
+      await step.objectStore("orders").put({ ...order, cancellation });
+    }),
+  );

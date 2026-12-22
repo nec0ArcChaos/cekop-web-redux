@@ -1,41 +1,39 @@
-import { LoginPage } from "@cerita-kopi/ui/auth/login-page.tsx";
-import { RequireLogin } from "@cerita-kopi/ui/auth/require-login.tsx";
 import { CrashedPage } from "@cerita-kopi/ui/problem.tsx";
 import { Navigate, type RouteObject } from "react-router";
+import { AccountPage } from "../features/accounts/account-page.tsx";
+import { AccountsPage } from "../features/accounts/accounts-page.tsx";
+import { NewAccountPage } from "../features/accounts/new-account-page.tsx";
+import { PasswordPage } from "../features/accounts/password-page.tsx";
+import { RequireAccount } from "../features/accounts/require-account.tsx";
+import { RequireAdmin } from "../features/accounts/require-admin.tsx";
 import { CashPage } from "../features/cash/cash-page.tsx";
 import { HistoryPage } from "../features/history/history-page.tsx";
 import { PastOrderPage } from "../features/history/past-order-page.tsx";
+import { ImportMenuPage } from "../features/menu/import-menu-page.tsx";
 import { OrderPage } from "../features/order/order-page.tsx";
-import { WaitingForLogin } from "../features/outbox/outbox.tsx";
 import { Layout } from "./layout.tsx";
-import { RequireOrders } from "./require-orders.tsx";
 
 export const routes: RouteObject[] = [
   {
     errorElement: <CrashedPage />,
+    element: (
+      <RequireAccount>
+        <Layout />
+      </RequireAccount>
+    ),
     children: [
+      { path: "/", element: <OrderPage /> },
+      { path: "/riwayat", element: <HistoryPage /> },
+      { path: "/riwayat/:id", element: <PastOrderPage /> },
+      { path: "/kas", element: <CashPage /> },
+      { path: "/password", element: <PasswordPage /> },
       {
-        path: "/login",
-        element: (
-          <LoginPage title="Masuk ke kasir" notice={<WaitingForLogin />} />
-        ),
-      },
-      {
-        element: (
-          <RequireLogin app="Kasir">
-            <Layout />
-          </RequireLogin>
-        ),
+        element: <RequireAdmin />,
         children: [
-          {
-            element: <RequireOrders />,
-            children: [
-              { path: "/", element: <OrderPage /> },
-              { path: "/riwayat", element: <HistoryPage /> },
-              { path: "/riwayat/:id", element: <PastOrderPage /> },
-              { path: "/kas", element: <CashPage /> },
-            ],
-          },
+          { path: "/menu", element: <ImportMenuPage /> },
+          { path: "/akun", element: <AccountsPage /> },
+          { path: "/akun/baru", element: <NewAccountPage /> },
+          { path: "/akun/:id", element: <AccountPage /> },
         ],
       },
       { path: "*", element: <Navigate to="/" replace /> },

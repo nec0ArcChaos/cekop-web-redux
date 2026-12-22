@@ -8,10 +8,11 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { formatTime } from "../../lib/moments.ts";
 import { calculate } from "../order/order.ts";
+import type { PaidOrder } from "../payment/payment.ts";
 import { Receipt } from "../receipt/receipt.tsx";
 import { OrderStatus } from "./order-status.tsx";
 import { useCancelOrder } from "./use-cancel-order.ts";
-import { useHistory, type HistoryOrder } from "./use-history.ts";
+import { useHistory } from "./use-history.ts";
 import styles from "./past-order-page.module.css";
 
 export function PastOrderPage() {
@@ -43,7 +44,7 @@ const BackLink = () => (
   </ButtonLink>
 );
 
-function ShowOrder({ order }: { order: HistoryOrder }) {
+function ShowOrder({ order }: { order: PaidOrder }) {
   const { cancellation } = order;
   const { total } = calculate(order.order);
   const cancel = useCancelOrder(order);

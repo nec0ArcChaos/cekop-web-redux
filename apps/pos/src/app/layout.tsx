@@ -1,15 +1,21 @@
-import { LogoutButton } from "@cerita-kopi/ui/auth/logout-button.tsx";
-import { useUser } from "@cerita-kopi/ui/auth/session.ts";
+import { ActionButton } from "@cerita-kopi/ui/action-button.tsx";
 import { Logo } from "@cerita-kopi/ui/logo.tsx";
 import { ThemeButton } from "@cerita-kopi/ui/theme-button.tsx";
+import { LogOut } from "lucide-react";
 import { useEffect } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
-import { forgetUser } from "./keep-answers.ts";
-import { Outbox } from "../features/outbox/outbox.tsx";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { roleNames } from "../features/accounts/accounts.ts";
+import {
+  isAdmin,
+  useAccount,
+  useLogOut,
+} from "../features/accounts/session.ts";
 import styles from "./layout.module.css";
 
 export function Layout() {
-  const user = useUser();
+  const account = useAccount();
+  const navigate = useNavigate();
+  const logOut = useLogOut(() => void navigate("/", { replace: true }));
   const { pathname } = useLocation();
 
   // Every page starts at the top. This is for a phone, the key below for a
@@ -22,22 +28,29 @@ export function Layout() {
     <div className={styles.layout}>
       <header className={styles.bar} data-theme="dark">
         <Logo />
-        {user.permissions.includes("orders") && (
-          <>
-            <nav className={styles.pages} aria-label="Halaman">
-              <NavLink to="/">Kasir</NavLink>
-              <NavLink to="/riwayat">Riwayat</NavLink>
-              <NavLink to="/kas">Kas</NavLink>
-            </nav>
-            <Outbox />
-          </>
-        )}
-        <div className={styles.user}>
-          <p>{user.name}</p>
-          <p className={styles.role}>{user.role}</p>
-        </div>
+        <nav className={styles.pages} aria-label="Halaman">
+          <NavLink to="/">Kasir</NavLink>
+          <NavLink to="/riwayat">Riwayat</NavLink>
+          <NavLink to="/kas">Kas</NavLink>
+          {isAdmin(account) && (
+            <>
+              <NavLink to="/menu">Menu</NavLink>
+              <NavLink to="/akun">Akun</NavLink>
+            </>
+          )}
+        </nav>
+        <Link className={styles.user} to="/password">
+          <span>{account.name}</span>
+          <span className={styles.role}>
+            {roleNames[account.role]}
+            <span className="visually-hidden">, ganti password</span>
+          </span>
+        </Link>
         <ThemeButton />
-        <LogoutButton onLoggedOut={forgetUser} />
+        <ActionButton action={logOut} onClick={() => logOut.mutate()}>
+          <LogOut size={18} aria-hidden="true" />
+          Keluar
+        </ActionButton>
       </header>
       <main key={pathname} className={styles.content}>
         <Outlet />

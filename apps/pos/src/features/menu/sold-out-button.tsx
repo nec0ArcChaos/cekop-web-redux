@@ -1,21 +1,22 @@
-import type { Category } from "@cerita-kopi/api";
 import { Button } from "@cerita-kopi/ui/button.tsx";
 import { Dialog } from "@cerita-kopi/ui/dialog.tsx";
 import form from "@cerita-kopi/ui/form.module.css";
-import {
-  listChoices,
-  searchMenu,
-  type MenuChoice,
-} from "@cerita-kopi/ui/menu/choices.ts";
+import { searchMenu } from "@cerita-kopi/ui/menu/choices.ts";
 import list from "@cerita-kopi/ui/menu/menu-list.module.css";
 import { SoldOut } from "@cerita-kopi/ui/menu/sold-out.tsx";
-import { useSetSoldOut } from "@cerita-kopi/ui/menu/use-set-sold-out.ts";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { SearchField } from "@cerita-kopi/ui/search-field.tsx";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import {
+  setSoldOut,
+  soldOutQuery,
+  type ChoiceGroup,
+  type MenuChoice,
+} from "./menu.ts";
 
 /** For whoever makes the last one, or has more of it again. */
-export function SoldOutButton({ menu }: { menu: Category[] }) {
+export function SoldOutButton({ menu }: { menu: ChoiceGroup[] }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -27,11 +28,11 @@ export function SoldOutButton({ menu }: { menu: Category[] }) {
   );
 }
 
-type SoldOutWindowProps = { menu: Category[]; onClose: () => void };
+type SoldOutWindowProps = { menu: ChoiceGroup[]; onClose: () => void };
 
 function SoldOutWindow({ menu, onClose }: SoldOutWindowProps) {
   const [search, setSearch] = useState("");
-  const categories = searchMenu(listChoices(menu), search);
+  const categories = searchMenu(menu, search);
 
   return (
     <Dialog title="Centang yang habis" onClose={onClose}>
@@ -46,7 +47,7 @@ function SoldOutWindow({ menu, onClose }: SoldOutWindowProps) {
           <fieldset key={name} className={list.category}>
             <legend>{name}</legend>
             {choices.map((choice) => (
-              <ChoiceRow key={choice.id} choice={choice} />
+              <ChoiceRow key={choice.code} choice={choice} />
             ))}
           </fieldset>
         ))}
@@ -55,9 +56,13 @@ function SoldOutWindow({ menu, onClose }: SoldOutWindowProps) {
   );
 }
 
-/** Tells the server right away, so it also shows on other devices. */
 function ChoiceRow({ choice }: { choice: MenuChoice }) {
-  const { mutate, isPending, variables, error } = useSetSoldOut(choice.id);
+  const queryClient = useQueryClient();
+  const { mutate, isPending, variables, error } = useMutation({
+    mutationFn: (soldOut: boolean) => setSoldOut(choice.code, soldOut),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: soldOutQuery.queryKey }),
+  });
   const soldOut = isPending ? variables : choice.soldOut;
   return (
     <>

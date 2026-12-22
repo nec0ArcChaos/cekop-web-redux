@@ -1,0 +1,4 @@
+.inactive {
+  color: var(--error);
+  font-weight: 600;
+}

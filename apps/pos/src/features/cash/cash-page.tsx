@@ -2,6 +2,7 @@ import { Button } from "@cerita-kopi/ui/button.tsx";
 import { CashSummary } from "@cerita-kopi/ui/cash-summary.tsx";
 import type { CashCount, CashKind } from "@cerita-kopi/ui/cash.ts";
 import { formatRupiah } from "@cerita-kopi/ui/money.ts";
+import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { usePageTitle } from "@cerita-kopi/ui/use-page-title.ts";
 import { Waiting } from "@cerita-kopi/ui/waiting.tsx";
 import { useRef, useState, type ReactNode } from "react";
@@ -22,12 +23,7 @@ export function CashPage() {
           Cocokkan uang di laci dengan penjualan tunai hari ini.
         </p>
       </div>
-      {cash.incomplete && (
-        <p>
-          Server belum bisa dihubungi, jadi yang dari perangkat lain mungkin
-          belum ikut dihitung.
-        </p>
-      )}
+      {cash.error && <Notice kind="error">{cash.error.message}</Notice>}
       {cash.isPending ? <Waiting /> : <Drawer key={cash.day} cash={cash} />}
     </div>
   );

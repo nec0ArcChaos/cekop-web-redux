@@ -25,8 +25,8 @@ const services = (Object.keys(serviceNames) as Service[]).map((value) => ({
 
 type OrderPanelProps = {
   order: Order;
-  /** The ids of what has run out, which can happen during the order. */
-  soldOut: Set<number>;
+  /** The codes of what has run out, which can happen during the order. */
+  soldOut: Set<string>;
   mayGiveDiscount: boolean;
   onChange: (update: OrderUpdate) => void;
   onPay: () => void;
@@ -53,13 +53,13 @@ export function OrderPanel({
       <ul className={styles.items} aria-label="Isi pesanan">
         {items.map((item) => (
           <ItemRow
-            key={item.id}
+            key={item.code}
             item={item}
-            soldOut={soldOut.has(item.id)}
+            soldOut={soldOut.has(item.code)}
             onChange={(change) =>
               onChange((latest) => ({
                 ...latest,
-                items: changeQuantity(latest.items, item.id, change),
+                items: changeQuantity(latest.items, item.code, change),
               }))
             }
           />

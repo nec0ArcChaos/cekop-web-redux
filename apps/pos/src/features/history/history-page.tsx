@@ -2,16 +2,17 @@ import { LinkList, LinkRow } from "@cerita-kopi/ui/link-list.tsx";
 import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { paymentNames } from "@cerita-kopi/ui/order-names.ts";
 import { usePageTitle } from "@cerita-kopi/ui/use-page-title.ts";
+import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Waiting } from "@cerita-kopi/ui/waiting.tsx";
 import { formatTime } from "../../lib/moments.ts";
 import { calculate } from "../order/order.ts";
-import { nameOf } from "../payment/payment.ts";
+import { nameOf, type PaidOrder } from "../payment/payment.ts";
 import { OrderStatus } from "./order-status.tsx";
-import { useHistory, type HistoryOrder } from "./use-history.ts";
+import { useHistory } from "./use-history.ts";
 import styles from "./history-page.module.css";
 
 export function HistoryPage() {
-  const { orders, isPending, incomplete } = useHistory();
+  const { orders, isPending, error } = useHistory();
   usePageTitle("Riwayat");
 
   return (
@@ -20,12 +21,7 @@ export function HistoryPage() {
         <h1>Riwayat</h1>
         <p className={styles.intro}>Pesanan hari ini, yang terakhir di atas.</p>
       </div>
-      {incomplete && (
-        <p>
-          Server belum bisa dihubungi, jadi pesanan dari perangkat lain mungkin
-          belum ada di sini.
-        </p>
-      )}
+      {error && <Notice kind="error">{error.message}</Notice>}
       {isPending && <Waiting />}
       {!isPending && orders.length === 0 && <p>Belum ada pesanan hari ini.</p>}
       {!isPending && orders.length > 0 && (
@@ -39,7 +35,7 @@ export function HistoryPage() {
   );
 }
 
-function OrderRow({ order: past }: { order: HistoryOrder }) {
+function OrderRow({ order: past }: { order: PaidOrder }) {
   const { id, madeAt, cashier, order, payment, cancellation } = past;
   const total = formatRupiah(calculate(order).total);
   return (

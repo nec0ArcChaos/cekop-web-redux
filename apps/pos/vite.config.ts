@@ -3,14 +3,6 @@ import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 
 const base = "/pos/";
-const proxy = {
-  "/api": {
-    target: "http://127.0.0.1:8080",
-    // The server compares the host with the page's address to refuse requests
-    // from other websites.
-    changeOrigin: false,
-  },
-};
 
 export default defineConfig({
   base,
@@ -25,7 +17,7 @@ export default defineConfig({
         id: base,
         name: "Kasir Cerita Kopi",
         short_name: "Kasir",
-        description: "Kasir untuk staf Cerita Kopi",
+        description: "Kasir Cerita Kopi, juga tanpa internet",
         lang: "id",
         display: "standalone",
         background_color: "#ffffff",
@@ -47,8 +39,8 @@ export default defineConfig({
       },
     }),
   ],
-  server: { port: 5174, strictPort: true, proxy },
-  preview: { port: 5174, strictPort: true, proxy },
+  server: { port: 5174, strictPort: true },
+  preview: { port: 5174, strictPort: true },
   test: {
     environment: "jsdom",
     setupFiles: "src/test/setup.ts",

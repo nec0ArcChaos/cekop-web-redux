@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useCountCash } from "./use-count-cash.ts";
 import styles from "./cash-page.module.css";
 
-/** The most that the server takes. */
+/** More is surely a typing mistake. */
 const MOST = 1_000_000_000;
 
 type CountFormProps = {

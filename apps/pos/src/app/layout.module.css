@@ -1,5 +1,7 @@
 .layout {
   display: grid;
+  /* Never wider than the screen, also when the links do not fit. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   min-height: 100dvh;
 }
@@ -14,13 +16,17 @@
   background: var(--surface);
 }
 
+/* One row, which scrolls sideways on a small phone. */
 .pages {
   display: flex;
   gap: 0.25rem;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .pages a {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
   min-height: 2.75rem;
   padding-inline: 0.75rem;
@@ -35,14 +41,30 @@
 }
 
 .user {
+  display: grid;
   margin-left: auto;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius);
+  color: var(--ink);
   line-height: 1.35;
   text-align: right;
+  text-decoration: none;
+}
+
+.user[aria-current] {
+  background: var(--tint);
 }
 
 .role {
   color: var(--ink-soft);
   font-size: 0.875rem;
+}
+
+@media (hover: hover) {
+  .user:hover span:first-child {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
 }
 
 .content {

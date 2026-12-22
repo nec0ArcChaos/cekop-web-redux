@@ -1,40 +1,35 @@
-import type { User } from "@cerita-kopi/api";
 import { calculate, type Order } from "../order/order.ts";
 
 export type Payment = { method: "cash"; received: number } | { method: "qris" };
 
+/** Who did something. The name is kept as it was then. */
+export type Person = { id: string; name: string };
+
 /** The customer has paid, so it no longer changes. */
 export type PaidOrder = {
-  /** Made here, so that the server recognizes an order that is sent again. */
   id: string;
   /** Starts at 1 every day. */
   number: number;
-  /** Who took it. Someone else can be logged in once it is sent. */
-  cashier: Employee;
+  /** The day it counts for, see lib/day.ts. */
+  day: string;
+  cashier: Person;
   madeAt: Date;
   order: Order;
   payment: Payment;
+  cancellation?: Cancellation;
 };
-
-type Employee = Pick<User, "id" | "name">;
 
 /** Why an order no longer counts. */
-export type Cancellation = { by: Employee; at: Date; reason: string };
-
-/** The server only tells the names of who did what. */
-export type PastOrder = Omit<PaidOrder, "cashier"> & {
-  cashier: Pick<Employee, "name">;
-  cancellation?: Omit<Cancellation, "by"> & { by: Pick<Employee, "name"> };
-};
+export type Cancellation = { by: Person; at: Date; reason: string };
 
 /** "Pesanan 7, Rina" */
-export function nameOf({ number, order }: PastOrder): string {
+export function nameOf({ number, order }: PaidOrder): string {
   const customer = order.customerName.trim();
   return `Pesanan ${number}${customer && `, ${customer}`}`;
 }
 
 /** What the customer gets back, in rupiah. */
-export const changeOf = ({ order, payment }: PastOrder) =>
+export const changeOf = ({ order, payment }: PaidOrder) =>
   payment.method === "cash" ? payment.received - calculate(order).total : 0;
 
 const notes = [10_000, 20_000, 50_000, 100_000];

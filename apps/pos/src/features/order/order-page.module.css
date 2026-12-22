@@ -76,3 +76,10 @@
     display: none;
   }
 }
+
+.empty {
+  display: grid;
+  gap: 0.75rem;
+  width: min(40rem, 100%);
+  margin-inline: auto;
+}

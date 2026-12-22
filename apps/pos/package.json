@@ -11,7 +11,7 @@
     "lint": "oxlint"
   },
   "dependencies": {
-    "@cerita-kopi/api": "workspace:*",
+    "@cerita-kopi/excel": "workspace:*",
     "@cerita-kopi/ui": "workspace:*",
     "@tanstack/react-query": "5.108.7",
     "idb": "8.0.4",

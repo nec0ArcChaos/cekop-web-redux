@@ -1,14 +1,12 @@
-import type { HistoryOrder } from "./use-history.ts";
+import type { PaidOrder } from "../payment/payment.ts";
 import styles from "./order-status.module.css";
 
-/** Shows nothing for an order that counts and that the server has. */
-export function OrderStatus({ order }: { order: HistoryOrder }) {
-  const { cancellation, unsent } = order;
-  if (!cancellation && !unsent) return null;
+/** Shows nothing for an order that counts. */
+export function OrderStatus({ order }: { order: PaidOrder }) {
+  if (!order.cancellation) return null;
   return (
     <p className={styles.status}>
-      {cancellation && <span className={styles.cancelled}>Dibatalkan</span>}
-      {unsent && <span className={styles.unsent}>Belum terkirim</span>}
+      <span className={styles.cancelled}>Dibatalkan</span>
     </p>
   );
 }

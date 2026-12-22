@@ -1,0 +1,16 @@
+.recovery {
+  display: grid;
+  gap: 1rem;
+}
+
+.code {
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--tint);
+  font-family: ui-monospace, "Cascadia Mono", "Roboto Mono", monospace;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

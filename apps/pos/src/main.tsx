@@ -1,22 +1,16 @@
 import "@cerita-kopi/ui/global.css";
 
-import { createQueryClient } from "@cerita-kopi/ui/query-client.ts";
-import { markUnattendedRequests } from "@cerita-kopi/ui/unattended.ts";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { keepAnswers } from "./app/keep-answers.ts";
+import { createQueryClient } from "./app/query-client.ts";
 import { routes } from "./app/routes.tsx";
 import { UpdateButton } from "./app/update-button.tsx";
 
-markUnattendedRequests();
-
-const queryClient = createQueryClient();
-await keepAnswers(queryClient);
-// Otherwise, a device that is almost full may throw away orders that wait for
-// the internet.
+// Otherwise, a device that is almost full may throw away the data of the POS,
+// which is nowhere else.
 navigator.storage?.persist();
 
 const router = createBrowserRouter(routes, {
@@ -25,7 +19,7 @@ const router = createBrowserRouter(routes, {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={createQueryClient()}>
       <RouterProvider router={router} />
       <UpdateButton />
     </QueryClientProvider>

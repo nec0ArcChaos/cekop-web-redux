@@ -1,6 +1,6 @@
 # Cerita Kopi
 
-The public website, back office and point of sale for Cerita Kopi. The back office and POS share one Go server and one PostgreSQL database.
+The public website, back office and point of sale for Cerita Kopi. The back office uses a Go server and a PostgreSQL database. The POS stands alone on a tablet, and the two exchange Excel files.
 
 | Folder            | What it is                                            | Local address                 |
 | ----------------- | ----------------------------------------------------- | ----------------------------- |
@@ -8,8 +8,8 @@ The public website, back office and point of sale for Cerita Kopi. The back offi
 | `apps/backoffice` | Back office (React, Vite)                             | http://localhost:5173/office/ |
 | `apps/pos`        | Point of sale, installed on a tablet (React, Vite)    | http://localhost:5174/pos/    |
 | `server`          | API, and the only program that connects to PostgreSQL | http://localhost:8080         |
-| `packages/api`    | API client for the back office and the POS            |                               |
-| `packages/ui`     | Buttons, forms, colors and the login that both use    |                               |
+| `packages/api`    | API client for the back office                        |                               |
+| `packages/ui`     | Buttons, forms and colors that both apps use          |                               |
 | `packages/excel`  | Excel files that the apps exchange                    |                               |
 
 ## Requirements
@@ -155,51 +155,45 @@ Days without orders that nobody filled in are marked in the graph and listed abo
 
 ### POS
 
-The POS is a website that can be installed as an app, for a tablet in the café. Employees log in with the account they have for the back office, and the same time limits apply. The POS and the server have to be on the same address, because the browser only sends the login there.
+The POS is a website that can be installed as an app, for one tablet in the café. It does not use the server or the internet: its accounts, menu, orders and cash counts are only on the tablet, in IndexedDB (`apps/pos/src/features/storage`). Removing the app or clearing its data loses them, so the POS asks the browser to keep its storage. Set the tablet to take the time from the network, because the POS dates orders with its clock.
 
 After the first visit the pages stay on the tablet, so the app also opens without internet. When there is a new version, it shows **Perbarui**, and nothing changes until someone taps it. `pnpm dev:pos` leaves this out. To try it, run `pnpm --filter pos build` and then `pnpm --filter pos preview`.
 
-The POS also sells without internet. Every paid order is first saved on the tablet and then sent, and the POS keeps trying until the server has it. The top of the screen shows how many did not get through. Tapping that lists them, with the reason if the server refused one. A refused order stays on the tablet until it is sent again with **Kirim sekarang**.
-
-- The order on the screen, the menu, the orders and cash counts of today, and the login are kept as well, so the app opens where it was. Logging in and out, and marking what is sold out, do need internet.
-- Cancelling an order and counting the cash work the same way: it is saved on the tablet first, and then sent.
-- If the login has ended by the time there is internet again, the orders are sent after the next login. They still count for whoever made them.
-- The tablet numbers the orders itself, so two tablets that are offline both use the same numbers.
-- Orders that were not sent yet are only on the tablet. Removing the app or clearing its data loses them.
-
-How this works is in `apps/pos/src/features/outbox`.
-
 Once the POS is on the internet over HTTPS, its address can be turned into an Android app (APK). Keep the signing key of the APK in a safe place outside this repository, because an update needs the same key. The pages themselves update without a new APK.
 
-### Orders
+#### Accounts
 
-Taking orders needs the permission **Kasir (POS)**, which admins, bartenders and cashiers have from the start. Customers pay when they order, in cash or with the QRIS sticker. The POS cannot see whether a QRIS payment arrived, so staff check that themselves before they tap **Uang sudah masuk**. The receipt is only shown on the screen.
+The first time the POS opens, it asks for an admin account and shows a recovery code once. The accounts of the POS have nothing to do with those of the back office (`apps/pos/src/features/accounts`).
 
-A discount is an amount or a percentage off the whole order, and needs the permission **Diskon**. Only owners and admins have it from the start. A percentage is rounded up to a whole Rp 100. Each discount is recorded in the change log.
+- **Admin** imports the menu and manages the accounts on **Akun**. **Barista** takes orders, and gives discounts when an admin allows it.
+- Passwords and the recovery code are kept as PBKDF2 hashes (SHA-256, 600,000 iterations). Five wrong passwords in a row pause the login for 30 seconds.
+- An admin who forgot their password logs in again with the recovery code, which then gets replaced. An admin can also make a new code. A barista who forgot gets a new password from an admin.
+- An admin cannot change their own role or switch off their own account, so there is always an admin.
+- Someone with the tablet and the browser's developer tools can still read and change the data. The login keeps colleagues apart. It does not protect against that.
 
-The POS works out the total and the server checks it, so both do the same sum: `apps/pos/src/features/order/order.ts` and `server/internal/orders/add.go`. The server refuses an order when they differ.
+#### Menu
 
-- The POS makes the id of an order, so an order that is sent twice counts once.
-- Each item keeps the price that the customer paid. When the menu had another price by then, the order is still accepted, and `order_items` has both.
-- Order numbers start at 1 every day. A day ends at 04.00, because sessions can last until after midnight.
-- The names of customers are erased after 30 days, see `server/internal/orders/orders.go`.
+The back office decides the menu and the prices. An admin downloads the menu file there (**Produk**, **Unduh menu**) and imports it on **Menu** in the POS, which shows what changes first. Only what is sold comes to the till, and every row needs its code, because the back office counts sales by it. A row that someone added by hand has no code yet, so it has to be imported in the back office first. What was marked as run out stays so, as long as the new menu still has it.
 
-The orders show up in **Penjualan** and **Laporan** within a minute.
+#### Orders
 
-**Riwayat** in the POS lists the orders of today with their receipts. Whoever takes orders can cancel one there, with a reason. The order of an earlier day can only be cancelled in the back office, on the page of that day in **Penjualan**, by someone with **Laporan penjualan**. A cancelled order stays on record and keeps its number, but no longer counts. If a day has no other orders, its count by hand counts again and can be changed.
+Customers pay when they order, in cash or with the QRIS sticker. The POS cannot see whether a QRIS payment arrived, so staff check that themselves before they tap **Uang sudah masuk**. The receipt is only shown on the screen.
 
-With **Tandai habis**, the POS marks what has run out. It is the same mark as in **Produk**, so it shows on every device.
+- A discount is an amount or a percentage off the whole order. A percentage is rounded up to a whole Rp 100.
+- Each item keeps its code, name and the price that the customer paid.
+- Order numbers start at 1 every day. A day ends at 04.00, because sessions can last until after midnight (`apps/pos/src/lib/day.ts`).
+- A paid order is saved, and leaves the screen, in one step, so it cannot be paid twice if the app closes halfway.
 
-### Cash count
+**Riwayat** lists the orders of today with their receipts. Anyone can cancel one there, with a reason, until the day ends. A cancelled order stays on record and keeps its number, but no longer counts. **Tandai habis** marks what has run out until someone takes the mark off.
 
-On the page **Kas** of the POS, staff count the money in the drawer before the first sale of the day and again when the café closes. Once they have saved the second count, the POS shows what should be in the drawer and the difference. That is the first count plus the cash orders until that moment, without the cancelled ones.
+#### Cash count
+
+On the page **Kas**, staff count the money in the drawer before the first sale of the day and again when the café closes. Once they have saved the second count, the POS shows what should be in the drawer and the difference. That is the first count plus the cash orders until that moment, without the cancelled ones.
 
 - It does not show what should be in the drawer before the count, so that staff really count.
 - Money that was taken out, such as for ice, shows up as a difference. The note is for explaining that.
 - A count can be done again on the same day. The latest one counts, and the ones before it stay on record.
 - When more cash comes in after the last count, the POS asks for another one.
-
-The page of a day in **Penjualan** shows the same numbers, who counted, and the counts that were replaced. Counting needs the permission **Kasir (POS)**. The server only keeps the counts, and both apps compare them with the orders in `packages/ui/src/cash.ts`, because the POS also has to do that without internet.
 
 ### Changing the API or the database
 

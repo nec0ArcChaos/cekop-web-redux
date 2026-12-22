@@ -1,73 +1,174 @@
-import type { User } from "@cerita-kopi/api";
-import { createQueryClient } from "@cerita-kopi/ui/query-client.ts";
-import { answer, refuse, sentTo } from "@cerita-kopi/ui/test/server.ts";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createMemoryRouter, RouterProvider } from "react-router";
-import { expect, test } from "vitest";
-import { routes } from "./routes.tsx";
+import { expect, test, vi } from "vitest";
+import { readSession } from "../features/accounts/accounts.ts";
+import { readState } from "../features/storage/storage.ts";
+import {
+  dika,
+  openApp,
+  PASSWORD,
+  sari,
+  seedAccounts,
+  seedMenu,
+} from "../test/seed.tsx";
 
-const sari: User = {
-  id: 2,
-  name: "Sari",
-  username: "sari",
-  role: "Kasir",
-  passwordTemporary: false,
-  owner: false,
-  permissions: ["orders"],
-};
+const heading = (name: string | RegExp) =>
+  screen.findByRole("heading", { name });
+const tap = async (name: string | RegExp) =>
+  userEvent.click(await screen.findByRole("button", { name }));
+const type = async (label: string | RegExp, text: string) =>
+  userEvent.type(await screen.findByLabelText(label), text);
 
-function openApp() {
-  render(
-    <QueryClientProvider client={createQueryClient()}>
-      <RouterProvider router={createMemoryRouter(routes)} />
-    </QueryClientProvider>,
+test("starts with an admin account and a recovery code", async () => {
+  openApp();
+  await heading("Siapkan kasir");
+  await type("Nama", " Dika  Pratama ");
+  await type("Username", "Dika");
+  await type(/^Password/, "pendek");
+  await tap("Buat akun admin");
+  await screen.findByText("Minimal 10 karakter.");
+  await userEvent.clear(screen.getByLabelText(/^Password/));
+  await type(/^Password/, PASSWORD);
+  await tap("Buat akun admin");
+
+  await heading("Simpan kode pemulihan");
+  const code = screen.getByLabelText(/^Kode pemulihan/).textContent;
+  expect(code).toMatch(/^([2-9A-HJ-NP-Z]{4}-){3}[2-9A-HJ-NP-Z]{4}$/);
+  // Only a hash of it is kept.
+  expect(JSON.stringify(await readState("recovery"))).not.toContain(
+    code.replaceAll("-", ""),
   );
-}
+  await tap("Sudah saya simpan");
 
-const heading = (name: string) => screen.findByRole("heading", { name });
+  await heading("Belum ada menu");
+  expect(screen.getByRole("link", { name: "Impor menu" })).toBeTruthy();
+  expect(screen.getByText("Dika Pratama")).toBeTruthy();
+  expect(screen.getByText("Admin")).toBeTruthy();
+  const { account } = await readSession();
+  expect(account).toMatchObject({ username: "dika", role: "admin" });
+});
 
-test("logs in with the account of the back office", async () => {
-  refuse("GET /api/me", 401, "");
+test("logs in and out", async () => {
+  await seedAccounts();
+  await seedMenu();
   openApp();
   await heading("Masuk ke kasir");
+  await type("Username", "SARI ");
+  await type("Password", "salah sekali");
+  await tap("Masuk");
+  await screen.findByText("Username atau password salah.");
 
-  answer("GET /api/menu", { body: [] });
-  answer("POST /api/login", { body: sari });
-  answer("GET /api/me", { body: sari });
-  await userEvent.type(screen.getByLabelText("Username"), "sari");
-  await userEvent.type(screen.getByLabelText("Password"), "kopi susu");
-  await userEvent.click(screen.getByRole("button", { name: "Masuk" }));
-
+  await userEvent.clear(screen.getByLabelText("Password"));
+  await type("Password", PASSWORD);
+  await tap("Masuk");
   await heading("Menu");
-  expect(sentTo("POST /api/login")).toEqual({
-    username: "sari",
-    password: "kopi susu",
+  expect(screen.getByText("Barista")).toBeTruthy();
+  // Only for admins.
+  expect(screen.queryByRole("link", { name: "Akun" })).toBeNull();
+
+  await tap("Keluar");
+  await heading("Masuk ke kasir");
+  expect((await readSession()).account).toBeNull();
+});
+
+test("starts the next one on the till", async () => {
+  await seedAccounts([dika, sari], dika);
+  await seedMenu();
+  const router = openApp("/akun");
+  await heading("Akun");
+  await tap("Keluar");
+  await heading("Masuk ke kasir");
+  expect(router.state.location.pathname).toBe("/");
+});
+
+test("waits after too many wrong passwords", async () => {
+  // An hour ago, so that the pause is over for the next tests.
+  vi.useFakeTimers({
+    toFake: ["Date"],
+    now: Date.now() - 3_600_000,
+    shouldAdvanceTime: true,
   });
-  expect(screen.getByRole("button", { name: "Keluar" })).toBeTruthy();
+  await seedAccounts();
+  openApp();
+  await heading("Masuk ke kasir");
+  await type("Username", "sari");
+  for (let i = 0; i < 5; i++) {
+    await type("Password", "salah sekali");
+    await tap("Masuk");
+    await screen.findByText("Username atau password salah.");
+    await userEvent.clear(screen.getByLabelText("Password"));
+  }
+  await type("Password", PASSWORD);
+  await tap("Masuk");
+  await screen.findByText(/^Terlalu sering salah/);
 });
 
-test("asks for a new password after a temporary one", async () => {
-  answer("GET /api/me", { body: { ...sari, passwordTemporary: true } });
+test("does not let in an account that was switched off", async () => {
+  await seedAccounts([dika, { ...sari, active: false }]);
   openApp();
-  await screen.findByLabelText("Password baru");
-  expect(screen.queryByRole("banner")).toBeNull();
+  await type("Username", "sari");
+  await type("Password", PASSWORD);
+  await tap("Masuk");
+  await screen.findByText(/^Akun ini sudah dinonaktifkan/);
 });
 
-test("says so when the server cannot be reached", async () => {
-  refuse("GET /api/me", 400, "Server tidak bisa dihubungi.");
+test("lets an admin in again with the recovery code", async () => {
   openApp();
-  await heading("Kasir belum bisa dibuka");
+  await type("Nama", "Dika");
+  await type("Username", "dika");
+  await type(/^Password/, PASSWORD);
+  await tap("Buat akun admin");
+  await heading("Simpan kode pemulihan");
+  const code = screen.getByLabelText(/^Kode pemulihan/).textContent;
+  await tap("Sudah saya simpan");
+  await tap("Keluar");
 
-  answer("GET /api/menu", { body: [] });
-  answer("GET /api/me", { body: sari });
-  await userEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
-  await heading("Menu");
+  await tap("Pakai kode pemulihan");
+  await heading("Pulihkan akun admin");
+  await type("Username", "dika");
+  await type("Kode pemulihan", "AAAA-BBBB-CCCC-DDDD");
+  await type("Password baru", "password yang baru");
+  await tap("Pulihkan");
+  await screen.findByText("Kode pemulihan ini salah.");
+
+  const field = screen.getByLabelText("Kode pemulihan");
+  await userEvent.clear(field);
+  await userEvent.type(field, code.toLowerCase().replaceAll("-", " "));
+  await tap("Pulihkan");
+  await heading("Simpan kode pemulihan");
+  const next = screen.getByLabelText(/^Kode pemulihan/).textContent;
+  expect(next).not.toBe(code);
+  await tap("Sudah saya simpan");
+  await heading("Belum ada menu");
+
+  // The new password works, and the old code no longer does.
+  await tap("Keluar");
+  await type("Username", "dika");
+  await type("Password", "password yang baru");
+  await tap("Masuk");
+  await heading("Belum ada menu");
+  await tap("Keluar");
+  await tap("Pakai kode pemulihan");
+  await type("Username", "dika");
+  await type("Kode pemulihan", code);
+  await type("Password baru", "password lain lagi");
+  await tap("Pulihkan");
+  await screen.findByText("Kode pemulihan ini salah.");
 });
 
-test("only takes orders from who may do that", async () => {
-  answer("GET /api/me", { body: { ...sari, permissions: ["sales"] } });
+test("tells a barista to ask for a menu", async () => {
+  await seedAccounts([dika, sari], sari);
   openApp();
-  await heading("Kamu belum bisa memakai kasir");
+  await heading("Belum ada menu");
+  expect(screen.getByText(/^Minta admin mengimpor menu/)).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Impor menu" })).toBeNull();
+});
+
+test("keeps the admin pages for admins", async () => {
+  await seedAccounts([dika, sari], sari);
+  openApp("/akun");
+  await heading("Khusus admin");
+  await waitFor(() =>
+    expect(screen.queryByRole("link", { name: "Menu" })).toBeNull(),
+  );
 });

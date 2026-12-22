@@ -285,9 +285,9 @@ importers:
 
   apps/pos:
     dependencies:
-      '@cerita-kopi/api':
+      '@cerita-kopi/excel':
         specifier: workspace:*
-        version: link:../../packages/api
+        version: link:../../packages/excel
       '@cerita-kopi/ui':
         specifier: workspace:*
         version: link:../../packages/ui

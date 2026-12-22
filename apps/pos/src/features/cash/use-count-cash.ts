@@ -1,33 +1,33 @@
-import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import type { CashCount } from "@cerita-kopi/ui/cash.ts";
+import { Refusal } from "@cerita-kopi/ui/refusal.ts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { saveCount } from "../outbox/storage.ts";
-import { dayOf, timeNow, todayQuery } from "../outbox/today.ts";
-import { waitingCountsQuery } from "../outbox/use-outbox.ts";
+import { dayOf } from "../../lib/day.ts";
+import { useAccount } from "../accounts/session.ts";
+import { countsQuery, saveCount } from "./counts.ts";
 
-/** Saves a count on this device. The outbox sends it to the server. */
+/** Keeps a count of the drawer of a day. */
 export function useCountCash(day: string) {
   const queryClient = useQueryClient();
-  const { id, name } = useUser();
+  const { id, name } = useAccount();
 
   return useMutation({
     mutationFn: async (count: Pick<CashCount, "kind" | "amount" | "note">) => {
-      const at = timeNow(queryClient.getQueryData(todayQuery.queryKey));
+      const at = new Date();
       // The page can stay open past the end of the day.
       if (dayOf(at) !== day) {
-        throw new Error(
+        throw new Refusal(
           "Harinya sudah berganti, jadi kas kemarin tidak bisa dihitung lagi.",
         );
       }
       await saveCount({
         ...count,
         id: crypto.randomUUID(),
+        day,
         by: { id, name },
         at,
       });
-      await queryClient.invalidateQueries({
-        queryKey: waitingCountsQuery.queryKey,
-      });
     },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: countsQuery(day).queryKey }),
   });
 }

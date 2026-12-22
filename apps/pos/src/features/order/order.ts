@@ -1,13 +1,13 @@
-import type { OrderInput } from "@cerita-kopi/api";
-import type { MenuChoice } from "@cerita-kopi/ui/menu/choices.ts";
+import type { MenuChoice } from "../menu/menu.ts";
 
-export type Service = OrderInput["service"];
+export type Service = "dine_in" | "takeaway";
 
 /** Off the whole order. An amount is in rupiah. */
 export type Discount = { kind: "percent" | "amount"; value: number };
 
 export type OrderItem = {
-  id: number;
+  /** The code of the menu, such as M-0012. */
+  code: string;
   name: string;
   price: number;
   quantity: number;
@@ -35,22 +35,22 @@ export const emptyOrder: Order = {
 const MOST_OF_ONE = 999;
 
 export function addItem(items: OrderItem[], choice: MenuChoice): OrderItem[] {
-  if (items.some(({ id }) => id === choice.id)) {
-    return changeQuantity(items, choice.id, 1);
+  if (items.some(({ code }) => code === choice.code)) {
+    return changeQuantity(items, choice.code, 1);
   }
-  const { id, name, price } = choice;
-  return [...items, { id, name, price, quantity: 1 }];
+  const { code, name, price } = choice;
+  return [...items, { code, name, price, quantity: 1 }];
 }
 
 /** Takes it off the order when none are left. */
 export function changeQuantity(
   items: OrderItem[],
-  id: number,
+  code: string,
   change: 1 | -1,
 ): OrderItem[] {
   return items
     .map((item) =>
-      item.id === id
+      item.code === code
         ? { ...item, quantity: Math.min(item.quantity + change, MOST_OF_ONE) }
         : item,
     )
@@ -66,7 +66,7 @@ export function withLatestPrices(
   menu: MenuChoice[],
 ): OrderItem[] {
   return items.map((item) => {
-    const latest = menu.find(({ id }) => id === item.id);
+    const latest = menu.find(({ code }) => code === item.code);
     if (!latest || latest.price === 0) return item;
     return { ...item, name: latest.name, price: latest.price };
   });
@@ -84,7 +84,7 @@ export function calculate({ items, discount }: Order) {
 
 /**
  * A percentage is rounded up to a whole Rp 100, the smallest amount that people
- * can still pay in cash. The server checks this, see orders/add.go.
+ * can still pay in cash.
  */
 function discountOn(subtotal: number, { kind, value }: Discount): number {
   const off =
