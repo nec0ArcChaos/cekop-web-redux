@@ -10,8 +10,6 @@ import (
 	"time"
 
 	"ceritakopi/server/internal/api/apitest"
-	"ceritakopi/server/internal/cash"
-	"ceritakopi/server/internal/orders"
 	"ceritakopi/server/internal/platform/wib"
 	"ceritakopi/server/internal/products"
 	"ceritakopi/server/internal/sales"
@@ -130,7 +128,7 @@ func expectSold(t *testing.T, sale *sales.Sale, want ...string) {
 func TestRecordADay(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
-	if got, want := cafe.get(day(0)), (sales.DaySales{Date: day(0), Orders: []orders.Order{}, CashCounts: []cash.Count{}, Cancelled: []sales.Sale{}}); !reflect.DeepEqual(got, want) {
+	if got, want := cafe.get(day(0)), (sales.DaySales{Date: day(0), Cancelled: []sales.Sale{}}); !reflect.DeepEqual(got, want) {
 		t.Errorf("before anyone fills it in: got %+v, want %+v", got, want)
 	}
 
@@ -379,11 +377,8 @@ func TestSalesChangesAreLogged(t *testing.T) {
 func TestStartingRoles(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
-	for name, want := range map[string]int{"Admin": http.StatusOK, "Bartender": http.StatusForbidden, "Kasir": http.StatusForbidden} {
-		device := cafe.AddEmployee("Rina"+name, name)
-		apitest.Expect(t, device.Send(http.MethodGet, path(day(0)), nil), http.StatusOK, "")
-		apitest.Expect(t, device.Send(http.MethodGet, path(day(-2)), nil), want, "")
-	}
+	admin := cafe.AddEmployee("Rina", "Admin")
+	apitest.Expect(t, admin.Send(http.MethodGet, path(day(-2)), nil), http.StatusOK, "")
 }
 
 func TestReport(t *testing.T) {
@@ -431,154 +426,26 @@ func TestReport(t *testing.T) {
 	apitest.Expect(t, report(cafe.sari, day(0), day(0)), http.StatusForbidden, "tidak punya akses")
 }
 
-// order sends one from the POS for yesterday, such as 2 Latte, Panas. It costs
-// what is on the menu, less the discount.
-func (c cafe) order(id int, payment string, discount int64, sold sold) {
-	c.t.Helper()
-	noon, err := wib.At(day(-1), "12:00")
-	if err != nil {
-		c.t.Fatal(err)
-	}
-	order := orders.OrderInput{
-		Number:   int32(id),
-		MadeBy:   c.dika.UserID(),
-		MadeAt:   noon.Add(time.Duration(id) * time.Minute),
-		Service:  "dine_in",
-		Discount: discount,
-		Total:    -discount,
-		Payment:  payment,
-	}
-	for _, category := range c.menu() {
-		for _, product := range category.Products {
-			for _, variant := range product.Variants {
-				quantity := sold[strings.TrimSuffix(product.Name+", "+variant.Name, ", ")]
-				if quantity == 0 {
-					continue
-				}
-				order.Items = append(order.Items, orders.OrderItemInput{VariantID: variant.ID, Quantity: quantity, Price: variant.Price})
-				order.Total += int64(quantity) * variant.Price
-			}
-		}
-	}
-	if payment == "cash" {
-		order.CashReceived = order.Total
-	}
-	apitest.Expect(c.t, c.dika.Send(http.MethodPut, orderPath(id), order), http.StatusNoContent, "")
-}
-
-func orderPath(id int) string { return fmt.Sprintf("/orders/0193e1a0-0000-7000-8000-%012d", id) }
-
-func (c cafe) cancelOrder(id int) {
-	c.t.Helper()
-	answer := c.dika.Send(http.MethodPut, orderPath(id)+"/cancellation", orders.CancellationInput{Reason: "Salah pesan"})
-	apitest.Expect(c.t, answer, http.StatusNoContent, "")
-}
-
-func TestOrdersCount(t *testing.T) {
+// Each item is in the report once, at the prices it had on the days it was sold.
+// What was cancelled does not count.
+func TestReportItems(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
-	cafe.order(1, "cash", 0, sold{"Latte, Panas": 2, "Tubruk": 1}) // 52000
-	cafe.order(2, "qris", 2000, sold{"Latte, Dingin": 3})          // 64000
+	cafe.save(cafe.dika, day(-2), sold{"Latte, Panas": 2, "Tubruk": 1})
 	cafe.Exec("UPDATE product_variants SET price = 25000 WHERE price = 20000")
-	cafe.order(3, "cash", 5000, sold{"Latte, Panas": 1, "Tubruk": 3}) // 56000
+	cafe.save(cafe.dika, day(-1), sold{"Latte, Panas": 1, "Tubruk": 3})
+	wrong := cafe.save(cafe.dika, day(0), sold{"Latte, Dingin": 7})
+	apitest.Expect(t, cafe.tryCancel(cafe.dika, day(0), wrong.Version, "Salah tanggal"), http.StatusNoContent, "")
 
-	got := cafe.get(day(-1))
-	if got.POS == nil || got.Sale != nil {
-		t.Fatalf("got %+v", got)
-	}
-	expectSold(t, &sales.Sale{Items: got.POS.Items}, "4 Tubruk @12000", "3 Latte, Dingin @22000", "2 Latte, Panas @20000", "1 Latte, Panas @25000")
-	if pos := got.POS; pos.Quantity != 10 || pos.Total != 172000 || pos.Discount != 7000 || pos.Cash != 108000 || pos.QRIS != 64000 {
-		t.Errorf("got %+v", pos)
-	}
-	latest := got.Orders[0]
-	if got.POS.Orders != 3 || len(got.Orders) != 3 || latest.Number != 3 || latest.MadeBy != "Dika" || latest.Total != 56000 || len(latest.Items) != 2 {
-		t.Errorf("orders %+v", got.Orders)
-	}
-
-	want := sales.DayTotal{Date: day(-1), Recorded: true, Quantity: 10, Total: 172000, Discount: 7000, Cash: 108000, QRIS: 64000}
-	days := apitest.Read[[]sales.DayTotal](t, cafe.sari.Send(http.MethodGet, fmt.Sprintf("/sales?from=%s&to=%s", day(-1), day(0)), nil))
-	if days[0] != want || days[1].Recorded {
-		t.Errorf("days %+v, want %+v first", days, want)
-	}
-	report := apitest.Read[sales.Report](t, cafe.dika.Send(http.MethodGet, fmt.Sprintf("/sales/report?from=%s&to=%s", day(-1), day(0)), nil))
-	if report.FirstDay != day(-1) || report.Days[0] != want {
-		t.Errorf("report %+v", report)
-	}
-	// Each item is there once, at the prices it had, without the discounts.
+	report := apitest.Read[sales.Report](t, cafe.dika.Send(http.MethodGet, fmt.Sprintf("/sales/report?from=%s&to=%s", day(-2), day(0)), nil))
 	var items []string
 	for _, item := range report.Items {
 		items = append(items, fmt.Sprintf("%d %s %s = %d", item.Quantity, item.Product, item.Variant, item.Total))
 	}
-	if want := []string{"4 Tubruk  = 48000", "3 Latte Dingin = 66000", "3 Latte Panas = 65000"}; !slices.Equal(items, want) {
+	if want := []string{"4 Tubruk  = 48000", "3 Latte Panas = 65000"}; !slices.Equal(items, want) {
 		t.Errorf("items %q, want %q", items, want)
 	}
-}
-
-// A count by hand would be the same sales again.
-func TestOrdersTakeThePlaceOfACount(t *testing.T) {
-	t.Parallel()
-	cafe := open(t)
-	total := func() int64 {
-		t.Helper()
-		return apitest.Read[[]sales.DayTotal](t, cafe.dika.Send(http.MethodGet, fmt.Sprintf("/sales?from=%s&to=%s", day(-1), day(-1)), nil))[0].Total
-	}
-	before := cafe.save(cafe.sari, day(-1), sold{"Tubruk": 4})
-	if got := total(); got != 48000 {
-		t.Errorf("counted by hand: %d", got)
-	}
-	cafe.order(1, "cash", 0, sold{"Tubruk": 5})
-	if got := total(); got != 60000 {
-		t.Errorf("with an order: %d, want 60000", got)
-	}
-
-	// It stays visible, but nobody can change it any more.
-	got := cafe.get(day(-1))
-	expectSold(t, got.Sale, "4 Tubruk @12000")
-	apitest.Expect(t, cafe.sari.Send(http.MethodPut, path(day(-1)), cafe.input(before.Version, sold{"Tubruk": 5})), http.StatusConflict, "sudah masuk dari kasir")
-	apitest.Expect(t, cafe.tryCancel(cafe.dika, day(-1), before.Version, "Sudah dari kasir"), http.StatusNoContent, "")
-	if got := total(); got != 60000 {
-		t.Errorf("after cancelling the count: %d, want 60000", got)
-	}
-}
-
-func TestCancelledOrdersDoNotCount(t *testing.T) {
-	t.Parallel()
-	cafe := open(t)
-	report := func() (sales.DayTotal, int) {
-		t.Helper()
-		got := apitest.Read[sales.Report](t, cafe.dika.Send(http.MethodGet, fmt.Sprintf("/sales/report?from=%s&to=%s", day(-1), day(-1)), nil))
-		return got.Days[0], len(got.Items)
-	}
-	counted := cafe.save(cafe.sari, day(-1), sold{"Latte, Dingin": 1}) // 22000
-	cafe.order(1, "cash", 0, sold{"Tubruk": 1})                        // 12000
-	cafe.order(2, "qris", 1000, sold{"Latte, Panas": 2})               // 39000
-
-	cafe.cancelOrder(2)
-	want := sales.DayTotal{Date: day(-1), Recorded: true, Quantity: 1, Total: 12000, Cash: 12000}
-	if total, items := report(); total != want || items != 1 {
-		t.Errorf("got %+v with %d items, want %+v", total, items, want)
-	}
-	got := cafe.get(day(-1))
-	if pos := got.POS; pos == nil || pos.Orders != 1 || pos.Total != 12000 || pos.QRIS != 0 || pos.Discount != 0 {
-		t.Errorf("got %+v", pos)
-	}
-	expectSold(t, &sales.Sale{Items: got.POS.Items}, "1 Tubruk @12000")
-	if len(got.Orders) != 2 || got.Orders[0].Cancellation == nil || got.Orders[1].Cancellation != nil {
-		t.Errorf("orders %+v", got.Orders)
-	}
-
-	// Without any order left, the count is all there is, so it can change again.
-	cafe.cancelOrder(1)
-	want = sales.DayTotal{Date: day(-1), Recorded: true, Quantity: 1, Total: 22000}
-	if total, items := report(); total != want || items != 1 {
-		t.Errorf("got %+v with %d items, want %+v", total, items, want)
-	}
-	if got := cafe.get(day(-1)); got.POS != nil || len(got.Orders) != 2 {
-		t.Errorf("got %+v", got)
-	}
-	edited := cafe.sari.Send(http.MethodPut, path(day(-1)), cafe.input(counted.Version, sold{"Tubruk": 5}))
-	apitest.Expect(t, edited, http.StatusNoContent, "")
-	if total, _ := report(); total.Total != 60000 {
-		t.Errorf("after a correction: %+v", total)
+	if report.FirstDay != day(-2) || report.Days[1].Total != 61000 || report.Days[2].Recorded {
+		t.Errorf("report %+v", report)
 	}
 }

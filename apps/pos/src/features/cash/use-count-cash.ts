@@ -1,8 +1,8 @@
-import type { CashCount } from "@cerita-kopi/ui/cash.ts";
 import { Refusal } from "@cerita-kopi/ui/refusal.ts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { dayOf } from "../../lib/day.ts";
 import { useAccount } from "../accounts/session.ts";
+import type { CashCount } from "./cash.ts";
 import { countsQuery, saveCount } from "./counts.ts";
 
 /** Keeps a count of the drawer of a day. */

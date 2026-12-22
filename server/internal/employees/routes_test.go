@@ -24,6 +24,8 @@ type office struct {
 func open(t *testing.T) office {
 	t.Helper()
 	app := apitest.Start(t)
+	// Roles that the café added itself.
+	app.Exec("INSERT INTO roles (name, permissions) VALUES ('Bartender', '{reservations}'), ('Kasir', '{sales}')")
 	o := office{App: app, t: t, owner: app.LoggedIn(apitest.Username, apitest.Password), roles: map[string]int64{}}
 	for _, role := range apitest.Read[[]roles.Role](t, o.owner.Send(http.MethodGet, "/roles", nil)) {
 		o.roles[role.Name] = role.ID

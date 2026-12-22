@@ -1,7 +1,7 @@
 import type { Category, DaySales } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page, Section } from "../../components/page.tsx";
@@ -36,12 +36,11 @@ function RecordSales({ day, menu }: { day: DaySales; menu: Category[] }) {
   // The fields keep what they started with, even if someone else changes the
   // day meanwhile. With this version, the server notices that.
   const [opened] = useState(day);
-  const { date, pos, version, sale, cancelled } = opened;
+  const { date, version, sale, cancelled } = opened;
   const save = useSaveSales(date);
   const navigate = useNavigate();
   const today = useToday();
   const page = `/penjualan/${date}`;
-  if (pos) return <Navigate to={page} replace />;
 
   // What was cancelled is only on the page of that day.
   const parent =

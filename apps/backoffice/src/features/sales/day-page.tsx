@@ -1,14 +1,12 @@
 import type { DaySales } from "@cerita-kopi/api";
+import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { formatLongDate, formatMoment, monthOf } from "../../lib/dates.ts";
-import { useUser } from "@cerita-kopi/ui/auth/session.ts";
 import { CancelSection } from "./cancel-section.tsx";
 import { CancelledSection } from "./cancelled-section.tsx";
-import { CashSection } from "./cash-section.tsx";
 import { LoadDay } from "./load-day.tsx";
-import { OrdersSection, POSSection } from "./pos-sections.tsx";
 import { useCancelSales } from "./sales.ts";
 import { SoldItems } from "./sold-items.tsx";
 import { pageOfMonth } from "./use-chosen-month.ts";
@@ -19,7 +17,7 @@ export function DayPage() {
 
 function ShowDay({ day }: { day: DaySales }) {
   const user = useUser();
-  const { date, pos, orders, cashCounts, version, sale, cancelled } = day;
+  const { date, version, sale, cancelled } = day;
   const cancel = useCancelSales(date);
   const form = `/penjualan/${date}/isi`;
 
@@ -28,8 +26,7 @@ function ShowDay({ day }: { day: DaySales }) {
       title={formatLongDate(date)}
       parent={{ to: pageOfMonth(monthOf(date)), label: "Penjualan" }}
       actions={
-        sale &&
-        !pos && (
+        sale && (
           <ButtonLink look="secondary" to={form}>
             Ubah
           </ButtonLink>
@@ -39,24 +36,15 @@ function ShowDay({ day }: { day: DaySales }) {
       {cancel.isSuccess && (
         <Notice kind="success">Penjualannya sudah dibatalkan.</Notice>
       )}
-      {pos && <POSSection pos={pos} />}
-      {cashCounts.length > 0 && (
-        <CashSection counts={cashCounts} orders={orders} />
-      )}
       {sale && (
         <Section
-          title={pos ? "Diisi dengan tangan" : "Terjual"}
-          intro={[
-            pos && "Tidak dihitung, karena yang dihitung pesanan dari kasir.",
-            `Disimpan oleh ${sale.savedBy}, ${formatMoment(sale.savedAt)}`,
-          ]
-            .filter(Boolean)
-            .join(" ")}
+          title="Terjual"
+          intro={`Disimpan oleh ${sale.savedBy}, ${formatMoment(sale.savedAt)}`}
         >
           <SoldItems sold={sale} />
         </Section>
       )}
-      {!pos && !sale && (
+      {!sale && (
         <Section title="Belum diisi">
           <p>Isi berapa yang terjual di tanggal ini.</p>
           <div>
@@ -64,7 +52,7 @@ function ShowDay({ day }: { day: DaySales }) {
           </div>
         </Section>
       )}
-      {sale && !pos && user.permissions.includes("sales_reports") && (
+      {sale && user.permissions.includes("sales_reports") && (
         <CancelSection
           onCancel={async (reason) => {
             await cancel.mutateAsync({ version, reason });
@@ -72,7 +60,6 @@ function ShowDay({ day }: { day: DaySales }) {
         />
       )}
       {cancelled.length > 0 && <CancelledSection sales={cancelled} />}
-      {orders.length > 0 && <OrdersSection orders={orders} />}
     </Page>
   );
 }

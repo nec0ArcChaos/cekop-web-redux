@@ -9,42 +9,6 @@ import (
 	"context"
 )
 
-// iteratorForAddOrderItems implements pgx.CopyFromSource.
-type iteratorForAddOrderItems struct {
-	rows                 []AddOrderItemsParams
-	skippedFirstNextCall bool
-}
-
-func (r *iteratorForAddOrderItems) Next() bool {
-	if len(r.rows) == 0 {
-		return false
-	}
-	if !r.skippedFirstNextCall {
-		r.skippedFirstNextCall = true
-		return true
-	}
-	r.rows = r.rows[1:]
-	return len(r.rows) > 0
-}
-
-func (r iteratorForAddOrderItems) Values() ([]interface{}, error) {
-	return []interface{}{
-		r.rows[0].OrderID,
-		r.rows[0].VariantID,
-		r.rows[0].Quantity,
-		r.rows[0].Price,
-		r.rows[0].MenuPrice,
-	}, nil
-}
-
-func (r iteratorForAddOrderItems) Err() error {
-	return nil
-}
-
-func (q *Queries) AddOrderItems(ctx context.Context, arg []AddOrderItemsParams) (int64, error) {
-	return q.db.CopyFrom(ctx, []string{"order_items"}, []string{"order_id", "variant_id", "quantity", "price", "menu_price"}, &iteratorForAddOrderItems{rows: arg})
-}
-
 // iteratorForAddSaleItems implements pgx.CopyFromSource.
 type iteratorForAddSaleItems struct {
 	rows                 []AddSaleItemsParams

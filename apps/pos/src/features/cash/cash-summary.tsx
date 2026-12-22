@@ -1,5 +1,5 @@
+import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import type { compareCash } from "./cash.ts";
-import { formatRupiah } from "./money.ts";
 import styles from "./cash-summary.module.css";
 
 type CashSummaryProps = { cash: ReturnType<typeof compareCash> };

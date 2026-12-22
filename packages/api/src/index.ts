@@ -37,20 +37,12 @@ export type MenuChanges = Schemas["MenuChanges"];
 export type ProductChange = Schemas["ProductChange"];
 export type DayTotal = Schemas["DayTotal"];
 export type DaySales = Schemas["DaySales"];
-export type POSSales = Schemas["POSSales"];
 export type Sale = Schemas["Sale"];
 export type SoldItem = Schemas["SoldItem"];
 export type SalesInput = Schemas["SalesInput"];
 export type SalesCancellation = Schemas["SalesCancellation"];
 export type Report = Schemas["Report"];
 export type ItemTotal = Schemas["ItemTotal"];
-export type Order = Schemas["Order"];
-export type OrderInput = Schemas["OrderInput"];
-export type OrderCancellation = Schemas["CancellationInput"];
-export type OrderItemInput = Schemas["OrderItemInput"];
-export type Today = Schemas["Today"];
-export type CashCount = Schemas["Count"];
-export type CashCountInput = Schemas["CountInput"];
 
 /** Use it through `call`, for example `call(api.GET("/me"))`. */
 export const api = createClient<paths>({ baseUrl: `${location.origin}/api` });

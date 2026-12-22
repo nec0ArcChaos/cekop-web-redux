@@ -1,11 +1,11 @@
 import { Button } from "@cerita-kopi/ui/button.tsx";
-import type { CashCount, CashKind } from "@cerita-kopi/ui/cash.ts";
 import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
 import { MoneyField } from "@cerita-kopi/ui/money-field.tsx";
 import { readRupiah } from "@cerita-kopi/ui/money.ts";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { TextField } from "@cerita-kopi/ui/text-field.tsx";
 import { useState } from "react";
+import type { CashCount, CashKind } from "./cash.ts";
 import { useCountCash } from "./use-count-cash.ts";
 import styles from "./cash-page.module.css";
 

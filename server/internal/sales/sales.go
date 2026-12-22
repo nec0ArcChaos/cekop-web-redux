@@ -1,5 +1,4 @@
-// Package sales adds up what the café sells each day. It comes from the orders
-// of the POS. On a day without any, staff can count it by hand.
+// Package sales adds up what the café sells each day, as staff record it.
 package sales
 
 import (
@@ -10,9 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ceritakopi/server/internal/auth"
-	"ceritakopi/server/internal/cash"
 	"ceritakopi/server/internal/dbgen"
-	"ceritakopi/server/internal/orders"
 	"ceritakopi/server/internal/platform/apierror"
 	"ceritakopi/server/internal/platform/wib"
 )
@@ -38,36 +35,38 @@ func NewService(db *pgxpool.Pool) *Service {
 // DayTotal is how much was sold on a day.
 type DayTotal struct {
 	Date     string `json:"date" format:"date"`
-	Recorded bool   `json:"recorded" doc:"Whether the POS had orders, or someone filled in what was sold"`
+	Recorded bool   `json:"recorded" doc:"Whether someone filled in what was sold"`
 	Closed   bool   `json:"closed" doc:"Whether the café was closed, so nobody has to fill in anything"`
 	Quantity int64  `json:"quantity"`
 	Total    int64  `json:"total" doc:"What customers paid, in rupiah"`
-	Discount int64  `json:"discount" doc:"How much less that is than the items cost. Only the POS knows it"`
-	Cash     int64  `json:"cash" doc:"The part of the total that was paid in cash. Only the POS knows it"`
-	QRIS     int64  `json:"qris" doc:"The part of the total that was paid with QRIS. Only the POS knows it"`
+	Discount int64  `json:"discount" doc:"How much less that is than the items cost. 0 while it is not known"`
+	Cash     int64  `json:"cash" doc:"The part of the total that was paid in cash. 0 while it is not known"`
+	QRIS     int64  `json:"qris" doc:"The part of the total that was paid with QRIS. 0 while it is not known"`
 }
 
-// DaySales is everything that was recorded for a day. If the POS had orders that
-// were not cancelled, only those count.
+// DaySales is everything that was recorded for a day.
 type DaySales struct {
-	Date       string         `json:"date" format:"date"`
-	POS        *POSSales      `json:"pos,omitempty" doc:"What the POS sold. Missing if it had no orders that count"`
-	Orders     []orders.Order `json:"orders" doc:"All orders of the POS, the latest first"`
-	CashCounts []cash.Count   `json:"cashCounts" doc:"What staff counted in the drawer, the latest last"`
-	Version    int32          `json:"version" doc:"Goes up with every change by hand to this day. Send it along to make the next one"`
-	Sale       *Sale          `json:"sale,omitempty" doc:"What was filled in by hand. It only counts if pos is missing"`
-	Cancelled  []Sale         `json:"cancelled" doc:"What was filled in before, but does not count any more"`
+	Date      string `json:"date" format:"date"`
+	Version   int32  `json:"version" doc:"Goes up with every change to this day. Send it along to make the next one"`
+	Sale      *Sale  `json:"sale,omitempty" doc:"What counts. Missing if nothing was filled in"`
+	Cancelled []Sale `json:"cancelled" doc:"What was filled in before, but does not count any more"`
 }
 
 // Sale is what someone recorded as sold.
 type Sale struct {
-	ID           int64                `json:"id"`
-	Items        []SoldItem           `json:"items" doc:"The most popular first"`
-	Quantity     int64                `json:"quantity"`
-	Total        int64                `json:"total" doc:"In rupiah"`
-	SavedBy      string               `json:"savedBy" doc:"Name of the employee who saved it last"`
-	SavedAt      time.Time            `json:"savedAt"`
-	Cancellation *orders.Cancellation `json:"cancellation,omitempty"`
+	ID           int64         `json:"id"`
+	Items        []SoldItem    `json:"items" doc:"The most popular first"`
+	Quantity     int64         `json:"quantity"`
+	Total        int64         `json:"total" doc:"In rupiah"`
+	SavedBy      string        `json:"savedBy" doc:"Name of the employee who saved it last"`
+	SavedAt      time.Time     `json:"savedAt"`
+	Cancellation *Cancellation `json:"cancellation,omitempty"`
+}
+
+type Cancellation struct {
+	By     string    `json:"by" doc:"Name of the employee who cancelled it"`
+	At     time.Time `json:"at"`
+	Reason string    `json:"reason"`
 }
 
 type SoldItem struct {
@@ -161,17 +160,7 @@ func getDay(ctx context.Context, queries *dbgen.Queries, date string) (DaySales,
 		return DaySales{}, err
 	}
 
-	fromPOS, err := orders.List(ctx, queries, day)
-	if err != nil {
-		return DaySales{}, err
-	}
-
-	counts, err := cash.List(ctx, queries, day)
-	if err != nil {
-		return DaySales{}, err
-	}
-
-	found := DaySales{Date: date, POS: addUp(fromPOS), Orders: fromPOS, CashCounts: counts, Cancelled: []Sale{}}
+	found := DaySales{Date: date, Cancelled: []Sale{}}
 	for _, row := range rows {
 		sale := Sale{ID: row.Sale.ID, Items: []SoldItem{}, SavedBy: row.SavedBy, SavedAt: row.Sale.SavedAt}
 		for _, item := range items {
@@ -192,7 +181,7 @@ func getDay(ctx context.Context, queries *dbgen.Queries, date string) (DaySales,
 			found.Sale = &sale
 			continue
 		}
-		sale.Cancellation = &orders.Cancellation{
+		sale.Cancellation = &Cancellation{
 			By:     *row.CancelledBy,
 			At:     *row.Sale.CancelledAt,
 			Reason: *row.Sale.CancelReason,

@@ -133,23 +133,21 @@ On **Produk**, everyone can download the menu for the cashier. Whoever may chang
 
 ### Sales
 
-The page **Penjualan** shows what was sold each day. The orders of the POS arrive there by themselves. The page of a day lists them, with how each was paid.
-
-On a day without the POS, staff fill in how many of each menu item were sold when the café closes. What they type stays in that browser tab until they save it, so leaving the page by accident does not lose it.
+The page **Penjualan** shows what was sold each day. Staff fill in how many of each menu item were sold when the café closes. What they type stays in that browser tab until they save it, so leaving the page by accident does not lose it.
 
 When filled in by hand, an item counts for the price it has when it is first filled in for a day. It keeps that price when the day is corrected, and when the product gets another price later. So change prices and remove variants after the day has been filled in, not before.
 
-The permission **Penjualan** opens today and yesterday. Admins, bartenders and cashiers have it from the start. With **Laporan penjualan**, someone also sees the earlier days and the income per month, and can correct or cancel any day. Owners and admins have that. Cancelling needs a reason. What was cancelled no longer counts, but it stays on the page of that day.
+The permission **Penjualan** opens today and yesterday. Admins have it from the start. With **Laporan penjualan**, someone also sees the earlier days and the income per month, and can correct or cancel any day. Owners and admins have that. Cancelling needs a reason. What was cancelled no longer counts, but it stays on the page of that day.
 
-When a day has both orders and a count by hand, only the orders count, and the count cannot be changed any more. The database does this in the views `sold_items` and `day_totals`, which the reports use as well. Their latest version is in `server/db/migrations/00014_order_cancellations.sql`.
+The reports add up the days in the views `sold_items` and `day_totals`. Their latest version is in `server/db/migrations/00017_pos_off_the_server.sql`.
 
 ### Sales reports
 
 The page **Laporan** is for whoever has **Laporan penjualan**. It shows the income with one bar per day, per week or per month, and the menu items from most to least sold, including the ones nobody bought. Each number is compared with the period before, over as many days, so half a month is compared with the first half of the month before.
 
-**Pembayaran di kasir** shows how much came in as cash and with QRIS, and how much discount was given. Only the POS knows this, so days that were filled in by hand are not in it. The income is after discounts. The list of menu items is before them, because a discount is on a whole order.
+**Pembayaran di kasir** shows how much came in as cash and with QRIS, and how much discount was given, on the days that this is known. Days that were filled in by hand are not in it. The income is after discounts. The list of menu items is before them, because a discount is on a whole order.
 
-Days without orders that nobody filled in are marked in the graph and listed above it, because they make the numbers smaller than they were. Closed days are not counted as missing.
+Days that nobody filled in are marked in the graph and listed above it, because they make the numbers smaller than they were. Closed days are not counted as missing.
 
 **Unduh untuk Excel** downloads the menu list as a CSV file. Text that a spreadsheet would read as a formula is saved as plain text.
 
@@ -220,7 +218,7 @@ To add a permission:
 
    ```sql
    UPDATE roles SET permissions = array_append(permissions, 'reservations')
-   WHERE code IN ('admin', 'bartender');
+   WHERE code = 'admin';
    ```
 
 Changes that someone may ask about later, such as who gave an employee another role, are recorded with `changelog.Add` in the same transaction as the change itself.

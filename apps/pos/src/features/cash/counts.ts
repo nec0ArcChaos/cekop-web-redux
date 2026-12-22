@@ -1,7 +1,7 @@
-import type { CashCount, CashKind } from "@cerita-kopi/ui/cash.ts";
 import { queryOptions } from "@tanstack/react-query";
 import type { Person } from "../payment/payment.ts";
 import { inOneStep, withStorage } from "../storage/storage.ts";
+import type { CashCount, CashKind } from "./cash.ts";
 
 /** A count of the money in the drawer. */
 export type CashRecord = {

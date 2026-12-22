@@ -90,7 +90,7 @@ ORDER BY day
 LIMIT 1
 `
 
-// The first day with an order or a count, which is when the records start.
+// The first day that has sales, which is when the records start.
 func (q *Queries) FindFirstSalesDay(ctx context.Context) (time.Time, error) {
 	row := q.db.QueryRow(ctx, findFirstSalesDay)
 	var day time.Time

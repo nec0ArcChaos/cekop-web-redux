@@ -1,16 +1,16 @@
-import type { CashCount as SavedCount } from "@cerita-kopi/api";
+export type CashKind = "opening" | "closing";
 
-export type CashKind = SavedCount["kind"];
-
-export type CashCount = Pick<SavedCount, "id" | "kind" | "amount" | "note"> & {
+/** A count as staff see it. */
+export type CashCount = {
+  id: string;
+  kind: CashKind;
+  /** In rupiah. */
+  amount: number;
+  note: string;
+  /** The name of whoever counted it. */
   by: string;
   at: Date;
 };
-
-export const toCashCount = (saved: SavedCount): CashCount => ({
-  ...saved,
-  at: new Date(saved.at),
-});
 
 /** An order that was paid in cash. */
 export type CashOrder = { total: number; paidAt: Date; cancelledAt?: Date };

@@ -1,11 +1,12 @@
-import type { Order } from "@cerita-kopi/api";
+export type Service = "dine_in" | "takeaway";
+export type Payment = "cash" | "qris";
 
-export const serviceNames: Record<Order["service"], string> = {
+export const serviceNames: Record<Service, string> = {
   dine_in: "Makan di sini",
   takeaway: "Bawa pulang",
 };
 
-export const paymentNames: Record<Order["payment"], string> = {
+export const paymentNames: Record<Payment, string> = {
   cash: "Tunai",
   qris: "QRIS",
 };

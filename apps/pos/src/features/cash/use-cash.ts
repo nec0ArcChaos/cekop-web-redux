@@ -1,9 +1,9 @@
-import { compareCash, type CashOrder } from "@cerita-kopi/ui/cash.ts";
 import { useQuery } from "@tanstack/react-query";
 import { useToday } from "../../lib/day.ts";
 import { useHistory } from "../history/use-history.ts";
 import { calculate } from "../order/order.ts";
 import type { PaidOrder } from "../payment/payment.ts";
+import { compareCash, type CashOrder } from "./cash.ts";
 import { countsQuery, toCashCount } from "./counts.ts";
 
 /** The drawer of today. */

@@ -1,7 +1,6 @@
 import {
   api,
   call,
-  type OrderCancellation,
   type SalesCancellation,
   type SalesInput,
 } from "@cerita-kopi/api";
@@ -45,19 +44,6 @@ export function useCancelSales(date: string) {
       call(
         api.PUT("/sales/{date}/cancellation", {
           params: { path: { date } },
-          body,
-        }),
-      ),
-    ...useRefresh(salesKey),
-  });
-}
-
-export function useCancelOrder(id: string) {
-  return useMutation({
-    mutationFn: (body: OrderCancellation) =>
-      call(
-        api.PUT("/orders/{id}/cancellation", {
-          params: { path: { id } },
           body,
         }),
       ),

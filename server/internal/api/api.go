@@ -10,9 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ceritakopi/server/internal/auth"
-	"ceritakopi/server/internal/cash"
 	"ceritakopi/server/internal/employees"
-	"ceritakopi/server/internal/orders"
 	"ceritakopi/server/internal/products"
 	"ceritakopi/server/internal/reservations"
 	"ceritakopi/server/internal/roles"
@@ -27,7 +25,7 @@ func init() {
 	huma.DefaultArrayNullable = false
 }
 
-// New returns the API for the back office and the POS.
+// New returns the API for the back office.
 func New(db *pgxpool.Pool) huma.API {
 	config := huma.DefaultConfig("Cerita Kopi", "1.0.0")
 	// "pnpm generate" writes the description to a file instead.
@@ -46,8 +44,6 @@ func New(db *pgxpool.Pool) huma.API {
 	reservations.NewService(db).Register(api)
 	products.NewService(db).Register(api)
 	sales.NewService(db).Register(api)
-	orders.NewService(db).Register(api)
-	cash.NewService(db).Register(api)
 
 	return api
 }

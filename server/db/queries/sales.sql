@@ -105,7 +105,7 @@ GROUP BY v.id, c.name, p.name, v.name
 ORDER BY quantity DESC, total DESC, lower(p.name), v.id;
 
 -- name: FindFirstSalesDay :one
--- The first day with an order or a count, which is when the records start.
+-- The first day that has sales, which is when the records start.
 SELECT day
 FROM day_totals
 ORDER BY day

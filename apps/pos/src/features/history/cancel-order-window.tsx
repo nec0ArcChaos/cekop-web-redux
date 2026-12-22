@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { closeDialog } from "./close-dialog.ts";
-import { Dialog } from "./dialog.tsx";
-import { Form, SubmitButton } from "./form.tsx";
-import { TextField } from "./text-field.tsx";
+import { closeDialog } from "@cerita-kopi/ui/close-dialog.ts";
+import { Dialog } from "@cerita-kopi/ui/dialog.tsx";
+import { Form, SubmitButton } from "@cerita-kopi/ui/form.tsx";
+import { TextField } from "@cerita-kopi/ui/text-field.tsx";
 import styles from "./cancel-order-window.module.css";
 
 type CancelOrderWindowProps = {

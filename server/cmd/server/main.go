@@ -1,5 +1,5 @@
-// The server behind the back office and the POS, and the gateway that the
-// website sends reservations to.
+// The server behind the back office, and the gateway that the website sends
+// reservations to.
 //
 //	server                       serve the API
 //	server create-owner          make the first account
@@ -24,7 +24,6 @@ import (
 
 	"ceritakopi/server/internal/api"
 	"ceritakopi/server/internal/gateway"
-	"ceritakopi/server/internal/orders"
 	"ceritakopi/server/internal/platform/config"
 	"ceritakopi/server/internal/platform/database"
 	"ceritakopi/server/internal/platform/httpserver"
@@ -89,7 +88,7 @@ func serve(envFile string) error {
 		return fmt.Errorf("listen for the website: %w", err)
 	}
 	slog.Info("server ready", "address", backOffice.Addr(), "gateway", website.Addr())
-	go eraseRegularly(ctx, reservations.NewService(db), orders.NewService(db))
+	go eraseRegularly(ctx, reservations.NewService(db))
 
 	servers := []struct {
 		listener net.Listener

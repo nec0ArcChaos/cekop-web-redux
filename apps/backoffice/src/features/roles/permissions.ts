@@ -19,19 +19,11 @@ const texts: Record<Permission, { label: string; hint: string }> = {
   },
   sales: {
     label: "Penjualan",
-    hint: "Lihat penjualan hari ini dan kemarin, dan isi sendiri kalau kasir tidak dipakai.",
+    hint: "Lihat penjualan hari ini dan kemarin, dan isi berapa yang terjual.",
   },
   sales_reports: {
     label: "Laporan penjualan",
     hint: "Buka laporan dan pemasukan semua hari. Untuk memperbaiki hari yang lama dan membatalkan yang salah, centang Penjualan juga.",
-  },
-  orders: {
-    label: "Kasir (POS)",
-    hint: "Buat pesanan, terima pembayarannya, batalkan pesanan hari itu, dan hitung kas di aplikasi kasir.",
-  },
-  discounts: {
-    label: "Diskon",
-    hint: "Beri potongan harga di aplikasi kasir, jadi centang Kasir (POS) juga.",
   },
   employees: {
     label: "Karyawan",

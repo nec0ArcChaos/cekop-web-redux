@@ -8,18 +8,6 @@ import (
 	"time"
 )
 
-type CashCount struct {
-	ID         string
-	Day        time.Time
-	Kind       string
-	Amount     int64
-	Note       string
-	CountedBy  int64
-	SentBy     int64
-	CountedAt  time.Time
-	ReceivedAt time.Time
-}
-
 type Category struct {
 	ID   int64
 	Name string
@@ -58,35 +46,6 @@ type Employee struct {
 	Active            bool
 	CreatedAt         time.Time
 	PasswordTemporary bool
-}
-
-type Order struct {
-	ID              int64
-	Uuid            string
-	Day             time.Time
-	Number          int32
-	MadeBy          int64
-	MadeAt          time.Time
-	ReceivedAt      time.Time
-	CustomerName    string
-	Service         string
-	Discount        int64
-	DiscountPercent *int32
-	Total           int64
-	Payment         string
-	CashReceived    *int64
-	SentBy          int64
-	CancelledBy     *int64
-	CancelledAt     *time.Time
-	CancelReason    *string
-}
-
-type OrderItem struct {
-	OrderID   int64
-	VariantID int64
-	Quantity  int32
-	Price     int64
-	MenuPrice int64
 }
 
 type Product struct {

@@ -1,5 +1,4 @@
 import { Button, ButtonLink } from "@cerita-kopi/ui/button.tsx";
-import { CancelOrderWindow } from "@cerita-kopi/ui/cancel-order-window.tsx";
 import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { usePageTitle } from "@cerita-kopi/ui/use-page-title.ts";
@@ -10,6 +9,7 @@ import { formatTime } from "../../lib/moments.ts";
 import { calculate } from "../order/order.ts";
 import type { PaidOrder } from "../payment/payment.ts";
 import { Receipt } from "../receipt/receipt.tsx";
+import { CancelOrderWindow } from "./cancel-order-window.tsx";
 import { OrderStatus } from "./order-status.tsx";
 import { useCancelOrder } from "./use-cancel-order.ts";
 import { useHistory } from "./use-history.ts";

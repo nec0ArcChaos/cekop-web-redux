@@ -37,6 +37,8 @@ func open(t *testing.T) cafe {
 func openAsItStarts(t *testing.T) cafe {
 	t.Helper()
 	app := apitest.Start(t)
+	// Roles that the café added itself.
+	app.Exec("INSERT INTO roles (name, permissions) VALUES ('Bartender', '{reservations}'), ('Kasir', '{sales}')")
 	return cafe{
 		App:  app,
 		t:    t,
@@ -504,16 +506,10 @@ func TestChangesAreLoggedWithoutSecrets(t *testing.T) {
 	}
 }
 
-func TestStartingRolesGetAccess(t *testing.T) {
+func TestAdminsGetAccess(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
-	for role, want := range map[string]struct{ reservations, settings int }{
-		"Admin":     {http.StatusOK, http.StatusOK},
-		"Bartender": {http.StatusOK, http.StatusForbidden},
-		"Kasir":     {http.StatusForbidden, http.StatusForbidden},
-	} {
-		device := cafe.AddEmployee(role, role)
-		apitest.Expect(t, device.Send(http.MethodGet, "/reservations/waiting", nil), want.reservations, "")
-		apitest.Expect(t, device.Send(http.MethodGet, "/reservations/settings", nil), want.settings, "")
-	}
+	admin := cafe.AddEmployee("Rina", "Admin")
+	apitest.Expect(t, admin.Send(http.MethodGet, "/reservations/waiting", nil), http.StatusOK, "")
+	apitest.Expect(t, admin.Send(http.MethodGet, "/reservations/settings", nil), http.StatusOK, "")
 }

@@ -23,10 +23,7 @@ export function SalesPage() {
   const user = useUser();
 
   return (
-    <Page
-      title="Penjualan"
-      intro="Pesanan dari kasir masuk sendiri. Kalau kasir tidak dipakai, isi berapa yang terjual setelah kafe tutup."
-    >
+    <Page title="Penjualan" intro="Isi berapa yang terjual setelah kafe tutup.">
       {user.permissions.includes("sales_reports") ? (
         <SalesOfMonth />
       ) : (
