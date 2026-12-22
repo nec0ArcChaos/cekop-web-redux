@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/cashier-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the keys of the POS tablets whose files can be imported */
+        get: operations["list-cashier-keys"];
+        put?: never;
+        /** Register the key of a POS tablet */
+        post: operations["add-cashier-key"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cashier-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop importing files signed with a key */
+        delete: operations["remove-cashier-key"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories": {
         parameters: {
             query?: never;
@@ -558,6 +593,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sales/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import the sales files of one or more days
+         * @description A day that has sales already gets the ones in the file instead. Files without a signature need the finance permission.
+         */
+        post: operations["import-sales"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sales/report": {
         parameters: {
             query?: never;
@@ -584,8 +639,7 @@ export interface paths {
         };
         /** Get what was sold on a day */
         get: operations["get-sales"];
-        /** Record what was sold on a day, or correct it */
-        put: operations["save-sales"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -644,6 +698,25 @@ export interface components {
             by: string;
             reason: string;
         };
+        CashierKey: {
+            /** Format: date-time */
+            addedAt: string;
+            /** @description Name of the employee who registered it */
+            addedBy: string;
+            /** @description Such as 1A2B-3C4D-5E6F-7A8B, as the POS shows it */
+            code: string;
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        CashierKeyInput: {
+            /** @description The code in the file, which has to match the key */
+            code: string;
+            /** @description Which tablet it is, such as Tablet kasir */
+            name: string;
+            /** @description SubjectPublicKeyInfo in base64 */
+            publicKey: string;
+        };
         Category: {
             /** Format: int64 */
             id: number;
@@ -682,11 +755,11 @@ export interface components {
             to: string;
         };
         DaySales: {
-            /** @description What was filled in before, but does not count any more */
+            /** @description What was imported before, but does not count any more */
             cancelled: components["schemas"]["Sale"][];
             /** Format: date */
             date: string;
-            /** @description What counts. Missing if nothing was filled in */
+            /** @description What counts. Missing if nothing was imported */
             sale?: components["schemas"]["Sale"];
             /**
              * Format: int32
@@ -700,7 +773,7 @@ export interface components {
              * @description The part of the total that was paid in cash. 0 while it is not known
              */
             cash: number;
-            /** @description Whether the café was closed, so nobody has to fill in anything */
+            /** @description Whether the café was closed, so there is nothing to import */
             closed: boolean;
             /** Format: date */
             date: string;
@@ -709,6 +782,8 @@ export interface components {
              * @description How much less that is than the items cost. 0 while it is not known
              */
             discount: number;
+            /** @description Whether the file was filled in by hand instead of coming from the POS */
+            manual: boolean;
             /**
              * Format: int64
              * @description The part of the total that was paid with QRIS. 0 while it is not known
@@ -716,7 +791,7 @@ export interface components {
             qris: number;
             /** Format: int64 */
             quantity: number;
-            /** @description Whether someone filled in what was sold */
+            /** @description Whether its sales were imported */
             recorded: boolean;
             /**
              * Format: int64
@@ -763,9 +838,41 @@ export interface components {
             /** @description Name of the field in the request body */
             name: string;
         };
+        FileItem: {
+            /** @description Such as M-0012 */
+            code: string;
+            /** @description Only for people to read. Left out, it is the name on the menu */
+            name?: string;
+            /**
+             * Format: int64
+             * @description Of one, in rupiah, before discounts
+             */
+            price: number;
+            /** Format: int32 */
+            quantity: number;
+        };
+        ImportedDay: {
+            /** Format: date */
+            date: string;
+            /** @description Missing if the file was filled in by hand */
+            key?: components["schemas"]["KeyName"];
+            /** Format: int64 */
+            quantity: number;
+            /** @description What is there now, which this file replaces */
+            replaces?: components["schemas"]["Replaced"];
+            /** Format: int64 */
+            total: number;
+            /** @description Whether that day has exactly this already */
+            unchanged: boolean;
+            /** @description Codes that the menu does not have. Those items keep the name in the file */
+            unknown: string[];
+        };
         ItemTotal: {
+            /** @description Empty if the menu has no item with that code */
             category: string;
-            product: string;
+            code: string;
+            /** @description As on the menu now, such as Latte, Panas. Otherwise as in the file */
+            name: string;
             /** Format: int64 */
             quantity: number;
             /**
@@ -773,10 +880,16 @@ export interface components {
              * @description In rupiah, at the prices of the days it was sold and without discounts
              */
             total: number;
-            /** @description Empty if the product has only one */
-            variant: string;
-            /** Format: int64 */
-            variantId: number;
+            /**
+             * Format: int64
+             * @description Missing if the menu has no item with that code
+             */
+            variantId?: number;
+        };
+        KeyName: {
+            /** @description Such as 1A2B-3C4D-5E6F-7A8B */
+            code: string;
+            name: string;
         };
         LoginInputBody: {
             password: string;
@@ -865,6 +978,14 @@ export interface components {
             name: string;
             /** @description All of them. One that is missing is removed */
             variants: components["schemas"]["VariantInput"][];
+        };
+        Replaced: {
+            manual: boolean;
+            /** Format: date-time */
+            savedAt: string;
+            savedBy: string;
+            /** Format: int64 */
+            total: number;
         };
         Report: {
             /** @description Every day of the period */
@@ -1077,40 +1198,121 @@ export interface components {
             name: string;
             /** @description Whether this is the owner's role, which cannot be changed */
             owner: boolean;
-            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports" | "finance")[];
         };
         RoleInput: {
             name: string;
-            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports" | "finance")[];
         };
         Sale: {
             cancellation?: components["schemas"]["Cancellation"];
+            /** Format: int32 */
+            cancelledOrders: number;
+            /**
+             * Format: int64
+             * @description Of the cancelled orders, which is not part of the total
+             */
+            cancelledTotal: number;
+            /** Format: int64 */
+            cash: number;
+            /**
+             * Format: int64
+             * @description Cash in the drawer when the café closed. Missing if it was not counted
+             */
+            closing?: number;
+            /** Format: int64 */
+            discount: number;
             /** Format: int64 */
             id: number;
             /** @description The most popular first */
             items: components["schemas"]["SoldItem"][];
+            /** @description The cashier key that signed the file. Missing if it was filled in by hand */
+            key?: components["schemas"]["KeyName"];
+            /**
+             * Format: int64
+             * @description Cash in the drawer before the first sale. Missing if it was not counted
+             */
+            opening?: number;
+            /**
+             * Format: int32
+             * @description Paid orders, without the cancelled ones. 0 if a file filled in by hand does not say
+             */
+            orders: number;
+            /** Format: int64 */
+            qris: number;
             /** Format: int64 */
             quantity: number;
             /** Format: date-time */
             savedAt: string;
-            /** @description Name of the employee who saved it last */
+            /** @description Name of the employee who imported it */
             savedBy: string;
             /**
              * Format: int64
-             * @description In rupiah
+             * @description What customers paid, in rupiah, after discounts
              */
             total: number;
         };
         SalesCancellation: {
             reason: string;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Of the day as the user saw it
+             */
             version: number;
         };
-        SalesInput: {
-            /** @description All that was sold. Something that is missing, or 0, was not */
-            items: components["schemas"]["SoldItemInput"][];
-            /** Format: int32 */
-            version: number;
+        SalesFile: {
+            /**
+             * Format: int32
+             * @description How many orders were cancelled
+             */
+            cancelled: number;
+            /** Format: int64 */
+            cancelledTotal: number;
+            /**
+             * Format: int64
+             * @description 0 if a file filled in by hand does not say
+             */
+            cash: number;
+            /**
+             * Format: int64
+             * @description Cash in the drawer when the café closed, if it was counted
+             */
+            closing?: number;
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            discount: number;
+            items: components["schemas"]["FileItem"][];
+            /** @description The code of the cashier key. Leave it out, and the signature too, for a file filled in by hand */
+            key?: string;
+            /**
+             * Format: int64
+             * @description Cash in the drawer before the first sale, if it was counted
+             */
+            opening?: number;
+            /**
+             * Format: int32
+             * @description Paid orders, without the cancelled ones
+             */
+            orders: number;
+            /**
+             * Format: int64
+             * @description 0 if a file filled in by hand does not say
+             */
+            qris: number;
+            /** @description In base64 */
+            signature?: string;
+            /**
+             * Format: int64
+             * @description What customers paid, in rupiah, after discounts
+             */
+            total: number;
+        };
+        SalesImport: {
+            /** @description One for each file */
+            days: components["schemas"]["SalesFile"][];
+            /** @description Only check the files and say what would change, and save nothing */
+            dryRun?: boolean;
         };
         SetActiveInputBody: {
             active: boolean;
@@ -1122,24 +1324,22 @@ export interface components {
             soldOut: boolean;
         };
         SoldItem: {
+            /** @description Such as M-0012 */
+            code: string;
+            /** @description As the file had it */
+            name: string;
             /**
              * Format: int64
              * @description What one cost at that moment, in rupiah
              */
             price: number;
-            product: string;
             /** Format: int32 */
             quantity: number;
-            /** @description Empty if the product has only one */
-            variant: string;
-            /** Format: int64 */
-            variantId: number;
-        };
-        SoldItemInput: {
-            /** Format: int32 */
-            quantity: number;
-            /** Format: int64 */
-            variantId: number;
+            /**
+             * Format: int64
+             * @description Missing if the menu has no item with that code
+             */
+            variantId?: number;
         };
         TemporaryLogin: {
             name: string;
@@ -1155,7 +1355,7 @@ export interface components {
             owner: boolean;
             /** @description Whether the user still has to choose a password. Nothing else is allowed until then */
             passwordTemporary: boolean;
-            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports" | "finance")[];
             /** @description Name of the role */
             role: string;
             username: string;
@@ -1207,6 +1407,95 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "list-cashier-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashierKey"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "add-cashier-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashierKeyInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "remove-cashier-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "add-category": {
         parameters: {
             query?: never;
@@ -2424,6 +2713,39 @@ export interface operations {
             };
         };
     };
+    "import-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesImport"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportedDay"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "get-sales-report": {
         parameters: {
             query: {
@@ -2476,39 +2798,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DaySales"];
                 };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    "save-sales": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                date: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SalesInput"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Error */
             default: {

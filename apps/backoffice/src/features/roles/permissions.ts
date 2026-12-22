@@ -19,11 +19,15 @@ const texts: Record<Permission, { label: string; hint: string }> = {
   },
   sales: {
     label: "Penjualan",
-    hint: "Lihat penjualan hari ini dan kemarin, dan isi berapa yang terjual.",
+    hint: "Lihat penjualan hari ini dan kemarin, dan impor file penjualan dari kasir.",
   },
   sales_reports: {
     label: "Laporan penjualan",
-    hint: "Buka laporan dan pemasukan semua hari. Untuk memperbaiki hari yang lama dan membatalkan yang salah, centang Penjualan juga.",
+    hint: "Buka laporan dan pemasukan semua hari. Untuk mengimpor hari yang lama dan membatalkan yang salah, centang Penjualan juga.",
+  },
+  finance: {
+    label: "Keuangan",
+    hint: "Impor penjualan yang diisi manual, tanpa kasir. Adanya di halaman Penjualan, jadi centang itu juga.",
   },
   employees: {
     label: "Karyawan",

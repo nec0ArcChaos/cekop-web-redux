@@ -1,7 +1,6 @@
 import type { SoldItem } from "@cerita-kopi/api";
 import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { formatNumber } from "../../lib/numbers.ts";
-import { itemName } from "@cerita-kopi/ui/menu/item-name.ts";
 import styles from "./sold-items.module.css";
 
 type SoldItemsProps = {
@@ -30,9 +29,9 @@ export function SoldItems({ sold }: SoldItemsProps) {
       </thead>
       <tbody>
         {items.map((item) => (
-          <tr key={`${item.variantId} ${item.price}`}>
+          <tr key={`${item.code} ${item.price}`}>
             <th scope="row">
-              {itemName(item.product, item.variant)}
+              {item.name}
               <span className={styles.price}>{formatRupiah(item.price)}</span>
             </th>
             <td>{formatNumber(item.quantity)}</td>

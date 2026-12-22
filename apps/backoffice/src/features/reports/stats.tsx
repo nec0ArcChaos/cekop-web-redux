@@ -82,7 +82,7 @@ type ChangeProps = {
   format: (amount: number) => string;
   /** Such as "1–15 November 2026". */
   when: string;
-  /** Days filled in then. Without any, there is nothing to compare with. */
+  /** Days imported then. Without any, there is nothing to compare with. */
   recorded: number;
   /** When the records start, if that is during the period before. */
   startedOn?: string;

@@ -1,0 +1,5 @@
+/* A code such as 1A2B-3C4D-5E6F-7A8B breaks at its dashes otherwise. */
+.code {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

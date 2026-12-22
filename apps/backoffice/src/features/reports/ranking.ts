@@ -3,7 +3,8 @@ import { itemName } from "@cerita-kopi/ui/menu/item-name.ts";
 
 /** A menu item with how many were sold, then and in the period before. */
 export type RankedItem = {
-  variantId: number;
+  code: string;
+  /** Empty if the menu does not have it. */
   category: string;
   name: string;
   quantity: number;
@@ -20,33 +21,31 @@ export function rankItems(
   earlier: ItemTotal[],
   menu: Category[],
 ): RankedItem[] {
-  const before = new Map(
-    earlier.map(({ variantId, quantity }) => [variantId, quantity]),
-  );
+  const before = new Map(earlier.map(({ code, quantity }) => [code, quantity]));
   const sold = items.map((item) => ({
-    variantId: item.variantId,
+    code: item.code,
     category: item.category,
-    name: itemName(item.product, item.variant),
+    name: item.name,
     quantity: item.quantity,
     total: item.total,
-    before: before.get(item.variantId) ?? 0,
+    before: before.get(item.code) ?? 0,
   }));
 
-  const seen = new Set(sold.map(({ variantId }) => variantId));
+  const seen = new Set(sold.map(({ code }) => code));
   const unsold = menu.flatMap((category) =>
     category.products
       .filter(({ active }) => active)
       .flatMap((product) =>
         product.variants
           // Without a price, it cannot be sold yet.
-          .filter(({ id, price }) => price > 0 && !seen.has(id))
+          .filter(({ code, price }) => price > 0 && !seen.has(code))
           .map((variant) => ({
-            variantId: variant.id,
+            code: variant.code,
             category: category.name,
             name: itemName(product.name, variant.name),
             quantity: 0,
             total: 0,
-            before: before.get(variant.id) ?? 0,
+            before: before.get(variant.code) ?? 0,
           })),
       ),
   );

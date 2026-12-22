@@ -6,7 +6,7 @@ import { addDays } from "../../lib/dates.ts";
 import { dika, heading, openPage, sari } from "../../test/app.tsx";
 import { answer, requestCount } from "@cerita-kopi/ui/test/server.ts";
 
-/** Sees the reports, but does not fill in sales. */
+/** Sees the reports, but does not import sales. */
 const nia: User = {
   ...sari,
   id: 8,
@@ -15,7 +15,7 @@ const nia: User = {
   permissions: ["sales_reports"],
 };
 
-/** Fills in what was sold, and can do nothing else. */
+/** Imports what was sold, and can do nothing else. */
 const lina: User = { ...nia, id: 9, name: "Lina", permissions: ["sales"] };
 
 const variant = (id: number, name: string, price: number) => ({
@@ -55,10 +55,10 @@ const menu: Category[] = [
 ];
 
 const latte = (variantId: number, name: string, quantity: number) => ({
+  code: `M-00${variantId}`,
   variantId,
   category: "Kopi",
-  product: "Latte",
-  variant: name,
+  name: `Latte, ${name}`,
   quantity,
   total: quantity * (variantId === 31 ? 20_000 : 22_000),
 });
@@ -75,6 +75,7 @@ function days(
       date,
       recorded: true,
       closed: false,
+      manual: false,
       quantity: 4,
       total: 100_000,
       discount: 0,
@@ -121,10 +122,10 @@ beforeEach(() => {
       latte(31, "Panas", 20),
       {
         ...latte(32, "Dingin", 0),
+        code: "M-0081",
         variantId: 81,
         category: "Makanan",
-        product: "Donat",
-        variant: "",
+        name: "Donat",
         quantity: 4,
         total: 32_000,
       },
@@ -170,10 +171,10 @@ test("compares this month so far with as many days of the month before", async (
   expect(screen.queryByText("Pembayaran di kasir")).toBeNull();
 
   // Not today, which is not over, and not the day the café was closed.
-  await screen.findByText(/^1 hari belum diisi/);
+  await screen.findByText(/^1 hari belum diimpor/);
   expect(
     screen.getByRole("link", { name: "Min, 6 Des" }).getAttribute("href"),
-  ).toBe("/penjualan/2026-12-06/isi");
+  ).toBe("/penjualan/2026-12-06");
 });
 
 test("ranks the menu, with what nobody bought at the end", async () => {
@@ -191,7 +192,7 @@ test("shows the numbers of a bar from the keyboard as well", async () => {
   const readout = graph.parentElement?.querySelector("[aria-live]");
   const says = () => textOf(readout as Element);
   act(() => graph.focus());
-  expect(says()).toBe("Belum diisiSen, 14 Des");
+  expect(says()).toBe("Belum diimporSen, 14 Des");
 
   await userEvent.keyboard("{ArrowLeft}");
   expect(says()).toBe("Rp 100.000Min, 13 Des4 terjual");
@@ -203,7 +204,7 @@ test("shows the numbers of a bar from the keyboard as well", async () => {
   // The table has the same numbers, the latest first.
   const rows = within(screen.getByRole("table")).getAllByRole("row");
   expect(rows.slice(1, 4).map(textOf)).toEqual([
-    "Sen, 14 DesBelum diisi0Rp 0",
+    "Sen, 14 DesBelum diimpor0Rp 0",
     "Min, 13 Des4Rp 100.000",
     "Sab, 12 Des4Rp 100.000",
   ]);
@@ -260,10 +261,10 @@ test("downloads the menu for a spreadsheet", async () => {
   const start = new Uint8Array(await files[0].arrayBuffer()).slice(0, 3);
   expect([...start]).toEqual([0xef, 0xbb, 0xbf]);
   expect(await files[0].text()).toBe(
-    "Menu,Kategori,Terjual,Pemasukan (Rp),Sebelumnya terjual\r\n" +
-      '"Latte, Dingin",Kopi,30,660000,0\r\n' +
-      '"Latte, Panas",Kopi,14,280000,20\r\n' +
-      "Donat,Makanan,0,0,4\r\n",
+    "Kode,Menu,Kategori,Terjual,Pemasukan (Rp),Sebelumnya terjual\r\n" +
+      'M-0032,"Latte, Dingin",Kopi,30,660000,0\r\n' +
+      'M-0031,"Latte, Panas",Kopi,14,280000,20\r\n' +
+      "M-0081,Donat,Makanan,0,0,4\r\n",
   );
   click.mockRestore();
 });
@@ -279,7 +280,7 @@ test("shows how customers paid at the POS", async () => {
   expect(await stat("Pembayaran di kasir")).toBe(
     "Pembayaran di kasirTunaiRp 160.000QRISRp 40.000" +
       "Diskon yang diberikanRp 5.000" +
-      "Rp 1.200.000 lagi diisi dengan tangan, jadi cara bayarnya tidak tercatat.",
+      "Rp 1.200.000 lagi dari penjualan yang diisi manual tanpa cara bayarnya.",
   );
 });
 
@@ -287,12 +288,15 @@ test("waits for the first sales", async () => {
   report("2026-12-01", "2026-12-14", { firstDay: undefined });
   openPage("/laporan", dika);
   await heading("Belum ada penjualan");
-  expect(screen.getByRole("link", { name: "Isi penjualan" })).toBeTruthy();
+  expect(
+    screen.getByRole("link", { name: "Impor penjualan" }).getAttribute("href"),
+  ).toBe("/penjualan/impor");
 });
 
-test("is for whoever sees the reports, also without filling in sales", async () => {
+test("is for whoever sees the reports, also without importing sales", async () => {
   openPage("/laporan", nia);
-  const notice = (await screen.findByText(/^1 hari belum diisi/)).parentElement;
+  const notice = (await screen.findByText(/^1 hari belum diimpor/))
+    .parentElement;
   const missing = within(notice as HTMLElement);
   expect(missing.queryByRole("link")).toBeNull();
   expect(missing.getByText("Min, 6 Des")).toBeTruthy();

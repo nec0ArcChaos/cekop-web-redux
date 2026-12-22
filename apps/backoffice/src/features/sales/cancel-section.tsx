@@ -6,10 +6,10 @@ type CancelSectionProps = { onCancel: (reason: string) => Promise<void> };
 
 export function CancelSection({ onCancel }: CancelSectionProps) {
   return (
-    <Section title="Salah tanggal?">
+    <Section title="Salah file?">
       <p>
-        Batalkan penjualannya, lalu isi di tanggal yang benar. Yang dibatalkan
-        tidak dihitung lagi, tapi catatannya tetap ada di sini.
+        Batalkan penjualannya kalau file yang diimpor bukan untuk tanggal ini.
+        Yang dibatalkan tidak dihitung lagi, tapi catatannya tetap ada di sini.
       </p>
       <Form<"reason"> onSubmit={({ reason }) => onCancel(reason)}>
         <TextField

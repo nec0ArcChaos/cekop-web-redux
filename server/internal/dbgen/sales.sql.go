@@ -11,19 +11,46 @@ import (
 )
 
 const addSale = `-- name: AddSale :one
-INSERT INTO sales (day, saved_by, version)
-VALUES ($1, $2, $3)
+INSERT INTO sales (
+    day, saved_by, version, cashier_key_id, signature, orders, discount, cash,
+    qris, cancelled_orders, cancelled_total, opening_cash, closing_cash
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 RETURNING id
 `
 
 type AddSaleParams struct {
-	Day     time.Time
-	SavedBy int64
-	Version int32
+	Day             time.Time
+	SavedBy         int64
+	Version         int32
+	CashierKeyID    *int64
+	Signature       []byte
+	Orders          int32
+	Discount        int64
+	Cash            int64
+	Qris            int64
+	CancelledOrders int32
+	CancelledTotal  int64
+	OpeningCash     *int64
+	ClosingCash     *int64
 }
 
 func (q *Queries) AddSale(ctx context.Context, arg AddSaleParams) (int64, error) {
-	row := q.db.QueryRow(ctx, addSale, arg.Day, arg.SavedBy, arg.Version)
+	row := q.db.QueryRow(ctx, addSale,
+		arg.Day,
+		arg.SavedBy,
+		arg.Version,
+		arg.CashierKeyID,
+		arg.Signature,
+		arg.Orders,
+		arg.Discount,
+		arg.Cash,
+		arg.Qris,
+		arg.CancelledOrders,
+		arg.CancelledTotal,
+		arg.OpeningCash,
+		arg.ClosingCash,
+	)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
@@ -31,7 +58,9 @@ func (q *Queries) AddSale(ctx context.Context, arg AddSaleParams) (int64, error)
 
 type AddSaleItemsParams struct {
 	SaleID    int64
-	VariantID int64
+	VariantID *int64
+	Code      string
+	Name      string
 	Quantity  int32
 	Price     int64
 }
@@ -57,32 +86,6 @@ func (q *Queries) CancelSale(ctx context.Context, arg CancelSaleParams) error {
 	return err
 }
 
-const deleteSaleItems = `-- name: DeleteSaleItems :exec
-DELETE FROM sale_items
-WHERE sale_id = $1
-`
-
-func (q *Queries) DeleteSaleItems(ctx context.Context, saleID int64) error {
-	_, err := q.db.Exec(ctx, deleteSaleItems, saleID)
-	return err
-}
-
-const editSale = `-- name: EditSale :exec
-UPDATE sales
-SET saved_by = $2, saved_at = now(), version = version + 1
-WHERE id = $1
-`
-
-type EditSaleParams struct {
-	ID      int64
-	SavedBy int64
-}
-
-func (q *Queries) EditSale(ctx context.Context, arg EditSaleParams) error {
-	_, err := q.db.Exec(ctx, editSale, arg.ID, arg.SavedBy)
-	return err
-}
-
 const findFirstSalesDay = `-- name: FindFirstSalesDay :one
 SELECT day
 FROM day_totals
@@ -100,12 +103,15 @@ func (q *Queries) FindFirstSalesDay(ctx context.Context) (time.Time, error) {
 
 const findSales = `-- name: FindSales :many
 SELECT
-    s.id, s.day, s.saved_by, s.saved_at, s.cancelled_by, s.cancelled_at, s.cancel_reason, s.version,
+    s.id, s.day, s.saved_by, s.saved_at, s.cancelled_by, s.cancelled_at, s.cancel_reason, s.version, s.cashier_key_id, s.signature, s.orders, s.discount, s.cash, s.qris, s.cancelled_orders, s.cancelled_total, s.opening_cash, s.closing_cash,
     e.name AS saved_by,
-    c.name AS cancelled_by
+    c.name AS cancelled_by,
+    k.code AS key_code,
+    k.name AS key_name
 FROM sales s
 JOIN employees e ON e.id = s.saved_by
 LEFT JOIN employees c ON c.id = s.cancelled_by
+LEFT JOIN cashier_keys k ON k.id = s.cashier_key_id
 WHERE s.day = $1
 ORDER BY s.id
 `
@@ -114,6 +120,8 @@ type FindSalesRow struct {
 	Sale        Sale
 	SavedBy     string
 	CancelledBy *string
+	KeyCode     *string
+	KeyName     *string
 }
 
 // What was recorded for a day, also if it was cancelled.
@@ -135,8 +143,20 @@ func (q *Queries) FindSales(ctx context.Context, day time.Time) ([]FindSalesRow,
 			&i.Sale.CancelledAt,
 			&i.Sale.CancelReason,
 			&i.Sale.Version,
+			&i.Sale.CashierKeyID,
+			&i.Sale.Signature,
+			&i.Sale.Orders,
+			&i.Sale.Discount,
+			&i.Sale.Cash,
+			&i.Sale.Qris,
+			&i.Sale.CancelledOrders,
+			&i.Sale.CancelledTotal,
+			&i.Sale.OpeningCash,
+			&i.Sale.ClosingCash,
 			&i.SavedBy,
 			&i.CancelledBy,
+			&i.KeyCode,
+			&i.KeyName,
 		); err != nil {
 			return nil, err
 		}
@@ -163,7 +183,8 @@ SELECT
     coalesce(t.total, 0)::bigint AS total,
     coalesce(t.discount, 0)::bigint AS discount,
     coalesce(t.cash, 0)::bigint AS cash,
-    coalesce(t.qris, 0)::bigint AS qris
+    coalesce(t.qris, 0)::bigint AS qris,
+    coalesce(t.manual, false)::bool AS manual
 FROM generate_series($1::date, $2::date, interval '1 day') AS d (day)
 LEFT JOIN day_totals t ON t.day = d.day
 ORDER BY d.day
@@ -183,6 +204,7 @@ type ListDayTotalsRow struct {
 	Discount int64
 	Cash     int64
 	Qris     int64
+	Manual   bool
 }
 
 // Has a row for every day, also if nothing is known about it.
@@ -204,6 +226,7 @@ func (q *Queries) ListDayTotals(ctx context.Context, arg ListDayTotalsParams) ([
 			&i.Discount,
 			&i.Cash,
 			&i.Qris,
+			&i.Manual,
 		); err != nil {
 			return nil, err
 		}
@@ -217,19 +240,22 @@ func (q *Queries) ListDayTotals(ctx context.Context, arg ListDayTotalsParams) ([
 
 const listItemTotals = `-- name: ListItemTotals :many
 SELECT
+    i.code,
     v.id AS variant_id,
-    c.name AS category,
-    p.name AS product,
-    v.name AS variant,
+    coalesce(c.name, '')::text AS category,
+    coalesce(
+        CASE WHEN v.name = '' THEN p.name ELSE p.name || ', ' || v.name END,
+        max(i.name)
+    )::text AS name,
     sum(i.quantity)::bigint AS quantity,
     sum(i.quantity * i.price)::bigint AS total
 FROM sold_items i
-JOIN product_variants v ON v.id = i.variant_id
-JOIN products p ON p.id = v.product_id
-JOIN categories c ON c.id = p.category_id
+LEFT JOIN product_variants v ON v.id = i.variant_id
+LEFT JOIN products p ON p.id = v.product_id
+LEFT JOIN categories c ON c.id = p.category_id
 WHERE i.day BETWEEN $1 AND $2
-GROUP BY v.id, c.name, p.name, v.name
-ORDER BY quantity DESC, total DESC, lower(p.name), v.id
+GROUP BY i.code, v.id, c.name, p.name, v.name
+ORDER BY quantity DESC, total DESC, lower(coalesce(p.name, max(i.name))), i.code
 `
 
 type ListItemTotalsParams struct {
@@ -238,15 +264,16 @@ type ListItemTotalsParams struct {
 }
 
 type ListItemTotalsRow struct {
-	VariantID int64
+	Code      string
+	VariantID *int64
 	Category  string
-	Product   string
-	Variant   string
+	Name      string
 	Quantity  int64
 	Total     int64
 }
 
-// How many of each were sold from one day to another, the most first.
+// How many of each were sold from one day to another, the most first. Items on
+// the menu have the name they have now, the others the one from the file.
 func (q *Queries) ListItemTotals(ctx context.Context, arg ListItemTotalsParams) ([]ListItemTotalsRow, error) {
 	rows, err := q.db.Query(ctx, listItemTotals, arg.FromDay, arg.UntilDay)
 	if err != nil {
@@ -257,10 +284,10 @@ func (q *Queries) ListItemTotals(ctx context.Context, arg ListItemTotalsParams) 
 	for rows.Next() {
 		var i ListItemTotalsRow
 		if err := rows.Scan(
+			&i.Code,
 			&i.VariantID,
 			&i.Category,
-			&i.Product,
-			&i.Variant,
+			&i.Name,
 			&i.Quantity,
 			&i.Total,
 		); err != nil {
@@ -274,40 +301,31 @@ func (q *Queries) ListItemTotals(ctx context.Context, arg ListItemTotalsParams) 
 	return items, nil
 }
 
-const listPrices = `-- name: ListPrices :many
-SELECT
-    v.id,
-    p.name AS product,
-    v.name AS variant,
-    v.price
-FROM product_variants v
-JOIN products p ON p.id = v.product_id
-WHERE v.id = ANY($1::bigint[])
+const listSaleItems = `-- name: ListSaleItems :many
+SELECT i.sale_id, i.variant_id, i.quantity, i.price, i.code, i.name
+FROM sale_items i
+JOIN sales s ON s.id = i.sale_id
+WHERE s.day = $1
+ORDER BY i.quantity DESC, lower(i.name), i.code, i.price
 `
 
-type ListPricesRow struct {
-	ID      int64
-	Product string
-	Variant string
-	Price   int64
-}
-
-// Also finds what is no longer on the menu, because it can have been sold before
-// that.
-func (q *Queries) ListPrices(ctx context.Context, ids []int64) ([]ListPricesRow, error) {
-	rows, err := q.db.Query(ctx, listPrices, ids)
+// What all of those contain, the most popular first.
+func (q *Queries) ListSaleItems(ctx context.Context, day time.Time) ([]SaleItem, error) {
+	rows, err := q.db.Query(ctx, listSaleItems, day)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListPricesRow{}
+	items := []SaleItem{}
 	for rows.Next() {
-		var i ListPricesRow
+		var i SaleItem
 		if err := rows.Scan(
-			&i.ID,
-			&i.Product,
-			&i.Variant,
+			&i.SaleID,
+			&i.VariantID,
+			&i.Quantity,
 			&i.Price,
+			&i.Code,
+			&i.Name,
 		); err != nil {
 			return nil, err
 		}
@@ -319,43 +337,34 @@ func (q *Queries) ListPrices(ctx context.Context, ids []int64) ([]ListPricesRow,
 	return items, nil
 }
 
-const listSaleItems = `-- name: ListSaleItems :many
+const listVariantsByCode = `-- name: ListVariantsByCode :many
 SELECT
-    i.sale_id, i.variant_id, i.quantity, i.price,
-    p.name AS product,
-    v.name AS variant
-FROM sale_items i
-JOIN sales s ON s.id = i.sale_id
-JOIN product_variants v ON v.id = i.variant_id
+    v.id,
+    v.code,
+    (CASE WHEN v.name = '' THEN p.name ELSE p.name || ', ' || v.name END)::text AS name
+FROM product_variants v
 JOIN products p ON p.id = v.product_id
-WHERE s.day = $1
-ORDER BY i.quantity DESC, lower(p.name), v.id
+WHERE v.code = ANY($1::text[])
 `
 
-type ListSaleItemsRow struct {
-	SaleItem SaleItem
-	Product  string
-	Variant  string
+type ListVariantsByCodeRow struct {
+	ID   int64
+	Code string
+	Name string
 }
 
-// What all of those contain, the most popular first.
-func (q *Queries) ListSaleItems(ctx context.Context, day time.Time) ([]ListSaleItemsRow, error) {
-	rows, err := q.db.Query(ctx, listSaleItems, day)
+// Also finds what is no longer on the menu, because it can have been sold before
+// that.
+func (q *Queries) ListVariantsByCode(ctx context.Context, codes []string) ([]ListVariantsByCodeRow, error) {
+	rows, err := q.db.Query(ctx, listVariantsByCode, codes)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListSaleItemsRow{}
+	items := []ListVariantsByCodeRow{}
 	for rows.Next() {
-		var i ListSaleItemsRow
-		if err := rows.Scan(
-			&i.SaleItem.SaleID,
-			&i.SaleItem.VariantID,
-			&i.SaleItem.Quantity,
-			&i.SaleItem.Price,
-			&i.Product,
-			&i.Variant,
-		); err != nil {
+		var i ListVariantsByCodeRow
+		if err := rows.Scan(&i.ID, &i.Code, &i.Name); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

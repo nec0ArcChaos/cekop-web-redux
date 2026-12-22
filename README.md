@@ -133,21 +133,28 @@ On **Produk**, everyone can download the menu for the cashier. Whoever may chang
 
 ### Sales
 
-The page **Penjualan** shows what was sold each day. Staff fill in how many of each menu item were sold when the café closes. What they type stays in that browser tab until they save it, so leaving the page by accident does not lose it.
+The page **Penjualan** shows what was sold each day. The sales come from the POS: staff export a day there and import the file on **Impor penjualan** (`apps/backoffice/src/features/sales`). The back office reads the files in the browser and shows what each one would do before anything is saved. Several files can be chosen at once, and a file with a mistake does not stop the others. Importing a day again replaces what is there. The file before stays on the page of that day, as cancelled, and importing the same file twice changes nothing.
 
-When filled in by hand, an item counts for the price it has when it is first filled in for a day. It keeps that price when the day is corrected, and when the product gets another price later. So change prices and remove variants after the day has been filled in, not before.
+Only files signed with a registered cashier key count as coming from the POS (`server/internal/sales/signature.go`):
 
-The permission **Penjualan** opens today and yesterday. Admins have it from the start. With **Laporan penjualan**, someone also sees the earlier days and the income per month, and can correct or cancel any day. Owners and admins have that. Cancelling needs a reason. What was cancelled no longer counts, but it stays on the page of that day.
+- An owner registers each POS tablet once on **Penjualan** > **Kunci kasir**, with the key file from **Data** in the POS. Compare the code on both screens before registering it. Only owners can do this, because whoever registers a key can make files that look like they come from the POS.
+- The server makes the same text as `signedText` in `packages/excel/src/sales.ts` and checks the signature against the registered key. A file with a changed number, or from a tablet that nobody registered, is refused. Change both functions together, and add a new first line such as `cerita-kopi penjualan 2` when the text changes.
+- When a tablet is lost or replaced, remove its key. What was imported with it stays.
+- An item whose code the menu does not have keeps the name in the file, and the reports list it without a category.
 
-The reports add up the days in the views `sold_items` and `day_totals`. Their latest version is in `server/db/migrations/00017_pos_off_the_server.sql`.
+A file without **Kode kunci** and **Tanda tangan** was filled in by hand, for sales recorded without the POS. Only someone with the permission **Keuangan** can import it, from the empty template on the same page. No role has that permission from the start, so at first only owners can. Every code in it has to be on the menu, and it is marked **Diisi manual** everywhere. Sales that were filled in on the old form before the import existed are marked the same way.
+
+The permission **Penjualan** opens today and yesterday, and imports files of those days. Admins have it from the start. With **Laporan penjualan**, someone also sees and imports the earlier days, sees the income per month, and can cancel any day. Owners and admins have that. Cancelling needs a reason. What was cancelled no longer counts, but it stays on the page of that day.
+
+The reports add up the days in the views `sold_items` and `day_totals`. Their latest version is in `server/db/migrations/00018_sales_from_the_pos.sql`.
 
 ### Sales reports
 
 The page **Laporan** is for whoever has **Laporan penjualan**. It shows the income with one bar per day, per week or per month, and the menu items from most to least sold, including the ones nobody bought. Each number is compared with the period before, over as many days, so half a month is compared with the first half of the month before.
 
-**Pembayaran di kasir** shows how much came in as cash and with QRIS, and how much discount was given, on the days that this is known. Days that were filled in by hand are not in it. The income is after discounts. The list of menu items is before them, because a discount is on a whole order.
+**Pembayaran di kasir** shows how much came in as cash and with QRIS, and how much discount was given. Files that were filled in by hand only count when they say so. The income is after discounts. The list of menu items is before them, because a discount is on a whole order.
 
-Days that nobody filled in are marked in the graph and listed above it, because they make the numbers smaller than they were. Closed days are not counted as missing.
+Days that nobody imported are marked in the graph and listed above it, because they make the numbers smaller than they were. Closed days are not counted as missing.
 
 **Unduh untuk Excel** downloads the menu list as a CSV file. Text that a spreadsheet would read as a formula is saved as plain text.
 
@@ -202,7 +209,7 @@ On the page **Kas**, staff count the money in the drawer before the first sale o
 The POS signs every file, so the back office can tell when someone changed a number:
 
 - When the POS first needs it, it makes a cashier key: ECDSA P-256 with SHA-256, in WebCrypto. The private half cannot be read, also not by the app, and stays in IndexedDB on this tablet. It is not in a backup.
-- **Data** > **Kunci kasir** shows its code, such as `1A2B-3C4D-5E6F-7A8B`, and downloads the public half as `kunci-kasir-….json`, to register once in the back office. Another tablet has another key.
+- **Data** > **Kunci kasir** shows its code, such as `1A2B-3C4D-5E6F-7A8B`, and downloads the public half as `kunci-kasir-….json`, to register once in the back office (see [Sales](#sales)). Another tablet has another key.
 - What gets signed is a short text that `signedText` makes from the numbers and the codes of the menu, not the file itself. Opening and saving the file in Excel keeps it valid, while a changed number does not. Names are not signed, because the back office finds menus by code.
 - The signature is in the column **Tanda tangan**, in base64: the 32 bytes of r and then of s.
 

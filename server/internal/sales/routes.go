@@ -28,12 +28,13 @@ func (s *Service) Register(api huma.API) {
 	}, s.handleGet)
 
 	huma.Register(api, huma.Operation{
-		OperationID: "save-sales",
-		Method:      http.MethodPut,
-		Path:        "/sales/{date}",
-		Summary:     "Record what was sold on a day, or correct it",
+		OperationID: "import-sales",
+		Method:      http.MethodPost,
+		Path:        "/sales/import",
+		Summary:     "Import the sales files of one or more days",
+		Description: "A day that has sales already gets the ones in the file instead. Files without a signature need the finance permission.",
 		Metadata:    auth.Require(auth.RecordSales),
-	}, s.handleSave)
+	}, s.handleImport)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "get-sales-report",
@@ -50,6 +51,30 @@ func (s *Service) Register(api huma.API) {
 		Summary:     "Cancel what was recorded for a day",
 		Metadata:    auth.Require(auth.SeeSalesReports),
 	}, s.handleCancel)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "list-cashier-keys",
+		Method:      http.MethodGet,
+		Path:        "/cashier-keys",
+		Summary:     "List the keys of the POS tablets whose files can be imported",
+		Metadata:    auth.OwnerOnly(),
+	}, s.handleListKeys)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "add-cashier-key",
+		Method:      http.MethodPost,
+		Path:        "/cashier-keys",
+		Summary:     "Register the key of a POS tablet",
+		Metadata:    auth.OwnerOnly(),
+	}, s.handleAddKey)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "remove-cashier-key",
+		Method:      http.MethodDelete,
+		Path:        "/cashier-keys/{id}",
+		Summary:     "Stop importing files signed with a key",
+		Metadata:    auth.OwnerOnly(),
+	}, s.handleRemoveKey)
 }
 
 type listInput struct {
@@ -102,13 +127,16 @@ func (s *Service) handleGet(ctx context.Context, input *getInput) (*getOutput, e
 	return &getOutput{Body: day}, nil
 }
 
-type saveInput struct {
-	Date string `path:"date" format:"date"`
-	Body SalesInput
+type importOutput struct {
+	Body []ImportedDay
 }
 
-func (s *Service) handleSave(ctx context.Context, input *saveInput) (*struct{}, error) {
-	return nil, s.save(ctx, auth.CurrentUser(ctx), input.Date, input.Body)
+func (s *Service) handleImport(ctx context.Context, input *struct{ Body SalesImport }) (*importOutput, error) {
+	days, err := s.importSales(ctx, auth.CurrentUser(ctx), input.Body)
+	if err != nil {
+		return nil, err
+	}
+	return &importOutput{Body: days}, nil
 }
 
 type cancelInput struct {
@@ -118,4 +146,28 @@ type cancelInput struct {
 
 func (s *Service) handleCancel(ctx context.Context, input *cancelInput) (*struct{}, error) {
 	return nil, s.cancel(ctx, auth.CurrentUser(ctx), input.Date, input.Body)
+}
+
+type listKeysOutput struct {
+	Body []CashierKey
+}
+
+func (s *Service) handleListKeys(ctx context.Context, _ *struct{}) (*listKeysOutput, error) {
+	keys, err := s.listKeys(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &listKeysOutput{Body: keys}, nil
+}
+
+func (s *Service) handleAddKey(ctx context.Context, input *struct{ Body CashierKeyInput }) (*struct{}, error) {
+	return nil, s.addKey(ctx, auth.CurrentUser(ctx), input.Body)
+}
+
+type removeKeyInput struct {
+	ID int64 `path:"id"`
+}
+
+func (s *Service) handleRemoveKey(ctx context.Context, input *removeKeyInput) (*struct{}, error) {
+	return nil, s.removeKey(ctx, auth.CurrentUser(ctx), input.ID)
 }

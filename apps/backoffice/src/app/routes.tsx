@@ -23,7 +23,8 @@ import { RolePage } from "../features/roles/role-page.tsx";
 import { ReportPage } from "../features/reports/report-page.tsx";
 import { RolesPage } from "../features/roles/roles-page.tsx";
 import { DayPage } from "../features/sales/day-page.tsx";
-import { RecordSalesPage } from "../features/sales/record-sales-page.tsx";
+import { CashierKeysPage } from "../features/sales/cashier-keys-page.tsx";
+import { ImportSalesPage } from "../features/sales/import-sales-page.tsx";
 import { SalesPage } from "../features/sales/sales-page.tsx";
 import { Layout } from "./layout.tsx";
 import { MorePage } from "./more-page.tsx";
@@ -64,8 +65,17 @@ export const routes: RouteObject[] = [
             element: <RequirePermission permission="sales" />,
             children: [
               { path: "/penjualan", element: <SalesPage /> },
+              { path: "/penjualan/impor", element: <ImportSalesPage /> },
               { path: "/penjualan/:date", element: <DayPage /> },
-              { path: "/penjualan/:date/isi", element: <RecordSalesPage /> },
+              {
+                element: <RequireOwner />,
+                children: [
+                  {
+                    path: "/penjualan/kunci-kasir",
+                    element: <CashierKeysPage />,
+                  },
+                ],
+              },
             ],
           },
           {

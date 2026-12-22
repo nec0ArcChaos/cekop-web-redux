@@ -30,18 +30,23 @@ export function DayList({ days }: { days: DayTotal[] }) {
 type DayRowProps = { day: DayTotal; name?: string };
 
 function DayRow({ day, name }: DayRowProps) {
-  const { date, recorded, closed, quantity, total } = day;
+  const { date, recorded, closed, manual, quantity, total } = day;
   const shortDate = formatShortDate(date);
-  const page = `/penjualan/${date}`;
 
   return (
     <LinkRow
-      to={recorded ? page : `${page}/isi`}
+      to={`/penjualan/${date}`}
       title={name ?? shortDate}
-      value={recorded ? formatRupiah(total) : closed ? "Tutup" : "Belum diisi"}
+      value={
+        recorded ? formatRupiah(total) : closed ? "Tutup" : "Belum diimpor"
+      }
     >
       {name && <p>{shortDate}</p>}
-      {recorded && <p>{formatNumber(quantity)} terjual</p>}
+      {recorded && (
+        <p>
+          {formatNumber(quantity)} terjual{manual && ", diisi manual"}
+        </p>
+      )}
     </LinkRow>
   );
 }

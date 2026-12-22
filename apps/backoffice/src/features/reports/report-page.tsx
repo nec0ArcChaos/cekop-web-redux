@@ -135,10 +135,10 @@ function ReportOf({ period, spans, report, earlier, menu }: ReportOfProps) {
   if (!firstDay) {
     return (
       <Section title="Belum ada penjualan">
-        <p>Laporannya muncul setelah ada penjualan pertama.</p>
+        <p>Laporannya muncul setelah penjualan pertama diimpor.</p>
         {permissions.includes("sales") && (
           <div>
-            <ButtonLink to="/penjualan">Isi penjualan</ButtonLink>
+            <ButtonLink to="/penjualan/impor">Impor penjualan</ButtonLink>
           </div>
         )}
       </Section>

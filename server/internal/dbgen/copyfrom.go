@@ -31,6 +31,8 @@ func (r iteratorForAddSaleItems) Values() ([]interface{}, error) {
 	return []interface{}{
 		r.rows[0].SaleID,
 		r.rows[0].VariantID,
+		r.rows[0].Code,
+		r.rows[0].Name,
 		r.rows[0].Quantity,
 		r.rows[0].Price,
 	}, nil
@@ -41,5 +43,5 @@ func (r iteratorForAddSaleItems) Err() error {
 }
 
 func (q *Queries) AddSaleItems(ctx context.Context, arg []AddSaleItemsParams) (int64, error) {
-	return q.db.CopyFrom(ctx, []string{"sale_items"}, []string{"sale_id", "variant_id", "quantity", "price"}, &iteratorForAddSaleItems{rows: arg})
+	return q.db.CopyFrom(ctx, []string{"sale_items"}, []string{"sale_id", "variant_id", "code", "name", "quantity", "price"}, &iteratorForAddSaleItems{rows: arg})
 }

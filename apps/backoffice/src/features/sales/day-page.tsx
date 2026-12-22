@@ -7,6 +7,7 @@ import { formatLongDate, formatMoment, monthOf } from "../../lib/dates.ts";
 import { CancelSection } from "./cancel-section.tsx";
 import { CancelledSection } from "./cancelled-section.tsx";
 import { LoadDay } from "./load-day.tsx";
+import { SaleDetails } from "./sale-details.tsx";
 import { useCancelSales } from "./sales.ts";
 import { SoldItems } from "./sold-items.tsx";
 import { pageOfMonth } from "./use-chosen-month.ts";
@@ -19,7 +20,6 @@ function ShowDay({ day }: { day: DaySales }) {
   const user = useUser();
   const { date, version, sale, cancelled } = day;
   const cancel = useCancelSales(date);
-  const form = `/penjualan/${date}/isi`;
 
   return (
     <Page
@@ -27,8 +27,8 @@ function ShowDay({ day }: { day: DaySales }) {
       parent={{ to: pageOfMonth(monthOf(date)), label: "Penjualan" }}
       actions={
         sale && (
-          <ButtonLink look="secondary" to={form}>
-            Ubah
+          <ButtonLink look="secondary" to="/penjualan/impor">
+            Impor lagi
           </ButtonLink>
         )
       }
@@ -39,16 +39,17 @@ function ShowDay({ day }: { day: DaySales }) {
       {sale && (
         <Section
           title="Terjual"
-          intro={`Disimpan oleh ${sale.savedBy}, ${formatMoment(sale.savedAt)}`}
+          intro={`Diimpor oleh ${sale.savedBy}, ${formatMoment(sale.savedAt)}`}
         >
+          <SaleDetails sale={sale} />
           <SoldItems sold={sale} />
         </Section>
       )}
       {!sale && (
-        <Section title="Belum diisi">
-          <p>Isi berapa yang terjual di tanggal ini.</p>
+        <Section title="Belum diimpor">
+          <p>Impor file penjualan dari kasir untuk tanggal ini.</p>
           <div>
-            <ButtonLink to={form}>Isi penjualan</ButtonLink>
+            <ButtonLink to="/penjualan/impor">Impor penjualan</ButtonLink>
           </div>
         </Section>
       )}

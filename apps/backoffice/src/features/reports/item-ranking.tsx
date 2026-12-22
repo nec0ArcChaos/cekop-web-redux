@@ -20,7 +20,7 @@ export function ItemRanking({ items, span }: ItemRankingProps) {
     <>
       <ol className={styles.items}>
         {items.map((item) => (
-          <li key={item.variantId} className={styles.item}>
+          <li key={item.code} className={styles.item}>
             <p className={styles.name}>{item.name}</p>
             <p className={styles.quantity}>{formatNumber(item.quantity)}</p>
             <span className={styles.track}>
@@ -70,10 +70,18 @@ const fileName = ({ from, to }: Span) => `penjualan-menu-${from}-${to}.csv`;
 /** Plain numbers, so that a spreadsheet can count with them. */
 function csvOf(items: RankedItem[]): string {
   return toCsv([
-    ["Menu", "Kategori", "Terjual", "Pemasukan (Rp)", "Sebelumnya terjual"],
-    ...items.map(({ name, category, quantity, total, before }) => [
+    [
+      "Kode",
+      "Menu",
+      "Kategori",
+      "Terjual",
+      "Pemasukan (Rp)",
+      "Sebelumnya terjual",
+    ],
+    ...items.map(({ code, name, category, quantity, total, before }) => [
+      code,
       name,
-      category,
+      category || "Tidak ada di menu",
       quantity,
       total,
       before,

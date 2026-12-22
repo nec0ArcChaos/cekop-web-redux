@@ -120,7 +120,7 @@ export function IncomeChart({ buckets }: { buckets: BucketTotal[] }) {
       </div>
       {showsMissing && (
         <p className={styles.legend}>
-          <span className={styles.missing} /> Belum diisi
+          <span className={styles.missing} /> Belum diimpor
         </p>
       )}
       <details className={styles.table}>
@@ -131,21 +131,23 @@ export function IncomeChart({ buckets }: { buckets: BucketTotal[] }) {
   );
 }
 
-/** Nothing was filled in, while the café was open. */
+/** Nothing was imported, while the café was open. */
 const isUnfilled = (bucket: BucketTotal) =>
   bucket.recorded === 0 && bucket.missing.length > 0;
 
-/** "1 hari belum diisi", or why there is no amount. */
+/** "1 hari belum diimpor", or why there is no amount. */
 function noteOf(bucket: BucketTotal): string | undefined {
   const { recorded, missing, closed } = bucket;
   if (recorded === 0) {
     if (closed) return "Tutup";
-    if (bucket.current && missing.length === 0) return "Belum diisi";
+    if (bucket.current && missing.length === 0) return "Belum diimpor";
     if (missing.length === 0) return "Belum ada catatan";
     if (missing.length === 1 && bucket.first === bucket.last)
-      return "Belum diisi";
+      return "Belum diimpor";
   }
-  return missing.length > 0 ? `${missing.length} hari belum diisi` : undefined;
+  return missing.length > 0
+    ? `${missing.length} hari belum diimpor`
+    : undefined;
 }
 
 type ReadoutProps = {

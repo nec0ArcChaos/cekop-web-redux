@@ -2,9 +2,10 @@ import type { Sale } from "@cerita-kopi/api";
 import { ActionList, ActionRow } from "../../components/action-list.tsx";
 import { Section } from "../../components/page.tsx";
 import { formatMoment } from "../../lib/dates.ts";
+import { SaleDetails } from "./sale-details.tsx";
 import { SoldItems } from "./sold-items.tsx";
 
-/** What was recorded for a day, but does not count any more. */
+/** What was imported for a day, but does not count any more. */
 export function CancelledSection({ sales }: { sales: Sale[] }) {
   return (
     <Section title="Dibatalkan" intro="Tidak dihitung lagi.">
@@ -27,12 +28,13 @@ function CancelledRow({ sale }: { sale: Sale }) {
       title={reason}
       note={
         <>
-          Disimpan oleh {savedBy}, {formatMoment(savedAt)}
+          Diimpor oleh {savedBy}, {formatMoment(savedAt)}
           <br />
           Dibatalkan oleh {by}, {formatMoment(at)}
         </>
       }
     >
+      <SaleDetails sale={sale} />
       <SoldItems sold={sale} />
     </ActionRow>
   );

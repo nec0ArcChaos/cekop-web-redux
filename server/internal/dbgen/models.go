@@ -8,6 +8,17 @@ import (
 	"time"
 )
 
+type CashierKey struct {
+	ID        int64
+	Code      string
+	Name      string
+	PublicKey []byte
+	AddedBy   int64
+	AddedAt   time.Time
+	RemovedBy *int64
+	RemovedAt *time.Time
+}
+
 type Category struct {
 	ID   int64
 	Name string
@@ -35,6 +46,7 @@ type DayTotal struct {
 	Discount int64
 	Cash     int64
 	Qris     int64
+	Manual   interface{}
 }
 
 type Employee struct {
@@ -107,21 +119,33 @@ type Role struct {
 }
 
 type Sale struct {
-	ID           int64
-	Day          time.Time
-	SavedBy      int64
-	SavedAt      time.Time
-	CancelledBy  *int64
-	CancelledAt  *time.Time
-	CancelReason *string
-	Version      int32
+	ID              int64
+	Day             time.Time
+	SavedBy         int64
+	SavedAt         time.Time
+	CancelledBy     *int64
+	CancelledAt     *time.Time
+	CancelReason    *string
+	Version         int32
+	CashierKeyID    *int64
+	Signature       []byte
+	Orders          int32
+	Discount        int64
+	Cash            int64
+	Qris            int64
+	CancelledOrders int32
+	CancelledTotal  int64
+	OpeningCash     *int64
+	ClosingCash     *int64
 }
 
 type SaleItem struct {
 	SaleID    int64
-	VariantID int64
+	VariantID *int64
 	Quantity  int32
 	Price     int64
+	Code      string
+	Name      string
 }
 
 type Session struct {
@@ -133,7 +157,9 @@ type Session struct {
 
 type SoldItem struct {
 	Day       time.Time
-	VariantID int64
+	VariantID *int64
+	Code      string
+	Name      string
 	Quantity  int32
 	Price     int64
 }

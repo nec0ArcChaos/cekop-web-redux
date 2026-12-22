@@ -1,5 +1,6 @@
 import type { DayTotal } from "@cerita-kopi/api";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page } from "../../components/page.tsx";
 import { PeriodNav } from "../../components/period-nav.tsx";
@@ -23,7 +24,20 @@ export function SalesPage() {
   const user = useUser();
 
   return (
-    <Page title="Penjualan" intro="Isi berapa yang terjual setelah kafe tutup.">
+    <Page
+      title="Penjualan"
+      intro="Impor file penjualan dari kasir setelah kafe tutup."
+      actions={
+        <>
+          {user.owner && (
+            <ButtonLink look="secondary" to="/penjualan/kunci-kasir">
+              Kunci kasir
+            </ButtonLink>
+          )}
+          <ButtonLink to="/penjualan/impor">Impor penjualan</ButtonLink>
+        </>
+      }
+    >
       {user.permissions.includes("sales_reports") ? (
         <SalesOfMonth />
       ) : (

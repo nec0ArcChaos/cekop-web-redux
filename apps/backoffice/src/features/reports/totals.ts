@@ -4,9 +4,9 @@ import type { Bucket } from "./periods.ts";
 export type BucketTotal = Bucket & {
   total: number;
   quantity: number;
-  /** Days of which someone filled in what was sold. */
+  /** Days whose sales were imported. */
   recorded: number;
-  /** Days that are over, but nobody filled in, while the café was open. */
+  /** Days that are over, but nobody imported, while the café was open. */
   missing: string[];
   /** Whether the café was closed on all of its days that have passed. */
   closed: boolean;
@@ -17,7 +17,7 @@ export type BucketTotal = Bucket & {
 };
 
 /**
- * Days before anyone filled in anything are not missing: the records start
+ * Days before anything was imported are not missing: the records start
  * there. Today is not over yet.
  */
 export function isMissing(

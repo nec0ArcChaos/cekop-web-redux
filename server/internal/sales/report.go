@@ -27,10 +27,10 @@ type Report struct {
 
 // ItemTotal is how many of a menu item were sold.
 type ItemTotal struct {
-	VariantID int64  `json:"variantId"`
-	Category  string `json:"category"`
-	Product   string `json:"product"`
-	Variant   string `json:"variant" doc:"Empty if the product has only one"`
+	Code      string `json:"code"`
+	VariantID int64  `json:"variantId,omitempty" doc:"Missing if the menu has no item with that code"`
+	Category  string `json:"category" doc:"Empty if the menu has no item with that code"`
+	Name      string `json:"name" doc:"As on the menu now, such as Latte, Panas. Otherwise as in the file"`
 	Quantity  int64  `json:"quantity"`
 	Total     int64  `json:"total" doc:"In rupiah, at the prices of the days it was sold and without discounts"`
 }
@@ -62,12 +62,14 @@ func (s *Service) report(ctx context.Context, user auth.User, from, to string) (
 	report := Report{Days: days, Items: make([]ItemTotal, len(rows))}
 	for i, row := range rows {
 		report.Items[i] = ItemTotal{
-			VariantID: row.VariantID,
-			Category:  row.Category,
-			Product:   row.Product,
-			Variant:   row.Variant,
-			Quantity:  row.Quantity,
-			Total:     row.Total,
+			Code:     row.Code,
+			Category: row.Category,
+			Name:     row.Name,
+			Quantity: row.Quantity,
+			Total:    row.Total,
+		}
+		if row.VariantID != nil {
+			report.Items[i].VariantID = *row.VariantID
 		}
 	}
 
