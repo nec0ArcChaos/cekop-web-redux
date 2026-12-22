@@ -43,6 +43,14 @@ func (s *Service) registerSettings(api huma.API) {
 	}, s.handleEditWebsite)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "edit-reservation-price",
+		Method:      http.MethodPut,
+		Path:        "/reservations/settings/price",
+		Summary:     "Change what a visit costs on top of the menu",
+		Metadata:    auth.OwnerOnly(),
+	}, s.handleEditPrice)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "list-closings",
 		Method:      http.MethodGet,
 		Path:        "/reservations/closings",
@@ -89,6 +97,10 @@ func (s *Service) handleEditMessages(ctx context.Context, input *struct{ Body Re
 
 func (s *Service) handleEditWebsite(ctx context.Context, input *struct{ Body ReservationWebsite }) (*struct{}, error) {
 	return nil, s.editWebsite(ctx, auth.CurrentUser(ctx), input.Body)
+}
+
+func (s *Service) handleEditPrice(ctx context.Context, input *struct{ Body ReservationPrice }) (*struct{}, error) {
+	return nil, s.editPrice(ctx, auth.CurrentUser(ctx), input.Body)
 }
 
 type closingsOutput struct {

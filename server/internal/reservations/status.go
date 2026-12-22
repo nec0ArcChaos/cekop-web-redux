@@ -45,3 +45,7 @@ func (Status) Schema(huma.Registry) *huma.Schema {
 	}
 	return schema
 }
+
+// payable reports whether the customer can pay: from the confirmation on, unless
+// the visit did not happen.
+func (s Status) payable() bool { return s == Confirmed || s == OnTheWay || s == Done }

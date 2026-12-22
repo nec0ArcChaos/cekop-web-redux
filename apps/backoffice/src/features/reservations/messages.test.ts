@@ -4,7 +4,7 @@ import { chatLink, fillIn, formatPhone, messageFor } from "./messages.ts";
 
 const messages: ReservationMessages = {
   confirmed:
-    "Halo {nama} ({nomor})!\nAlamat: {alamat}\nCerita: {cerita}\nJadwal: {tanggal}, jam {jam} WIB. Ada {menu} untuk {nama}.",
+    "Halo {nama} ({nomor})!\nAlamat: {alamat}\nCerita: {cerita}\nJadwal: {tanggal}, jam {jam} WIB. Ada {menu} untuk {nama}, {harga}.",
   onTheWay: "{menu} sedang di jalan!",
   declined: "Maaf {nama}, belum bisa.",
 };
@@ -22,14 +22,18 @@ const confirmed: Reservation = {
   whatsapp: "6281234567890",
   address: "Jl. Kenanga 5",
   story: "Capek kuliah.",
+  items: [{ code: "M-0001", name: "kopi susu", price: 25_000 }],
   menu: "kopi susu",
-  total: 0,
+  menuPrice: 25_000,
+  fee: 50_000,
+  price: 75_000,
+  payable: true,
   erased: false,
 };
 
 test("tells customers what they have to know", () => {
   expect(messageFor(confirmed, messages)).toBe(
-    "Halo Rina (+62 812-3456-7890)!\nAlamat: Jl. Kenanga 5\nCerita: Capek kuliah.\nJadwal: Jumat, 25 Desember 2026, jam 23.00–02.00 WIB. Ada kopi susu untuk Rina.",
+    "Halo Rina (+62 812-3456-7890)!\nAlamat: Jl. Kenanga 5\nCerita: Capek kuliah.\nJadwal: Jumat, 25 Desember 2026, jam 23.00–02.00 WIB. Ada kopi susu untuk Rina, Rp\u00a075.000.",
   );
   expect(messageFor({ ...confirmed, status: "on_the_way" }, messages)).toBe(
     "kopi susu sedang di jalan!",

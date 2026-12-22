@@ -6,11 +6,12 @@ import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { formatLongDate } from "../../lib/dates.ts";
-import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { ConfirmSection } from "./confirm-section.tsx";
 import { LoadReservation } from "./load-reservation.tsx";
 import { MessageSection } from "./message-section.tsx";
 import { chatLink, formatPhone, openChat } from "./messages.ts";
+import { describePrice, paymentLabels } from "./payment.ts";
+import { PaymentSection } from "./payment-section.tsx";
 import { optionsQuery, useConfirm, useSetStatus } from "./reservations.ts";
 import { formatSession } from "./sessions.ts";
 import { StatusSection } from "./status-section.tsx";
@@ -41,7 +42,7 @@ type ShowReservationProps = {
 
 function ShowReservation({ reservation, options }: ShowReservationProps) {
   const { id, version, status, editable, name, date, time, end } = reservation;
-  const { bartenders, messages } = options;
+  const { bartenders, messages, fee } = options;
   const confirm = useConfirm(id);
   const setStatus = useSetStatus(id);
   const waiting = status === "waiting";
@@ -74,6 +75,8 @@ function ShowReservation({ reservation, options }: ShowReservationProps) {
         <ConfirmSection
           reservation={reservation}
           bartenders={bartenders}
+          // One that was paid before it was cancelled keeps what was paid for.
+          fee={reservation.payment ? reservation.fee : fee}
           onConfirm={async (preparation) => {
             setStatus.reset();
             const saved = await confirm.mutateAsync({
@@ -84,6 +87,7 @@ function ShowReservation({ reservation, options }: ShowReservationProps) {
           }}
         />
       )}
+      <PaymentSection reservation={reservation} />
       <MessageSection reservation={reservation} messages={messages} />
       <StatusSection
         reservation={reservation}
@@ -106,7 +110,8 @@ function ShowReservation({ reservation, options }: ShowReservationProps) {
 
 function DetailsSection({ reservation }: { reservation: Reservation }) {
   const { status, address, whatsapp } = reservation;
-  const { bartender, menu, total, addedBy } = reservation;
+  const { bartender, menu, payment, addedBy } = reservation;
+  const prepared = menu !== "";
 
   return (
     <Section title="Data reservasi">
@@ -121,7 +126,10 @@ function DetailsSection({ reservation }: { reservation: Reservation }) {
           ),
           Bartender: bartender,
           Menu: menu,
-          Total: total > 0 && formatRupiah(total),
+          Harga: prepared && describePrice(reservation),
+          Pembayaran:
+            prepared &&
+            (payment ? paymentLabels[payment.method] : "Belum dibayar"),
           "Dicatat oleh": addedBy ?? "Pelanggan, lewat website",
         }}
       />

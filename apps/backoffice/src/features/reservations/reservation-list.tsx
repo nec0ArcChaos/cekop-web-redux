@@ -2,6 +2,7 @@ import type { Reservation } from "@cerita-kopi/api";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { LinkList, LinkRow } from "@cerita-kopi/ui/link-list.tsx";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
+import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { formatShortDate } from "../../lib/dates.ts";
 import { dateQuery } from "./reservations.ts";
 import { formatSession } from "./sessions.ts";
@@ -66,9 +67,13 @@ function StatusLabel({ reservation }: { reservation: Reservation }) {
   return <span className={look || undefined}>{statusLabels[status]}</span>;
 }
 
-/** Shows where to go, and the story until there is a menu for it. */
+/**
+ * Shows where to go, the story until there is a menu for it, and whether the
+ * customer still has to pay.
+ */
 function Notes({ reservation }: { reservation: Reservation }) {
   const { status, address, story, menu, bartender } = reservation;
+  const { price, payable, payment } = reservation;
   const prepared = status !== "waiting" && menu;
 
   return (
@@ -77,6 +82,11 @@ function Notes({ reservation }: { reservation: Reservation }) {
       {prepared && (
         <p>
           {menu}, bartender {bartender}
+        </p>
+      )}
+      {(payable || payment) && (
+        <p>
+          {formatRupiah(price)}, {payment ? "sudah dibayar" : "belum dibayar"}
         </p>
       )}
       {!prepared && story && <p className={styles.story}>“{story}”</p>}

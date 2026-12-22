@@ -12,10 +12,13 @@ import (
 
 	"ceritakopi/server/internal/api/apitest"
 	"ceritakopi/server/internal/platform/wib"
+	"ceritakopi/server/internal/products"
 	"ceritakopi/server/internal/reservations"
 )
 
-// cafe has Dika, the owner, and Sari, who works behind the bar.
+// cafe has Dika, the owner, and Sari, who works behind the bar. Both of them
+// visit customers. The menu has kopi susu for 25.000, and teh tarik for 15.000
+// hot and 17.000 cold.
 type cafe struct {
 	apitest.App
 	t    *testing.T
@@ -39,12 +42,48 @@ func openAsItStarts(t *testing.T) cafe {
 	app := apitest.Start(t)
 	// Roles that the café added itself.
 	app.Exec("INSERT INTO roles (name, permissions) VALUES ('Bartender', '{reservations}'), ('Kasir', '{sales}')")
-	return cafe{
+	app.Exec("INSERT INTO bartenders (name) VALUES ('Sari'), ('Dika')")
+	cafe := cafe{
 		App:  app,
 		t:    t,
 		dika: app.LoggedIn(apitest.Username, apitest.Password),
 		sari: app.AddEmployee("Sari", "Bartender"),
 	}
+	coffee := apitest.Read[[]products.Category](t, cafe.dika.Send(http.MethodGet, "/menu", nil))[0].ID
+	for _, product := range []products.ProductInput{
+		{Name: "Kopi susu", CategoryID: coffee, Variants: []products.VariantInput{{Price: 25000}}},
+		{Name: "Teh tarik", CategoryID: coffee, Variants: []products.VariantInput{{Name: "Panas", Price: 15000}, {Name: "Dingin", Price: 17000}}},
+	} {
+		apitest.Expect(t, cafe.dika.Send(http.MethodPost, "/products", product), http.StatusNoContent, "")
+	}
+	return cafe
+}
+
+// code finds something on the menu by what people call it, such as "Teh tarik,
+// Panas".
+func (c cafe) code(name string) string {
+	c.t.Helper()
+	for _, category := range apitest.Read[[]products.Category](c.t, c.dika.Send(http.MethodGet, "/menu", nil)) {
+		for _, product := range category.Products {
+			for _, variant := range product.Variants {
+				if strings.TrimSuffix(product.Name+", "+variant.Name, ", ") == name {
+					return variant.Code
+				}
+			}
+		}
+	}
+	c.t.Fatalf("%s is not on the menu", name)
+	return ""
+}
+
+// items returns the codes of what people call them.
+func (c cafe) items(names ...string) []string {
+	c.t.Helper()
+	codes := make([]string, len(names))
+	for i, name := range names {
+		codes[i] = c.code(name)
+	}
+	return codes
 }
 
 // day returns the date that is this many days away.
@@ -105,7 +144,7 @@ func (c cafe) bartender(name string) int64 {
 func (c cafe) confirm(reservation reservations.Reservation) reservations.Reservation {
 	c.t.Helper()
 	answer := c.sari.Send(http.MethodPut, path(reservation.ID, "/confirmation"), map[string]any{
-		"version": reservation.Version, "bartenderId": c.bartender("Sari"), "menu": "Kopi susu", "total": 25000,
+		"version": reservation.Version, "bartenderId": c.bartender("Sari"), "items": c.items("Kopi susu"),
 	})
 	apitest.Expect(c.t, answer, http.StatusOK, `"status":"confirmed"`)
 	return apitest.Read[reservations.Reservation](c.t, answer)
@@ -162,6 +201,7 @@ func TestAddReservation(t *testing.T) {
 		WhatsApp: "6281234567890",
 		Address:  "Jl. Kenanga 5",
 		Story:    "Lagi capek kuliah.",
+		Items:    []reservations.ReservationItem{},
 		AddedBy:  "Dika",
 	}
 	if !reflect.DeepEqual(added, want) {
@@ -280,34 +320,45 @@ func TestSessionGoesToOnePerson(t *testing.T) {
 func TestConfirm(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
-	cafe.AddEmployee("Budi", "Kasir")
-	sari, budi := cafe.bartender("Sari"), cafe.bartender("Budi")
-	cafe.Exec("UPDATE employees SET active = false WHERE username = 'budi'")
+	cafe.Exec("INSERT INTO bartenders (name, active) VALUES ('Budi', false)")
+	sari := cafe.bartender("Sari")
+	var budi int64
+	cafe.DB.QueryRow(t.Context(), "SELECT id FROM bartenders WHERE name = 'Budi'").Scan(&budi)
+	kopi, dingin := cafe.code("Kopi susu"), cafe.code("Teh tarik, Dingin")
+	cafe.Exec("UPDATE product_variants SET active = false WHERE code = $1", dingin)
 	waiting := cafe.add(visit(day(1)))
 
 	for name, tt := range map[string]struct {
 		bartender int64
-		menu      string
-		field     string
+		items     []string
+		problem   string
 	}{
-		"no bartender":         {0, "Kopi susu", "bartenderId"},
-		"unknown bartender":    {999, "Kopi susu", "bartenderId"},
-		"a bartender who left": {budi, "Kopi susu", "bartenderId"},
-		"no menu":              {sari, "  ", "menu"},
+		"no bartender":         {0, []string{kopi}, `"name":"bartenderId"`},
+		"unknown bartender":    {999, []string{kopi}, `"name":"bartenderId"`},
+		"a bartender who left": {budi, []string{kopi}, `"name":"bartenderId"`},
+		"no menu":              {sari, []string{" "}, "Pilih menunya."},
+		"not on the menu":      {sari, []string{kopi, "M-9999"}, "M-9999 sudah tidak ada di menu."},
+		"no longer on it":      {sari, []string{dingin}, dingin + " sudah tidak ada di menu."},
 	} {
 		t.Run(name, func(t *testing.T) {
-			body := map[string]any{"version": waiting.Version, "bartenderId": tt.bartender, "menu": tt.menu}
+			body := map[string]any{"version": waiting.Version, "bartenderId": tt.bartender, "items": tt.items}
 			answer := cafe.sari.Send(http.MethodPut, path(waiting.ID, "/confirmation"), body)
-			apitest.Expect(t, answer, http.StatusUnprocessableEntity, fmt.Sprintf(`"name":%q`, tt.field))
+			apitest.Expect(t, answer, http.StatusUnprocessableEntity, tt.problem)
 		})
 	}
 	apitest.Expect(t, cafe.trySetStatus(waiting, reservations.Confirmed), http.StatusConflict, "tidak bisa diubah")
 
-	confirmed := cafe.confirm(waiting)
-	if confirmed.BartenderID != sari || confirmed.Bartender != "Sari" || confirmed.Menu != "Kopi susu" || confirmed.Total != 25000 {
+	// Something chosen twice counts once.
+	body := map[string]any{"version": waiting.Version, "bartenderId": sari, "items": []string{" " + strings.ToLower(kopi), cafe.code("Teh tarik, Panas"), kopi}}
+	confirmed := apitest.Read[reservations.Reservation](t, cafe.sari.Send(http.MethodPut, path(waiting.ID, "/confirmation"), body))
+	want := []reservations.ReservationItem{{Code: kopi, Name: "Kopi susu", Price: 25000}, {Code: cafe.code("Teh tarik, Panas"), Name: "Teh tarik, Panas", Price: 15000}}
+	if confirmed.BartenderID != sari || confirmed.Bartender != "Sari" || !slices.Equal(confirmed.Items, want) || confirmed.Menu != "Kopi susu + Teh tarik, Panas" {
 		t.Errorf("confirmed as %+v", confirmed)
 	}
-	again := map[string]any{"version": confirmed.Version, "bartenderId": sari, "menu": "Teh"}
+	if confirmed.MenuPrice != 40000 || confirmed.Fee != 50000 || confirmed.Price != 90000 || confirmed.PriceSetBy != "" || !confirmed.Payable {
+		t.Errorf("the price is %+v", confirmed)
+	}
+	again := map[string]any{"version": confirmed.Version, "bartenderId": sari, "items": []string{kopi}}
 	apitest.Expect(t, cafe.sari.Send(http.MethodPut, path(waiting.ID, "/confirmation"), again), http.StatusConflict, "tidak bisa diubah")
 }
 
@@ -329,7 +380,7 @@ func TestStatusFollowsTheVisit(t *testing.T) {
 
 	// A wrong button can be undone, and the choices that were made are still there.
 	cancelled := cafe.setStatus(cafe.confirm(cafe.add(visitAt(day(0), "10:00"))), reservations.Cancelled)
-	if back := cafe.setStatus(cancelled, reservations.Waiting); back.Menu != "Kopi susu" || back.Bartender != "Sari" {
+	if back := cafe.setStatus(cancelled, reservations.Waiting); back.Menu != "Kopi susu" || back.Bartender != "Sari" || back.Payable {
 		t.Errorf("got %+v", back)
 	}
 }
@@ -346,7 +397,7 @@ func TestSecondPersonHasToLookAgain(t *testing.T) {
 		body map[string]any
 	}{
 		{"", visit(day(2))},
-		{"/confirmation", map[string]any{"bartenderId": cafe.bartender("Dika"), "menu": "Teh"}},
+		{"/confirmation", map[string]any{"bartenderId": cafe.bartender("Dika"), "items": cafe.items("Teh tarik, Panas")}},
 		{"/status", map[string]any{"status": reservations.Declined}},
 	} {
 		body := with(late.body, map[string]any{"version": waiting.Version})
@@ -361,7 +412,7 @@ func TestOnlyOnePersonConfirms(t *testing.T) {
 	t.Parallel()
 	cafe := open(t)
 	waiting := cafe.add(visit(day(1)))
-	body := map[string]any{"version": waiting.Version, "bartenderId": cafe.bartender("Sari"), "menu": "Kopi susu"}
+	body := map[string]any{"version": waiting.Version, "bartenderId": cafe.bartender("Sari"), "items": cafe.items("Kopi susu")}
 
 	confirmed := 0
 	for _, answer := range cafe.AtOnce("reservations", func() apitest.Response {
@@ -400,10 +451,13 @@ func TestEditReservation(t *testing.T) {
 	// Once it is confirmed, there is a bartender and a menu to keep.
 	confirmed := cafe.confirm(moved)
 	apitest.Expect(t, edit(confirmed, bayu), http.StatusUnprocessableEntity, `"name":"bartenderId"`)
-	cafe.Exec("UPDATE employees SET active = false WHERE username = 'sari'")
-	prepared := map[string]any{"bartenderId": confirmed.BartenderID, "menu": "Teh tarik", "total": 30000}
+	cafe.Exec("UPDATE bartenders SET active = false WHERE name = 'Sari'")
+	prepared := map[string]any{"bartenderId": confirmed.BartenderID, "items": cafe.items("Teh tarik, Dingin")}
 	edited := cafe.dika.Send(http.MethodPut, path(confirmed.ID, ""), with(bayu, map[string]any{"version": confirmed.Version, "preparation": prepared}))
-	apitest.Expect(t, edited, http.StatusOK, `"bartender":"Sari","menu":"Teh tarik","total":30000`)
+	apitest.Expect(t, edited, http.StatusOK, fmt.Sprintf(
+		`"bartender":"Sari","items":[{"code":%q,"name":"Teh tarik, Dingin","price":17000}],"menu":"Teh tarik, Dingin","menuPrice":17000,"fee":50000,"price":67000`,
+		cafe.code("Teh tarik, Dingin"),
+	))
 }
 
 func TestClosedReservationStaysAsItIs(t *testing.T) {
@@ -474,7 +528,7 @@ func TestOldStoriesAreErased(t *testing.T) {
 	if got.WhatsApp != "" || got.Address != "" || got.Story != "" || !got.Erased {
 		t.Errorf("after 31 days there is still %+v", got)
 	}
-	if got.Name != "Bayu" || got.Menu != "Kopi susu" || got.Total != 25000 {
+	if got.Name != "Bayu" || got.Menu != "Kopi susu" || got.Price != 75000 {
 		t.Errorf("too much is gone: %+v", got)
 	}
 	if got := cafe.get(recent.ID); got.WhatsApp == "" || got.Address == "" || got.Story == "" || got.Erased {

@@ -90,6 +90,7 @@ export function ReservationForm({
                 <PreparationFields
                   reservation={reservation}
                   bartenders={bartenders}
+                  fee={reservation.fee}
                 />
               )}
               <SubmitButton>{submit}</SubmitButton>

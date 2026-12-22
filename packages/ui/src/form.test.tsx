@@ -2,6 +2,7 @@ import { ApiError } from "@cerita-kopi/api";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { RadioGroup } from "./checkbox-group.tsx";
 import { Form, SubmitButton } from "./form.tsx";
 import { TextField } from "./text-field.tsx";
 
@@ -32,4 +33,31 @@ test("says that it is saved until someone goes on", async () => {
   await userEvent.click(button);
   await screen.findByText(message);
   expect(screen.queryByRole("status")).toBeNull();
+});
+
+test("asks for one of the choices", async () => {
+  const save = vi.fn<(values: Record<string, string>) => Promise<void>>();
+  render(
+    <Form onSubmit={save}>
+      <RadioGroup
+        label="Cara bayar"
+        name="method"
+        options={[
+          { value: "cash", label: "Tunai" },
+          { value: "transfer", label: "Transfer" },
+        ]}
+        required
+      />
+      <SubmitButton>Simpan</SubmitButton>
+    </Form>,
+  );
+
+  await userEvent.click(screen.getByRole("button"));
+  await screen.findByText("Wajib diisi.");
+  expect(save).not.toHaveBeenCalled();
+
+  await userEvent.click(screen.getByRole("radio", { name: "Transfer" }));
+  expect(screen.queryByText("Wajib diisi.")).toBeNull();
+  await userEvent.click(screen.getByRole("button"));
+  expect(save).toHaveBeenCalledWith({ method: "transfer" }, expect.anything());
 });

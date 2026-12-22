@@ -2,7 +2,7 @@ import { useId } from "react";
 import { useMistake } from "./form-context.ts";
 import styles from "./form.module.css";
 
-type CheckboxGroupProps = {
+type ChoiceGroupProps = {
   label: string;
   name: string;
   options: { value: string; label: string; hint?: string }[];
@@ -16,13 +16,38 @@ type CheckboxGroupProps = {
  * Boxes that together are one field. The form gets the values that are ticked
  * with `new FormData(form).getAll(name)`.
  */
-export function CheckboxGroup({
+export function CheckboxGroup(props: ChoiceGroupProps) {
+  return <ChoiceGroup type="checkbox" {...props} />;
+}
+
+/** Choices of which one can be chosen. The form gets its value by the name. */
+export function RadioGroup({
+  defaultValue,
+  required,
+  ...props
+}: Omit<ChoiceGroupProps, "defaultValue"> & {
+  defaultValue?: string;
+  required?: boolean;
+}) {
+  return (
+    <ChoiceGroup
+      type="radio"
+      defaultValue={defaultValue === undefined ? [] : [defaultValue]}
+      required={required}
+      {...props}
+    />
+  );
+}
+
+function ChoiceGroup({
+  type,
   label,
   name,
   options,
   defaultValue = [],
   inline = false,
-}: CheckboxGroupProps) {
+  required,
+}: ChoiceGroupProps & { type: "checkbox" | "radio"; required?: boolean }) {
   const id = useId();
   const mistake = useMistake(name);
 
@@ -36,8 +61,9 @@ export function CheckboxGroup({
         {options.map(({ value, label, hint }) => (
           <label className={styles.choice} key={value}>
             <input
-              type="checkbox"
+              type={type}
               name={name}
+              required={required}
               value={value}
               defaultChecked={defaultValue.includes(value)}
               aria-invalid={Boolean(mistake)}

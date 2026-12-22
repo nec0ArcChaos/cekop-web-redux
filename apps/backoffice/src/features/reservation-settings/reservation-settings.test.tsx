@@ -23,6 +23,7 @@ const settings: ReservationSettings = {
     declined: "Maaf, {nama}.",
   },
   website: { replyTime: "Kami balas di jam buka." },
+  price: { fee: 50_000 },
 };
 
 const christmas: Closing = {
@@ -38,6 +39,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-18T03:00:00Z") });
   answer("GET /api/reservations/settings", { body: settings });
   answer("GET /api/reservations/closings", { body: [] });
+  answer("GET /api/bartenders", { body: [] });
   answer("GET /api/reservations/waiting", { body: [] });
   answer("GET /api/reservations", { body: [] });
   const today: ReservationDay = {
@@ -217,4 +219,89 @@ test("stays closed for others", async () => {
 test("is not for everyone who answers requests", async () => {
   openPage("/reservasi/pengaturan", sari);
   await heading("Kamu belum punya akses ke halaman ini");
+});
+
+test("keeps the names of the bartenders", async () => {
+  answer("GET /api/bartenders", {
+    body: [
+      { id: 2, name: "Sari", active: true },
+      { id: 9, name: "Tono", active: false },
+    ],
+  });
+  openPage("/reservasi/pengaturan", dika);
+  const bartenders = await section("Bartender");
+  const rows = await bartenders.findAllByRole("listitem");
+  expect(rows.map((row) => row.firstElementChild!.textContent)).toEqual([
+    "Sari",
+    "TonoSudah tidak bekerja di kafe",
+  ]);
+
+  answer("POST /api/bartenders", { status: 201 });
+  await userEvent.type(bartenders.getByLabelText("Nama bartender"), "Bayu");
+  await userEvent.click(
+    bartenders.getByRole("button", { name: "Tambah bartender" }),
+  );
+  await bartenders.findByText("Bayu sudah ditambahkan.");
+  expect(sentTo("POST /api/bartenders")).toEqual({ name: "Bayu" });
+
+  answer("PUT /api/bartenders/2", { status: 204 });
+  answer("PUT /api/bartenders/9", { status: 204 });
+  await userEvent.click(
+    bartenders.getByRole("button", { name: "Nonaktifkan Sari" }),
+  );
+  await vi.waitFor(() =>
+    expect(sentTo("PUT /api/bartenders/2")).toEqual({
+      name: "Sari",
+      active: false,
+    }),
+  );
+  await userEvent.click(
+    bartenders.getByRole("button", { name: "Aktifkan lagi Tono" }),
+  );
+
+  await userEvent.click(
+    bartenders.getByRole("button", { name: "Ganti nama Sari" }),
+  );
+  const window = within(
+    await screen.findByRole("dialog", { name: "Ganti nama Sari" }),
+  );
+  await replace(window.getByLabelText("Nama"), "Sari Dewi");
+  await userEvent.click(window.getByRole("button", { name: "Simpan" }));
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(sentTo("PUT /api/bartenders/2")).toEqual({
+    name: "Sari Dewi",
+    active: true,
+  });
+  expect(sentTo("PUT /api/bartenders/9")).toEqual({
+    name: "Tono",
+    active: true,
+  });
+});
+
+test("lets only owners change the reservation fee", async () => {
+  openPage("/reservasi/pengaturan", dika);
+  const price = await section("Biaya reservasi");
+  const fee = price.getByLabelText<HTMLInputElement>("Biaya reservasi");
+  expect(fee.value).toBe("50000");
+
+  answer("PUT /api/reservations/settings/price", { status: 204 });
+  await replace(fee, "60.000");
+  await userEvent.click(price.getByRole("button", { name: "Simpan" }));
+  await price.findByText("Perubahan sudah disimpan.");
+  expect(sentTo("PUT /api/reservations/settings/price")).toEqual({
+    fee: 60_000,
+  });
+});
+
+test("shows the fee to others who change the settings", async () => {
+  openPage("/reservasi/pengaturan", {
+    ...sari,
+    permissions: ["reservations", "reservation_settings"],
+  });
+  const price = await section("Biaya reservasi");
+  expect(price.queryByRole("textbox")).toBeNull();
+  const text = price.getByText(/^Sekarang /).textContent;
+  expect(text.replace(/\s/g, " ")).toBe(
+    "Sekarang Rp 50.000. Hanya owner yang bisa mengubahnya.",
+  );
 });

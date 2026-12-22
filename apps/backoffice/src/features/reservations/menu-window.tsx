@@ -1,4 +1,4 @@
-import type { Category } from "@cerita-kopi/api";
+import type { Category, ReservationItem } from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@cerita-kopi/ui/button.tsx";
@@ -7,6 +7,7 @@ import { Dialog } from "@cerita-kopi/ui/dialog.tsx";
 import form from "@cerita-kopi/ui/form.module.css";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { formatPrice } from "@cerita-kopi/ui/menu/format-price.ts";
+import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { menuQuery } from "@cerita-kopi/ui/menu/menu-query.ts";
 import { SoldOut } from "@cerita-kopi/ui/menu/sold-out.tsx";
 import {
@@ -15,20 +16,28 @@ import {
   searchMenu,
 } from "@cerita-kopi/ui/menu/choices.ts";
 import { SearchField } from "@cerita-kopi/ui/search-field.tsx";
-import { joinMenu } from "./menu-choices.ts";
+import { menuOf, totalOf } from "./items.ts";
 import list from "@cerita-kopi/ui/menu/menu-list.module.css";
 import styles from "./menu-window.module.css";
 
 type MenuWindowProps = {
-  /** The names that are ticked to start with. */
-  chosen: string[];
-  onChoose: (names: string[]) => void;
+  /** What is ticked to start with. */
+  chosen: ReservationItem[];
+  /** What the reservation had, with the price it had then. */
+  before: ReservationItem[];
+  onChoose: (items: ReservationItem[]) => void;
   onClose: () => void;
 };
 
-export function MenuWindow({ chosen, onChoose, onClose }: MenuWindowProps) {
+export function MenuWindow({
+  chosen,
+  before,
+  onChoose,
+  onClose,
+}: MenuWindowProps) {
   const menu = useQuery(menuQuery);
-  const [names, setNames] = useState(chosen);
+  const [codes, setCodes] = useState(chosen.map(({ code }) => code));
+  const items = itemsOf(codes, before, menu.data ?? []);
   const [search, setSearch] = useState("");
   const searchField = useRef<HTMLInputElement>(null);
 
@@ -53,20 +62,22 @@ export function MenuWindow({ chosen, onChoose, onClose }: MenuWindowProps) {
             <Choices
               menu={categories}
               search={search}
-              before={chosen}
-              names={names}
-              onChange={setNames}
+              before={before}
+              codes={codes}
+              onChange={setCodes}
             />
           )}
         </Loaded>
       </div>
       <div className={styles.footer}>
         <p aria-live="polite">
-          {names.length > 0 ? joinMenu(names) : "Belum ada yang dipilih."}
+          {items.length > 0
+            ? `${menuOf(items)}: ${formatRupiah(totalOf(items))}`
+            : "Belum ada yang dipilih."}
         </p>
         <Button
           onClick={(event) => {
-            onChoose(names);
+            onChoose(items);
             closeDialog(event);
           }}
         >
@@ -77,34 +88,53 @@ export function MenuWindow({ chosen, onChoose, onClose }: MenuWindowProps) {
   );
 }
 
+/**
+ * What the codes stand for. What the reservation had keeps its price, as the
+ * server keeps it.
+ */
+function itemsOf(
+  codes: string[],
+  before: ReservationItem[],
+  menu: Category[],
+): ReservationItem[] {
+  const known = new Map(before.map((item) => [item.code, item]));
+  for (const { choices } of listChoices(menu)) {
+    for (const { code, name, price } of choices) {
+      if (!known.has(code)) known.set(code, { code, name, price });
+    }
+  }
+  return codes.flatMap((code) => known.get(code) ?? []);
+}
+
 type ChoicesProps = {
   menu: Category[];
   search: string;
   /** What the reservation had, which may no longer be on the menu. */
-  before: string[];
-  names: string[];
-  onChange: (names: string[]) => void;
+  before: ReservationItem[];
+  codes: string[];
+  onChange: (codes: string[]) => void;
 };
 
-function Choices({ menu, search, before, names, onChange }: ChoicesProps) {
+function Choices({ menu, search, before, codes, onChange }: ChoicesProps) {
   const all = listChoices(menu);
   const known = new Set(
-    all.flatMap(({ choices }) => choices.map(({ name }) => name)),
+    all.flatMap(({ choices }) => choices.map(({ code }) => code)),
   );
   const offMenu = before.filter(
-    (name) => !known.has(name) && matches(name, search),
+    ({ code, name }) => !known.has(code) && matches(name, search),
   );
   const categories = searchMenu(all, search);
+  const kept = new Map(before.map(({ code, price }) => [code, price]));
 
-  const boxFor = (name: string) => (
+  const boxFor = (code: string) => (
     <input
       type="checkbox"
-      checked={names.includes(name)}
+      checked={codes.includes(code)}
       onChange={({ target }) =>
         onChange(
           target.checked
-            ? [...names, name]
-            : names.filter((other) => other !== name),
+            ? [...codes, code]
+            : codes.filter((other) => other !== code),
         )
       }
     />
@@ -121,10 +151,11 @@ function Choices({ menu, search, before, names, onChange }: ChoicesProps) {
       {offMenu.length > 0 && (
         <fieldset className={list.category}>
           <legend>Tidak ada di menu</legend>
-          {offMenu.map((name) => (
-            <label key={name} className={form.choiceWithEnd}>
-              {boxFor(name)}
+          {offMenu.map(({ code, name, price }) => (
+            <label key={code} className={form.choiceWithEnd}>
+              {boxFor(code)}
               <span>{name}</span>
+              <span className={styles.price}>{formatPrice(price)}</span>
             </label>
           ))}
         </fieldset>
@@ -132,13 +163,15 @@ function Choices({ menu, search, before, names, onChange }: ChoicesProps) {
       {categories.map(({ name: category, choices }) => (
         <fieldset key={category} className={list.category}>
           <legend>{category}</legend>
-          {choices.map(({ id, name, price, soldOut }) => (
+          {choices.map(({ id, code, name, price, soldOut }) => (
             <label key={id} className={form.choiceWithEnd}>
-              {boxFor(name)}
+              {boxFor(code)}
               <span>
                 {name} {soldOut && <SoldOut />}
               </span>
-              <span className={styles.price}>{formatPrice(price)}</span>
+              <span className={styles.price}>
+                {formatPrice(kept.get(code) ?? price)}
+              </span>
             </label>
           ))}
         </fieldset>

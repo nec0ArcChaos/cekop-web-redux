@@ -20,6 +20,13 @@ type ReservationSettings struct {
 	Schedule ReservationSchedule `json:"schedule"`
 	Messages ReservationMessages `json:"messages"`
 	Website  ReservationWebsite  `json:"website"`
+	Price    ReservationPrice    `json:"price"`
+}
+
+// ReservationPrice is what a visit costs on top of the menu. Only owners change
+// it, as they are the only ones who change prices.
+type ReservationPrice struct {
+	Fee int64 `json:"fee" minimum:"0" maximum:"100000000" doc:"In rupiah. A change counts for reservations that are confirmed after it"`
 }
 
 // ReservationSchedule says which sessions there are, and which of them a request
@@ -115,6 +122,7 @@ func getSettings(ctx context.Context, queries *dbgen.Queries) (ReservationSettin
 			Declined:  row.DeclinedMessage,
 		},
 		Website: ReservationWebsite{ReplyTime: row.ReplyTime},
+		Price:   ReservationPrice{Fee: row.Fee},
 	}, err
 }
 
@@ -159,6 +167,12 @@ func (s *Service) editWebsite(ctx context.Context, by auth.User, website Reserva
 	})
 }
 
+func (s *Service) editPrice(ctx context.Context, by auth.User, price ReservationPrice) error {
+	return s.changeSettings(ctx, by, func(queries *dbgen.Queries) error {
+		return queries.EditReservationFee(ctx, price.Fee)
+	})
+}
+
 // changeSettings runs a transaction, and records what is different after it.
 func (s *Service) changeSettings(ctx context.Context, by auth.User, run func(*dbgen.Queries) error) error {
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
@@ -185,6 +199,7 @@ func (s *Service) changeSettings(ctx context.Context, by auth.User, run func(*db
 			"onTheWayMessage":  {From: before.OnTheWayMessage, To: after.OnTheWayMessage},
 			"declinedMessage":  {From: before.DeclinedMessage, To: after.DeclinedMessage},
 			"replyTime":        {From: before.ReplyTime, To: after.ReplyTime},
+			"fee":              {From: before.Fee, To: after.Fee},
 		})
 		if len(changes) == 0 {
 			return nil

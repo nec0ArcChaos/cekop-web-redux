@@ -5,6 +5,9 @@ import {
   type ReservationConfirmation,
   type ReservationEdit,
   type ReservationInput,
+  type ReservationPayment,
+  type ReservationPaymentCancellation,
+  type ReservationPriceChange,
   type ReservationStatusChange,
 } from "@cerita-kopi/api";
 import {
@@ -90,6 +93,44 @@ export function useSetStatus(id: number) {
     mutationFn: (body: ReservationStatusChange) =>
       call(
         api.PUT("/reservations/{id}/status", {
+          params: { path: { id } },
+          body,
+        }),
+      ),
+    ...useRefresh(),
+  });
+}
+
+/** Only owners can do this. */
+export function useSetPrice(id: number) {
+  return useMutation({
+    mutationFn: (body: ReservationPriceChange) =>
+      call(
+        api.PUT("/reservations/{id}/price", { params: { path: { id } }, body }),
+      ),
+    ...useRefresh(),
+  });
+}
+
+export function usePay(id: number) {
+  return useMutation({
+    mutationFn: (body: ReservationPayment) =>
+      call(
+        api.PUT("/reservations/{id}/payment", {
+          params: { path: { id } },
+          body,
+        }),
+      ),
+    ...useRefresh(),
+  });
+}
+
+/** Only owners can do this. */
+export function useCancelPayment(id: number) {
+  return useMutation({
+    mutationFn: (body: ReservationPaymentCancellation) =>
+      call(
+        api.PUT("/reservations/{id}/payment/cancellation", {
           params: { path: { id } },
           body,
         }),

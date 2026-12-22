@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/bartenders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the bartenders, also those who left */
+        get: operations["list-bartenders"];
+        put?: never;
+        /** Add a bartender */
+        post: operations["add-bartender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bartenders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a bartender, or take them off the list */
+        put: operations["edit-bartender"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cashier-keys": {
         parameters: {
             query?: never;
@@ -437,6 +472,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reservations/settings/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change what a visit costs on top of the menu */
+        put: operations["edit-reservation-price"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reservations/settings/schedule": {
         parameters: {
             query?: never;
@@ -516,6 +568,57 @@ export interface paths {
         get?: never;
         /** Confirm a reservation with a bartender and a menu */
         put: operations["confirm-reservation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/{id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Write down that the customer paid */
+        put: operations["pay-reservation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/{id}/payment/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Take back a payment that was written down by mistake */
+        put: operations["cancel-reservation-payment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/{id}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Give the customer another price than the menu and the fee together */
+        put: operations["set-reservation-price"];
         post?: never;
         delete?: never;
         options?: never;
@@ -686,10 +789,18 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Bartender: {
+            /** @description Whether they still work at the café. Only those can be chosen for a reservation */
+            active: boolean;
             /** Format: int64 */
             id: number;
             name: string;
-            role: string;
+        };
+        BartenderEdit: {
+            active: boolean;
+            name: string;
+        };
+        BartenderName: {
+            name: string;
         };
         Cancellation: {
             /** Format: date-time */
@@ -925,15 +1036,22 @@ export interface components {
             product: string;
             variant?: string;
         };
+        Payment: {
+            /**
+             * Format: date-time
+             * @description When it was written down
+             */
+            at: string;
+            /** @description Name of the employee who wrote it down */
+            by: string;
+            /** @enum {string} */
+            method: "cash" | "transfer";
+        };
         Preparation: {
             /** Format: int64 */
             bartenderId: number;
-            menu: string;
-            /**
-             * Format: int64
-             * @description What the customer pays, in rupiah
-             */
-            total?: number;
+            /** @description The codes of what the customer gets, such as M-0012. One that is no longer on the menu can stay if the reservation already had it */
+            items: string[];
         };
         Product: {
             /** @description Whether the café still sells it */
@@ -1021,24 +1139,42 @@ export interface components {
             end: string;
             /** @description Whether the visit is so long ago that the story, number and address are gone */
             erased: boolean;
+            /**
+             * Format: int64
+             * @description The reservation fee at the time it was confirmed, in rupiah
+             */
+            fee: number;
             /** Format: int64 */
             id: number;
-            /** @description Empty until the reservation is confirmed */
+            /** @description What the customer gets. Empty until the reservation is confirmed */
+            items: components["schemas"]["ReservationItem"][];
+            /** @description The names of the items, joined by " + " */
             menu: string;
+            /**
+             * Format: int64
+             * @description What the items cost together, in rupiah
+             */
+            menuPrice: number;
             name: string;
             /** @description What the status can be changed into. Confirming has a route of its own */
             next: ("waiting" | "confirmed" | "on_the_way" | "done" | "no_show" | "declined" | "cancelled")[];
+            /** @description Whether it is confirmed and not paid yet. Only then can the price change, and the payment be written down */
+            payable: boolean;
+            /** @description Missing until it is paid */
+            payment?: components["schemas"]["Payment"];
+            /**
+             * Format: int64
+             * @description What the customer pays, in rupiah: the menu and the fee, unless an owner changed it
+             */
+            price: number;
+            /** @description Name of the owner who changed the price. Missing while it is the menu and the fee together */
+            priceSetBy?: string;
             /** @enum {string} */
             status: "waiting" | "confirmed" | "on_the_way" | "done" | "no_show" | "declined" | "cancelled";
             /** @description How the customer feels. The menu is chosen because of it */
             story: string;
             /** @description When the session starts, such as 19:00, in WIB */
             time: string;
-            /**
-             * Format: int64
-             * @description What the customer pays, in rupiah
-             */
-            total: number;
             /**
              * Format: int32
              * @description Goes up with every change. Send it along to make the next one
@@ -1050,12 +1186,8 @@ export interface components {
         ReservationConfirmation: {
             /** Format: int64 */
             bartenderId: number;
-            menu: string;
-            /**
-             * Format: int64
-             * @description What the customer pays, in rupiah
-             */
-            total?: number;
+            /** @description The codes of what the customer gets, such as M-0012. One that is no longer on the menu can stay if the reservation already had it */
+            items: string[];
             /** Format: int32 */
             version: number;
         };
@@ -1108,6 +1240,13 @@ export interface components {
             /** @description Written in any way, or empty */
             whatsapp: string;
         };
+        ReservationItem: {
+            /** @description Such as M-0012. One that is no longer on the menu keeps it */
+            code: string;
+            name: string;
+            /** Format: int64 */
+            price: number;
+        };
         ReservationMessages: {
             /** @description When a reservation is confirmed. Any message can be empty, and then there is none */
             confirmed: string;
@@ -1134,14 +1273,45 @@ export interface components {
             waiting: number;
         };
         ReservationOptions: {
-            /** @description All employees, because anyone can help out behind the bar */
+            /** @description The ones who are working at the café now */
             bartenders: components["schemas"]["Bartender"][];
+            /**
+             * Format: int64
+             * @description What a visit costs on top of the menu, in rupiah
+             */
+            fee: number;
             messages: components["schemas"]["ReservationMessages"];
             /**
              * Format: int32
              * @description How many hours after a request its session starts, at least. Staff can choose any session, but the form suggests the one that a request would get
              */
             notice: number;
+        };
+        ReservationPayment: {
+            /** @enum {string} */
+            method: "cash" | "transfer";
+            /** Format: int32 */
+            version: number;
+        };
+        ReservationPaymentCancellation: {
+            /** Format: int32 */
+            version: number;
+        };
+        ReservationPrice: {
+            /**
+             * Format: int64
+             * @description In rupiah. A change counts for reservations that are confirmed after it
+             */
+            fee: number;
+        };
+        ReservationPriceChange: {
+            /**
+             * Format: int64
+             * @description In rupiah. The menu and the fee together make it automatic again
+             */
+            price: number;
+            /** Format: int32 */
+            version: number;
         };
         ReservationSchedule: {
             /**
@@ -1174,6 +1344,7 @@ export interface components {
         };
         ReservationSettings: {
             messages: components["schemas"]["ReservationMessages"];
+            price: components["schemas"]["ReservationPrice"];
             schedule: components["schemas"]["ReservationSchedule"];
             website: components["schemas"]["ReservationWebsite"];
         };
@@ -1407,6 +1578,99 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "list-bartenders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bartender"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "add-bartender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BartenderName"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "edit-bartender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BartenderEdit"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "list-cashier-keys": {
         parameters: {
             query?: never;
@@ -2331,6 +2595,37 @@ export interface operations {
             };
         };
     };
+    "edit-reservation-price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationPrice"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "edit-reservation-schedule": {
         parameters: {
             query?: never;
@@ -2500,6 +2795,111 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReservationConfirmation"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "pay-reservation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationPayment"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "cancel-reservation-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationPaymentCancellation"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "set-reservation-price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationPriceChange"];
             };
         };
         responses: {

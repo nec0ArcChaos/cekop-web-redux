@@ -13,7 +13,7 @@ type MessageName = keyof ReservationMessages;
 
 /** The server only accepts these names between braces. */
 const allDetails =
-  "{nama}, {nomor}, {alamat}, {cerita}, {tanggal}, {jam}, {menu}";
+  "{nama}, {nomor}, {alamat}, {cerita}, {tanggal}, {jam}, {menu}, {harga}";
 
 const fields: { name: MessageName; label: string; names: string }[] = [
   { name: "confirmed", label: "Dikonfirmasi", names: allDetails },
@@ -72,6 +72,7 @@ function MessageField({ name, label, names, defaultValue }: MessageFieldProps) {
     time: "19:00",
     end: "22:00",
     menu: "kopi susu gula aren",
+    price: 75000,
   });
 
   return (

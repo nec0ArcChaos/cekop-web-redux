@@ -1,8 +1,11 @@
 import {
   api,
   call,
+  type BartenderEdit,
+  type BartenderName,
   type ClosingInput,
   type ReservationMessages,
+  type ReservationPrice,
   type ReservationSchedule,
   type ReservationWebsite,
 } from "@cerita-kopi/api";
@@ -19,6 +22,12 @@ export const settingsQuery = queryOptions({
 export const closingsQuery = queryOptions({
   queryKey: [...reservationsKey, "closings"],
   queryFn: () => call(api.GET("/reservations/closings")),
+});
+
+/** Also the ones who left, after the others. */
+export const bartendersQuery = queryOptions({
+  queryKey: [...reservationsKey, "bartenders"],
+  queryFn: () => call(api.GET("/bartenders")),
 });
 
 // Every change loads all about reservations again, because the calendar and the
@@ -62,6 +71,31 @@ export function useDeleteClosing(id: number) {
       call(
         api.DELETE("/reservations/closings/{id}", { params: { path: { id } } }),
       ),
+    ...useRefresh(reservationsKey),
+  });
+}
+
+export function useAddBartender() {
+  return useMutation({
+    mutationFn: (body: BartenderName) =>
+      call(api.POST("/bartenders", { body })),
+    ...useRefresh(reservationsKey),
+  });
+}
+
+export function useEditBartender(id: number) {
+  return useMutation({
+    mutationFn: (body: BartenderEdit) =>
+      call(api.PUT("/bartenders/{id}", { params: { path: { id } }, body })),
+    ...useRefresh(reservationsKey),
+  });
+}
+
+/** Only owners can do this. */
+export function useEditPrice() {
+  return useMutation({
+    mutationFn: (body: ReservationPrice) =>
+      call(api.PUT("/reservations/settings/price", { body })),
     ...useRefresh(reservationsKey),
   });
 }

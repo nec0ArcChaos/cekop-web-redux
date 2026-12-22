@@ -4,6 +4,8 @@ import { itemName } from "./item-name.ts";
 /** Something on the menu, with a variant if there is more than one. */
 export type MenuChoice = {
   id: number;
+  /** Never changes, such as M-0012. */
+  code: string;
   name: string;
   price: number;
   soldOut: boolean;
@@ -16,12 +18,15 @@ export function listChoices(menu: Category[]) {
     choices: products
       .filter(({ active }) => active)
       .flatMap((product) =>
-        product.variants.map(({ id, name, price, soldOut }): MenuChoice => ({
-          id,
-          name: itemName(product.name, name),
-          price,
-          soldOut,
-        })),
+        product.variants.map(
+          ({ id, code, name, price, soldOut }): MenuChoice => ({
+            id,
+            code,
+            name: itemName(product.name, name),
+            price,
+            soldOut,
+          }),
+        ),
       ),
   }));
 }

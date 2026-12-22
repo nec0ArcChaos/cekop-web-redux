@@ -8,6 +8,13 @@ import (
 	"time"
 )
 
+type Bartender struct {
+	ID        int64
+	Name      string
+	Active    bool
+	CreatedAt time.Time
+}
+
 type CashierKey struct {
 	ID        int64
 	Code      string
@@ -89,12 +96,25 @@ type Reservation struct {
 	Address     string
 	Story       string
 	BartenderID *int64
-	Menu        string
-	Total       int64
 	AddedBy     *int64
 	CreatedAt   time.Time
 	Version     int32
 	EndsAt      time.Time
+	MenuPrice   int64
+	Fee         int64
+	Price       int64
+	PriceSetBy  *int64
+	PaidAt      *time.Time
+	PaidBy      *int64
+	Payment     *string
+}
+
+type ReservationItem struct {
+	ReservationID int64
+	Position      int16
+	Code          string
+	Name          string
+	Price         int64
 }
 
 type ReservationSetting struct {
@@ -108,6 +128,7 @@ type ReservationSetting struct {
 	Weekdays         []int32
 	SessionHours     int32
 	NoticeHours      int32
+	Fee              int64
 }
 
 type Role struct {

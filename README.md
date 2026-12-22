@@ -85,9 +85,13 @@ A bartender visits the customer for a session of a few hours. Customers do not c
 
 Requests from the form on the website arrive in the back office, on the page **Reservasi**, through the reservation gateway described below. Until the mini PC is running, the live website sends them as WhatsApp chats instead, and staff write them down on that page. The form there suggests the session that a request would get. Staff may also choose any other free session, including one that starts sooner. Declining or cancelling a reservation frees its session.
 
-Confirming takes a bartender and one or more items from the menu on the page **Produk**. The reservation keeps their names as text, so it still shows what was chosen after the menu changes.
+Confirming takes a bartender and one or more items from the menu on the page **Produk**. The reservation keeps their names and prices as they were then, so it still shows what was chosen after the menu changes. Bartenders do not log in to the back office: their names are a list of their own in **Reservasi** > **Pengaturan**. Someone who leaves is switched off there, and keeps their name on the reservations they had.
 
-Owners and admins choose the session days and start times, how long a session lasts, those 24 hours and 14 days, the closed days and the WhatsApp messages in **Reservasi** > **Pengaturan**. On a closed day nothing new can be booked or confirmed. Reservations from before stay until staff move or cancel them, and the page lists which dates still have any.
+The price of a reservation is what the chosen items cost together, plus the reservation fee once. The fee is in the settings, and a new fee counts for reservations that are confirmed after it. The form shows the price while staff choose, and the WhatsApp messages can say it with `{harga}`. Only owners can give a customer another price, on the page of the reservation. That price stays as long as the menu costs the same; another menu makes it automatic again.
+
+When the bartender has the money, or a transfer has come in, staff press **Sudah dibayar** and choose **Tunai** or **Transfer**. After that the menu and the price stay as they are. Only owners can take a payment back, for instance when it was written down by mistake. Price changes and payments are in the change log.
+
+Owners and admins choose the session days and start times, how long a session lasts, those 24 hours and 14 days, the closed days, the bartenders and the WhatsApp messages in **Reservasi** > **Pengaturan**. Only owners change the reservation fee. On a closed day nothing new can be booked or confirmed. Reservations from before stay until staff move or cancel them, and the page lists which dates still have any.
 
 The website describes the sessions with these settings, which it reads from the gateway. When it cannot reach the gateway, it uses the days, start times and session length in `apps/landing/src/config/site.ts`, so keep those the same as the settings.
 

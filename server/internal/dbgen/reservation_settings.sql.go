@@ -47,6 +47,16 @@ func (q *Queries) DeleteClosing(ctx context.Context, id int64) (Closing, error) 
 	return i, err
 }
 
+const editReservationFee = `-- name: EditReservationFee :exec
+UPDATE reservation_settings
+SET fee = $1
+`
+
+func (q *Queries) EditReservationFee(ctx context.Context, fee int64) error {
+	_, err := q.db.Exec(ctx, editReservationFee, fee)
+	return err
+}
+
 const editReservationMessages = `-- name: EditReservationMessages :exec
 UPDATE reservation_settings
 SET
@@ -101,7 +111,7 @@ func (q *Queries) EditReservationWebsite(ctx context.Context, replyTime string) 
 }
 
 const getReservationSettings = `-- name: GetReservationSettings :one
-SELECT id, times, confirmed_message, on_the_way_message, declined_message, days_ahead, reply_time, weekdays, session_hours, notice_hours FROM reservation_settings
+SELECT id, times, confirmed_message, on_the_way_message, declined_message, days_ahead, reply_time, weekdays, session_hours, notice_hours, fee FROM reservation_settings
 `
 
 func (q *Queries) GetReservationSettings(ctx context.Context) (ReservationSetting, error) {
@@ -118,6 +128,7 @@ func (q *Queries) GetReservationSettings(ctx context.Context) (ReservationSettin
 		&i.Weekdays,
 		&i.SessionHours,
 		&i.NoticeHours,
+		&i.Fee,
 	)
 	return i, err
 }
@@ -162,7 +173,7 @@ func (q *Queries) ListClosings(ctx context.Context, arg ListClosingsParams) ([]C
 }
 
 const lockReservationSettings = `-- name: LockReservationSettings :one
-SELECT id, times, confirmed_message, on_the_way_message, declined_message, days_ahead, reply_time, weekdays, session_hours, notice_hours FROM reservation_settings
+SELECT id, times, confirmed_message, on_the_way_message, declined_message, days_ahead, reply_time, weekdays, session_hours, notice_hours, fee FROM reservation_settings
 FOR NO KEY UPDATE
 `
 
@@ -180,6 +191,7 @@ func (q *Queries) LockReservationSettings(ctx context.Context) (ReservationSetti
 		&i.Weekdays,
 		&i.SessionHours,
 		&i.NoticeHours,
+		&i.Fee,
 	)
 	return i, err
 }

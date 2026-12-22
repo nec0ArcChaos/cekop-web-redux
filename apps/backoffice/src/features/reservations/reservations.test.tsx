@@ -8,7 +8,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { addDays } from "../../lib/dates.ts";
-import { heading, openPage, sari } from "../../test/app.tsx";
+import { dika, heading, openPage, sari } from "../../test/app.tsx";
 import {
   answer,
   refuse,
@@ -32,8 +32,12 @@ const rina: Reservation = {
   whatsapp: "6281234567890",
   address: "Jl. Melati No. 8",
   story: "Capek kuliah.",
+  items: [],
   menu: "",
-  total: 0,
+  menuPrice: 0,
+  fee: 0,
+  price: 0,
+  payable: false,
   erased: false,
 };
 
@@ -44,14 +48,21 @@ const confirmed: Reservation = {
   next: ["on_the_way", "done", "no_show", "cancelled"],
   bartenderId: 2,
   bartender: "Sari",
+  // No longer on the menu, and more expensive than now.
+  items: [{ code: "M-0009", name: "kopi susu gula aren", price: 25_000 }],
   menu: "kopi susu gula aren",
+  menuPrice: 25_000,
+  fee: 50_000,
+  price: 75_000,
+  payable: true,
 };
 
 const options: ReservationOptions = {
   bartenders: [
-    { id: 2, name: "Sari", role: "Bartender" },
-    { id: 5, name: "Bayu", role: "Admin" },
+    { id: 2, name: "Sari", active: true },
+    { id: 5, name: "Bayu", active: true },
   ],
+  fee: 50_000,
   notice: 24,
   messages: {
     confirmed: "Sampai ketemu {tanggal}, jam {jam}, {nama}!",
@@ -162,7 +173,9 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const button = (name: string) => screen.findByRole("button", { name });
+const button = (name: string | RegExp) => screen.findByRole("button", { name });
+const textOf = ({ textContent }: Element) => textContent.replace(/\s/g, " ");
+const priceNote = () => textOf(screen.getByText(/^Harganya /));
 const link = (name: string | RegExp) => screen.findByRole("link", { name });
 const menuField = () => screen.getByRole("button", { name: /^Menu: / });
 const menuWindow = () => screen.findByRole("dialog", { name: "Pilih menu" });
@@ -181,7 +194,7 @@ const sessionField = () => screen.findByLabelText<HTMLSelectElement>("Sesi");
 async function rowsUnder(title: string) {
   const section = (await heading(title)).closest("section")!;
   const rows = await within(section).findAllByRole("listitem");
-  return rows.map((row) => row.textContent);
+  return rows.map(textOf);
 }
 
 /** What a day in the calendar shows, below its number. */
@@ -217,7 +230,7 @@ test("shows what needs an answer, and who comes on a date", async () => {
   await screen.findByText("19.00–22.00 Rina");
   expect(await rowsUnder("Sabtu, 19 Desember 2026")).toEqual([
     "19.00–22.00 RinaJl. Melati No. 8“Capek kuliah.”Menunggu",
-    "23.00–02.00 BayuJl. Kenanga 5kopi susu gula aren, bartender SariDikonfirmasi",
+    "23.00–02.00 BayuJl. Kenanga 5kopi susu gula aren, bartender SariRp 75.000, belum dibayarDikonfirmasi",
   ]);
 });
 
@@ -361,12 +374,15 @@ test("confirms with a bartender and a menu, and opens WhatsApp", async () => {
 
   answer("PUT /api/reservations/7/confirmation", { body: confirmed });
   answer("GET /api/reservations/7", { body: confirmed });
-  await userEvent.selectOptions(
-    screen.getByLabelText("Bartender"),
-    "Sari (Bartender)",
+  await userEvent.selectOptions(screen.getByLabelText("Bartender"), "Sari");
+  expect(priceNote()).toBe(
+    "Harganya muncul setelah menunya dipilih. Biaya reservasinya Rp 50.000.",
   );
   await chooseMenu(/Latte, Panas/, /Roti bakar/);
   expect(menuField().textContent).toBe("Latte, Panas + Roti bakar");
+  expect(priceNote()).toBe(
+    "Harganya Rp 85.000: menu Rp 35.000 dan biaya reservasi Rp 50.000.",
+  );
   expect(screen.queryByText("Wajib diisi.")).toBeNull();
   await userEvent.click(confirm);
 
@@ -374,7 +390,7 @@ test("confirms with a bartender and a menu, and opens WhatsApp", async () => {
   expect(sentTo("PUT /api/reservations/7/confirmation")).toEqual({
     version: 1,
     bartenderId: 2,
-    menu: "Latte, Panas + Roti bakar",
+    items: ["M-0031", "M-0081"],
   });
   expect(openedChat()).toEqual({
     number: "6281234567890",
@@ -418,7 +434,9 @@ test("searches the menu, and only keeps a choice that is used", async () => {
   await userEvent.type(search, "teh");
   choices.getByText("Tidak ada menu yang cocok dengan pencarian ini.");
   // What was ticked is still there, although the search hides it.
-  choices.getByText("Latte, Dingin");
+  expect(textOf(choices.getByText(/^Latte, Dingin:/))).toBe(
+    "Latte, Dingin: Rp 22.000",
+  );
 
   await userEvent.click(choices.getByRole("button", { name: "Tutup" }));
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -534,8 +552,14 @@ test("saves changes to what was on the screen", async () => {
 
   const message = "Reservasi ini baru saja diubah orang lain.";
   refuse("PUT /api/reservations/7", 409, message);
-  // What was written down before the window can be taken out.
+  // What was chosen before can stay at its price, or be taken out.
+  expect(priceNote()).toBe(
+    "Harganya Rp 75.000: menu Rp 25.000 dan biaya reservasi Rp 50.000.",
+  );
   await chooseMenu(/kopi susu gula aren/, /Latte, Dingin/);
+  expect(priceNote()).toBe(
+    "Harganya Rp 72.000: menu Rp 22.000 dan biaya reservasi Rp 50.000.",
+  );
   await userEvent.click(await button("Simpan"));
   expect((await screen.findByRole("alert")).textContent).toBe(message);
   expect(sentTo("PUT /api/reservations/7")).toEqual({
@@ -546,8 +570,127 @@ test("saves changes to what was on the screen", async () => {
     address: "Jl. Melati No. 8",
     whatsapp: "+62 812-3456-7890",
     story: "Capek kuliah.",
-    preparation: { bartenderId: 2, menu: "Latte, Dingin" },
+    preparation: { bartenderId: 2, items: ["M-0032"] },
   });
+});
+
+test("keeps a price that an owner set while the menu costs the same", async () => {
+  const set = { ...confirmed, price: 60_000, priceSetBy: "Dika" };
+  answer("GET /api/reservations/7", { body: set });
+  openPage("/reservasi/7/ubah", sari);
+  await sessionField();
+  expect(priceNote()).toBe("Harganya Rp 60.000, ditentukan oleh Dika.");
+  await chooseMenu(/Roti bakar/);
+  expect(priceNote()).toBe(
+    "Harganya Rp 90.000: menu Rp 40.000 dan biaya reservasi Rp 50.000. Harga dari Dika tidak dipakai lagi karena menunya berubah.",
+  );
+});
+
+test("writes down that the customer paid", async () => {
+  answer("GET /api/reservations/7", { body: confirmed });
+  openPage("/reservasi/7", sari);
+  const pay = await button(/^Sudah dibayar Rp.75\.000$/);
+  const price = screen.getByText("Harga").nextElementSibling!;
+  expect(textOf(price)).toBe(
+    "Rp 75.000 (menu Rp 25.000 dan biaya reservasi Rp 50.000)",
+  );
+  const payment = screen.getByText("Pembayaran", { selector: "dt" });
+  expect(payment.nextElementSibling?.textContent).toBe("Belum dibayar");
+  // Only owners change the price.
+  expect(screen.queryByLabelText("Ubah harga")).toBeNull();
+
+  await userEvent.click(pay);
+  expect(screen.getByText("Wajib diisi.")).toBeTruthy();
+  const paid: Reservation = {
+    ...confirmed,
+    version: 3,
+    payable: false,
+    payment: { method: "transfer", at: "2026-12-19T15:14:00Z", by: "Sari" },
+  };
+  answer("PUT /api/reservations/7/payment", { body: paid });
+  answer("GET /api/reservations/7", { body: paid });
+  await userEvent.click(screen.getByRole("radio", { name: /Transfer/ }));
+  await userEvent.click(pay);
+
+  await screen.findByText(
+    "Sudah dibayar (transfer), dicatat oleh Sari pada 19 Des jam 22:14.",
+  );
+  expect(sentTo("PUT /api/reservations/7/payment")).toEqual({
+    version: 2,
+    method: "transfer",
+  });
+  expect(screen.queryByRole("button", { name: /Sudah dibayar/ })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Batalkan pembayaran" }),
+  ).toBeNull();
+});
+
+test("lets owners change the price and take back a payment", async () => {
+  answer("GET /api/reservations/7", { body: confirmed });
+  openPage("/reservasi/7", dika);
+  const field = await screen.findByLabelText<HTMLInputElement>("Ubah harga");
+  expect(field.value).toBe("75000");
+
+  const cheaper = {
+    ...confirmed,
+    version: 3,
+    price: 60_000,
+    priceSetBy: "Dika",
+  };
+  answer("PUT /api/reservations/7/price", { body: cheaper });
+  answer("GET /api/reservations/7", { body: cheaper });
+  await userEvent.clear(field);
+  await userEvent.type(field, "Rp 60.000");
+  await userEvent.click(await button("Simpan harga"));
+  await button(/^Sudah dibayar Rp.60\.000$/);
+  expect(sentTo("PUT /api/reservations/7/price")).toEqual({
+    version: 2,
+    price: 60_000,
+  });
+  expect(textOf(screen.getByText("Harga").nextElementSibling!)).toBe(
+    "Rp 60.000, ditentukan oleh Dika",
+  );
+
+  const paid: Reservation = {
+    ...cheaper,
+    version: 4,
+    payable: false,
+    payment: { method: "cash", at: "2026-12-19T15:14:00Z", by: "Sari" },
+  };
+  answer("GET /api/reservations/7", { body: paid });
+  window.dispatchEvent(new Event("visibilitychange"));
+  const cancel = await button("Batalkan pembayaran");
+  expect(screen.queryByLabelText("Ubah harga")).toBeNull();
+  answer("PUT /api/reservations/7/payment/cancellation", { body: cheaper });
+  answer("GET /api/reservations/7", { body: cheaper });
+  await userEvent.click(cancel);
+  await button(/^Sudah dibayar Rp.60\.000$/);
+  expect(sentTo("PUT /api/reservations/7/payment/cancellation")).toEqual({
+    version: 4,
+  });
+});
+
+test("keeps the menu of a reservation that was paid", async () => {
+  const paid: Reservation = {
+    ...confirmed,
+    payable: false,
+    payment: { method: "cash", at: "2026-12-19T15:14:00Z", by: "Sari" },
+  };
+  answer("GET /api/reservations/7", { body: paid });
+  openPage("/reservasi/7/ubah", sari);
+  await screen.findByText(
+    "Sudah dibayar, jadi menunya tidak bisa diubah lagi.",
+  );
+  expect(screen.queryByRole("button", { name: /^Menu: / })).toBeNull();
+  screen.getByText("kopi susu gula aren");
+
+  answer("PUT /api/reservations/7", { body: paid });
+  await userEvent.click(await button("Simpan"));
+  await vi.waitFor(() =>
+    expect(sentTo("PUT /api/reservations/7")).toMatchObject({
+      preparation: { bartenderId: 2, items: ["M-0009"] },
+    }),
+  );
 });
 
 test("keeps its own session, which only looks taken", async () => {

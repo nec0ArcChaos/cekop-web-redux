@@ -157,6 +157,19 @@
   transform: translateY(-1px) rotate(45deg);
 }
 
+.choice input[type="radio"] {
+  border-radius: 50%;
+}
+
+.choice input[type="radio"]:checked::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--on-accent);
+  transform: none;
+}
+
 .choice .hint {
   grid-column: 2;
 }

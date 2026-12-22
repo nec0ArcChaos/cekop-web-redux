@@ -9,6 +9,42 @@ import (
 	"context"
 )
 
+// iteratorForAddReservationItems implements pgx.CopyFromSource.
+type iteratorForAddReservationItems struct {
+	rows                 []AddReservationItemsParams
+	skippedFirstNextCall bool
+}
+
+func (r *iteratorForAddReservationItems) Next() bool {
+	if len(r.rows) == 0 {
+		return false
+	}
+	if !r.skippedFirstNextCall {
+		r.skippedFirstNextCall = true
+		return true
+	}
+	r.rows = r.rows[1:]
+	return len(r.rows) > 0
+}
+
+func (r iteratorForAddReservationItems) Values() ([]interface{}, error) {
+	return []interface{}{
+		r.rows[0].ReservationID,
+		r.rows[0].Position,
+		r.rows[0].Code,
+		r.rows[0].Name,
+		r.rows[0].Price,
+	}, nil
+}
+
+func (r iteratorForAddReservationItems) Err() error {
+	return nil
+}
+
+func (q *Queries) AddReservationItems(ctx context.Context, arg []AddReservationItemsParams) (int64, error) {
+	return q.db.CopyFrom(ctx, []string{"reservation_items"}, []string{"reservation_id", "position", "code", "name", "price"}, &iteratorForAddReservationItems{rows: arg})
+}
+
 // iteratorForAddSaleItems implements pgx.CopyFromSource.
 type iteratorForAddSaleItems struct {
 	rows                 []AddSaleItemsParams

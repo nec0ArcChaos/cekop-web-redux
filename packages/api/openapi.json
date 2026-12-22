@@ -4,21 +4,52 @@
       "Bartender": {
         "additionalProperties": false,
         "properties": {
+          "active": {
+            "description": "Whether they still work at the café. Only those can be chosen for a reservation",
+            "type": "boolean"
+          },
           "id": {
             "format": "int64",
             "type": "integer"
           },
           "name": {
             "type": "string"
-          },
-          "role": {
-            "type": "string"
           }
         },
         "required": [
           "id",
           "name",
-          "role"
+          "active"
+        ],
+        "type": "object"
+      },
+      "BartenderEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "active",
+          "name"
+        ],
+        "type": "object"
+      },
+      "BartenderName": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -663,6 +694,33 @@
         ],
         "type": "object"
       },
+      "Payment": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "When it was written down",
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "description": "Name of the employee who wrote it down",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "cash",
+              "transfer"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "at",
+          "by"
+        ],
+        "type": "object"
+      },
       "Preparation": {
         "additionalProperties": false,
         "properties": {
@@ -670,21 +728,18 @@
             "format": "int64",
             "type": "integer"
           },
-          "menu": {
-            "maxLength": 200,
-            "type": "string"
-          },
-          "total": {
-            "description": "What the customer pays, in rupiah",
-            "format": "int64",
-            "maximum": 100000000,
-            "minimum": 0,
-            "type": "integer"
+          "items": {
+            "description": "The codes of what the customer gets, such as M-0012. One that is no longer on the menu can stay if the reservation already had it",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "type": "array"
           }
         },
         "required": [
           "bartenderId",
-          "menu"
+          "items"
         ],
         "type": "object"
       },
@@ -922,13 +977,30 @@
             "description": "Whether the visit is so long ago that the story, number and address are gone",
             "type": "boolean"
           },
+          "fee": {
+            "description": "The reservation fee at the time it was confirmed, in rupiah",
+            "format": "int64",
+            "type": "integer"
+          },
           "id": {
             "format": "int64",
             "type": "integer"
           },
+          "items": {
+            "description": "What the customer gets. Empty until the reservation is confirmed",
+            "items": {
+              "$ref": "#/components/schemas/ReservationItem"
+            },
+            "type": "array"
+          },
           "menu": {
-            "description": "Empty until the reservation is confirmed",
+            "description": "The names of the items, joined by \" + \"",
             "type": "string"
+          },
+          "menuPrice": {
+            "description": "What the items cost together, in rupiah",
+            "format": "int64",
+            "type": "integer"
           },
           "name": {
             "type": "string"
@@ -949,6 +1021,23 @@
             },
             "type": "array"
           },
+          "payable": {
+            "description": "Whether it is confirmed and not paid yet. Only then can the price change, and the payment be written down",
+            "type": "boolean"
+          },
+          "payment": {
+            "$ref": "#/components/schemas/Payment",
+            "description": "Missing until it is paid"
+          },
+          "price": {
+            "description": "What the customer pays, in rupiah: the menu and the fee, unless an owner changed it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "priceSetBy": {
+            "description": "Name of the owner who changed the price. Missing while it is the menu and the fee together",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "waiting",
@@ -968,11 +1057,6 @@
           "time": {
             "description": "When the session starts, such as 19:00, in WIB",
             "type": "string"
-          },
-          "total": {
-            "description": "What the customer pays, in rupiah",
-            "format": "int64",
-            "type": "integer"
           },
           "version": {
             "description": "Goes up with every change. Send it along to make the next one",
@@ -997,8 +1081,12 @@
           "whatsapp",
           "address",
           "story",
+          "items",
           "menu",
-          "total",
+          "menuPrice",
+          "fee",
+          "price",
+          "payable",
           "erased"
         ],
         "type": "object"
@@ -1010,16 +1098,13 @@
             "format": "int64",
             "type": "integer"
           },
-          "menu": {
-            "maxLength": 200,
-            "type": "string"
-          },
-          "total": {
-            "description": "What the customer pays, in rupiah",
-            "format": "int64",
-            "maximum": 100000000,
-            "minimum": 0,
-            "type": "integer"
+          "items": {
+            "description": "The codes of what the customer gets, such as M-0012. One that is no longer on the menu can stay if the reservation already had it",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "type": "array"
           },
           "version": {
             "format": "int32",
@@ -1029,7 +1114,7 @@
         "required": [
           "version",
           "bartenderId",
-          "menu"
+          "items"
         ],
         "type": "object"
       },
@@ -1161,6 +1246,28 @@
         ],
         "type": "object"
       },
+      "ReservationItem": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "description": "Such as M-0012. One that is no longer on the menu keeps it",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "price"
+        ],
+        "type": "object"
+      },
       "ReservationMessages": {
         "additionalProperties": false,
         "properties": {
@@ -1217,11 +1324,16 @@
         "additionalProperties": false,
         "properties": {
           "bartenders": {
-            "description": "All employees, because anyone can help out behind the bar",
+            "description": "The ones who are working at the café now",
             "items": {
               "$ref": "#/components/schemas/Bartender"
             },
             "type": "array"
+          },
+          "fee": {
+            "description": "What a visit costs on top of the menu, in rupiah",
+            "format": "int64",
+            "type": "integer"
           },
           "messages": {
             "$ref": "#/components/schemas/ReservationMessages"
@@ -1234,8 +1346,80 @@
         },
         "required": [
           "bartenders",
+          "fee",
           "notice",
           "messages"
+        ],
+        "type": "object"
+      },
+      "ReservationPayment": {
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "enum": [
+              "cash",
+              "transfer"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "method"
+        ],
+        "type": "object"
+      },
+      "ReservationPaymentCancellation": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "type": "object"
+      },
+      "ReservationPrice": {
+        "additionalProperties": false,
+        "properties": {
+          "fee": {
+            "description": "In rupiah. A change counts for reservations that are confirmed after it",
+            "format": "int64",
+            "maximum": 100000000,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fee"
+        ],
+        "type": "object"
+      },
+      "ReservationPriceChange": {
+        "additionalProperties": false,
+        "properties": {
+          "price": {
+            "description": "In rupiah. The menu and the fee together make it automatic again",
+            "format": "int64",
+            "maximum": 100000000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "price"
         ],
         "type": "object"
       },
@@ -1317,6 +1501,9 @@
           "messages": {
             "$ref": "#/components/schemas/ReservationMessages"
           },
+          "price": {
+            "$ref": "#/components/schemas/ReservationPrice"
+          },
           "schedule": {
             "$ref": "#/components/schemas/ReservationSchedule"
           },
@@ -1327,7 +1514,8 @@
         "required": [
           "schedule",
           "messages",
-          "website"
+          "website",
+          "price"
         ],
         "type": "object"
       },
@@ -1918,6 +2106,108 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/bartenders": {
+      "get": {
+        "operationId": "list-bartenders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Bartender"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the bartenders, also those who left"
+      },
+      "post": {
+        "operationId": "add-bartender",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BartenderName"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a bartender"
+      }
+    },
+    "/bartenders/{id}": {
+      "put": {
+        "operationId": "edit-bartender",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BartenderEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Rename a bartender, or take them off the list"
+      }
+    },
     "/cashier-keys": {
       "get": {
         "operationId": "list-cashier-keys",
@@ -2947,6 +3237,37 @@
         "summary": "Change the messages to customers"
       }
     },
+    "/reservations/settings/price": {
+      "put": {
+        "operationId": "edit-reservation-price",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationPrice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change what a visit costs on top of the menu"
+      }
+    },
     "/reservations/settings/schedule": {
       "put": {
         "operationId": "edit-reservation-schedule",
@@ -3173,6 +3494,153 @@
           }
         },
         "summary": "Confirm a reservation with a bartender and a menu"
+      }
+    },
+    "/reservations/{id}/payment": {
+      "put": {
+        "operationId": "pay-reservation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationPayment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reservation"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Write down that the customer paid"
+      }
+    },
+    "/reservations/{id}/payment/cancellation": {
+      "put": {
+        "operationId": "cancel-reservation-payment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationPaymentCancellation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reservation"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Take back a payment that was written down by mistake"
+      }
+    },
+    "/reservations/{id}/price": {
+      "put": {
+        "operationId": "set-reservation-price",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationPriceChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reservation"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Give the customer another price than the menu and the fee together"
       }
     },
     "/reservations/{id}/status": {

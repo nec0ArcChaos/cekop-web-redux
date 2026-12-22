@@ -121,6 +121,7 @@ func TestRequestFromTheWebsite(t *testing.T) {
 		Next: []reservations.Status{reservations.Declined, reservations.Cancelled}, Editable: true,
 		Date: day(2), Time: "00:00", End: "03:00", Name: "Rina", WhatsApp: "6281234567890",
 		Address: "Jl. Kenanga 5\nBandung", Story: "Lagi capek kuliah.\nTugas numpuk.",
+		Items: []reservations.ReservationItem{},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)

@@ -140,7 +140,7 @@ func TestMessages(t *testing.T) {
 	}
 
 	// Customers would see anything else that is between braces.
-	const all = "{nama}, {nomor}, {alamat}, {cerita}, {tanggal}, {jam}, {menu}."
+	const all = "{nama}, {nomor}, {alamat}, {cerita}, {tanggal}, {jam}, {menu}, {harga}."
 	for _, tt := range []struct{ field, text, known string }{
 		{"confirmed", "Halo {nma}", all},
 		{"confirmed", "Halo {nama", all},
@@ -211,7 +211,7 @@ func TestClosing(t *testing.T) {
 	apitest.Expect(t, cafe.dika.Send(http.MethodPost, "/reservations", visit(day(4))), http.StatusUnprocessableEntity, "Kafe tutup")
 	move := with(visit(day(2)), map[string]any{"version": other.Version})
 	apitest.Expect(t, cafe.sari.Send(http.MethodPut, path(other.ID, ""), move), http.StatusUnprocessableEntity, "Kafe tutup")
-	confirm := map[string]any{"version": waiting.Version, "bartenderId": cafe.bartender("Sari"), "menu": "Kopi susu"}
+	confirm := map[string]any{"version": waiting.Version, "bartenderId": cafe.bartender("Sari"), "items": cafe.items("Kopi susu")}
 	apitest.Expect(t, cafe.sari.Send(http.MethodPut, path(waiting.ID, "/confirmation"), confirm), http.StatusConflict, "Kafe tutup")
 	declined := cafe.setStatus(waiting, reservations.Declined)
 	apitest.Expect(t, cafe.trySetStatus(declined, reservations.Waiting), http.StatusUnprocessableEntity, "Kafe tutup")
@@ -219,7 +219,7 @@ func TestClosing(t *testing.T) {
 	// What was agreed before stays until the staff change it.
 	edit := with(visit(day(3)), map[string]any{
 		"version": confirmed.Version, "name": "Rani",
-		"preparation": map[string]any{"bartenderId": confirmed.BartenderID, "menu": "Kopi susu"},
+		"preparation": map[string]any{"bartenderId": confirmed.BartenderID, "items": cafe.items("Kopi susu")},
 	})
 	apitest.Expect(t, cafe.sari.Send(http.MethodPut, path(confirmed.ID, ""), edit), http.StatusOK, "Rani")
 	if got, want := cafe.closings()[0].Booked, []string{day(3)}; !slices.Equal(got, want) {

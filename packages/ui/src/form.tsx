@@ -125,7 +125,12 @@ function fieldsOf(form: HTMLFormElement): FieldElement[] {
 function findMistakes(form: HTMLFormElement): Mistakes {
   const found: Mistakes = {};
   for (const field of fieldsOf(form)) {
-    if (field.required && !field.value.trim()) {
+    // A choice always has its value, whether it is chosen or not.
+    const chooses =
+      field instanceof HTMLInputElement &&
+      (field.type === "radio" || field.type === "checkbox");
+    const empty = chooses ? field.validity.valueMissing : !field.value.trim();
+    if (field.required && empty) {
       found[field.name] = "Wajib diisi.";
     } else if (
       field instanceof HTMLInputElement &&

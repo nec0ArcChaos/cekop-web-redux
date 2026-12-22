@@ -2,8 +2,10 @@ package reservations
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -20,6 +22,7 @@ var (
 	errClosed      = apierror.New(http.StatusConflict, "Reservasi ini sudah ditutup, jadi tidak bisa diubah.")
 	errWrongStatus = apierror.New(http.StatusConflict, "Statusnya tidak bisa diubah jadi itu.")
 	errNobodyThere = apierror.New(http.StatusConflict, "Kafe tutup di tanggal ini. Pindahkan sesinya lewat Ubah, atau tolak reservasinya.")
+	errPaid        = apierror.New(http.StatusConflict, "Reservasi ini sudah dibayar, jadi menu dan harganya tidak bisa diubah lagi.")
 )
 
 // ReservationInput is what someone fills in about a reservation.
@@ -58,9 +61,8 @@ func (in ReservationInput) clean() (ReservationInput, time.Time, error) {
 
 // Preparation is what the staff choose when they confirm a reservation.
 type Preparation struct {
-	BartenderID int64  `json:"bartenderId"`
-	Menu        string `json:"menu" maxLength:"200"`
-	Total       int64  `json:"total,omitempty" minimum:"0" maximum:"100000000" doc:"What the customer pays, in rupiah"`
+	BartenderID int64    `json:"bartenderId"`
+	Items       []string `json:"items" maxItems:"30" doc:"The codes of what the customer gets, such as M-0012. One that is no longer on the menu can stay if the reservation already had it"`
 }
 
 // The next three change a reservation. The version is the one on the user's
@@ -173,7 +175,7 @@ func (s *Service) edit(ctx context.Context, by auth.User, id int64, edit Reserva
 			return err
 		}
 		if before.Status != Waiting {
-			if err := savePreparation(ctx, queries, before, edit.Preparation); err != nil {
+			if err := savePreparation(ctx, queries, before, edit.Preparation, before.Fee); err != nil {
 				return err
 			}
 		}
@@ -192,7 +194,7 @@ func logEdit(ctx context.Context, queries *dbgen.Queries, by auth.User, before, 
 		"name":      {From: before.Name, To: after.Name},
 		"bartender": {From: before.Bartender, To: after.Bartender},
 		"menu":      {From: before.Menu, To: after.Menu},
-		"total":     {From: before.Total, To: after.Total},
+		"price":     {From: before.Price, To: after.Price},
 	})
 	// The log is never erased, so it only says that these were changed.
 	private := map[string]bool{
@@ -229,16 +231,26 @@ func (s *Service) confirm(ctx context.Context, by auth.User, id int64, confirmat
 		if day.Closed {
 			return errNobodyThere
 		}
-		if err := savePreparation(ctx, queries, before, confirmation.Preparation); err != nil {
+		settings, err := getSettings(ctx, queries)
+		if err != nil {
+			return err
+		}
+		// One that was paid before it was cancelled keeps what was paid for.
+		fee := settings.Price.Fee
+		if before.Payment != nil {
+			fee = before.Fee
+		}
+		if err := savePreparation(ctx, queries, before, confirmation.Preparation, fee); err != nil {
 			return err
 		}
 		return saveStatus(ctx, queries, by, before, Confirmed)
 	})
 }
 
-// savePreparation saves who makes the drink and what it will be.
-func savePreparation(ctx context.Context, queries *dbgen.Queries, before Reservation, input Preparation) error {
-	bartenders, err := listBartenders(ctx, queries)
+// savePreparation saves who makes the drink, what it will be, and what it costs
+// with the fee.
+func savePreparation(ctx context.Context, queries *dbgen.Queries, before Reservation, input Preparation, fee int64) error {
+	bartenders, err := listBartenders(ctx, queries, true)
 	if err != nil {
 		return err
 	}
@@ -248,16 +260,97 @@ func savePreparation(ctx context.Context, queries *dbgen.Queries, before Reserva
 	if !known {
 		return apierror.Invalid("bartenderId", "Pilih bartendernya.")
 	}
-	menu := plainText(input.Menu, false)
-	if menu == "" {
-		return apierror.Invalid("menu", "Wajib diisi.")
+	items, err := chooseItems(ctx, queries, before.Items, input.Items)
+	if err != nil {
+		return err
 	}
-	return queries.PrepareReservation(ctx, dbgen.PrepareReservationParams{
+	if before.Payment != nil && (!sameItems(before.Items, items) || fee != before.Fee) {
+		return errPaid
+	}
+
+	var menuPrice int64
+	for _, item := range items {
+		menuPrice += item.Price
+	}
+	err = queries.PrepareReservation(ctx, dbgen.PrepareReservationParams{
 		ID:          before.ID,
-		BartenderID: input.BartenderID,
-		Menu:        menu,
-		Total:       input.Total,
+		BartenderID: &input.BartenderID,
+		MenuPrice:   menuPrice,
+		Fee:         fee,
 	})
+	if err != nil {
+		return err
+	}
+	if err := queries.DeleteReservationItems(ctx, before.ID); err != nil {
+		return err
+	}
+	rows := make([]dbgen.AddReservationItemsParams, len(items))
+	for i, item := range items {
+		rows[i] = dbgen.AddReservationItemsParams{
+			ReservationID: before.ID,
+			Position:      int16(i + 1),
+			Code:          item.Code,
+			Name:          item.Name,
+			Price:         item.Price,
+		}
+	}
+	_, err = queries.AddReservationItems(ctx, rows)
+	return err
+}
+
+// chooseItems finds what the codes stand for. What the reservation already had
+// keeps its name and price, also when the menu has changed since. Everything
+// else has to be on the menu now.
+func chooseItems(ctx context.Context, queries *dbgen.Queries, before []ReservationItem, codes []string) ([]ReservationItem, error) {
+	had := map[string]ReservationItem{}
+	for _, item := range before {
+		had[item.Code] = item
+	}
+	chosen := []string{}
+	missing := []string{}
+	for _, code := range codes {
+		code = strings.ToUpper(strings.TrimSpace(code))
+		if code == "" || slices.Contains(chosen, code) {
+			continue
+		}
+		chosen = append(chosen, code)
+		if _, ok := had[code]; !ok {
+			missing = append(missing, code)
+		}
+	}
+	if len(chosen) == 0 {
+		return nil, apierror.Invalid("items", "Pilih menunya.")
+	}
+
+	offered, err := queries.ListOfferedVariants(ctx, missing)
+	if err != nil {
+		return nil, err
+	}
+	for _, variant := range offered {
+		had[variant.Code] = ReservationItem{Code: variant.Code, Name: variant.Name, Price: variant.Price}
+	}
+	items := make([]ReservationItem, len(chosen))
+	for i, code := range chosen {
+		item, ok := had[code]
+		if !ok {
+			return nil, apierror.Invalid("items", fmt.Sprintf("%s sudah tidak ada di menu. Pilih yang lain.", code))
+		}
+		items[i] = item
+	}
+	return items, nil
+}
+
+// sameItems reports whether the customer gets the same, in any order.
+func sameItems(before, after []ReservationItem) bool {
+	if len(before) != len(after) {
+		return false
+	}
+	for _, item := range after {
+		if !slices.Contains(before, item) {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *Service) setStatus(ctx context.Context, by auth.User, id int64, change ReservationStatusChange) (Reservation, error) {

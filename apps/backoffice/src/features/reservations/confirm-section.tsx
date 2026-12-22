@@ -7,12 +7,15 @@ import { PreparationFields } from "./preparation-fields.tsx";
 type ConfirmSectionProps = {
   reservation: Reservation;
   bartenders: Bartender[];
+  /** The reservation fee that comes on top of the menu. */
+  fee: number;
   onConfirm: (preparation: Preparation) => Promise<void>;
 };
 
 export function ConfirmSection({
   reservation,
   bartenders,
+  fee,
   onConfirm,
 }: ConfirmSectionProps) {
   return (
@@ -20,7 +23,11 @@ export function ConfirmSection({
       <Form<PreparationField>
         onSubmit={(values) => onConfirm(readPreparation(values))}
       >
-        <PreparationFields reservation={reservation} bartenders={bartenders} />
+        <PreparationFields
+          reservation={reservation}
+          bartenders={bartenders}
+          fee={fee}
+        />
         <SubmitButton>Konfirmasi</SubmitButton>
       </Form>
     </Section>

@@ -1,4 +1,5 @@
 import type { Reservation, ReservationMessages } from "@cerita-kopi/api";
+import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { formatLongDate } from "../../lib/dates.ts";
 import { formatSession } from "./sessions.ts";
 
@@ -21,12 +22,21 @@ export function messageFor(
 
 type Details = Pick<
   Reservation,
-  "name" | "whatsapp" | "address" | "story" | "date" | "time" | "end" | "menu"
+  | "name"
+  | "whatsapp"
+  | "address"
+  | "story"
+  | "date"
+  | "time"
+  | "end"
+  | "menu"
+  | "price"
 >;
 
 /** Replaces what is between braces. The server refuses any other names. */
 export function fillIn(text: string, details: Details): string {
-  const { name, whatsapp, address, story, date, time, end, menu } = details;
+  const { name, whatsapp, address, story, date, time, end, menu, price } =
+    details;
   const values: Record<string, string> = {
     "{nama}": name,
     "{nomor}": formatPhone(whatsapp),
@@ -35,6 +45,7 @@ export function fillIn(text: string, details: Details): string {
     "{tanggal}": formatLongDate(date),
     "{jam}": formatSession(time, end),
     "{menu}": menu,
+    "{harga}": formatRupiah(price),
   };
   return text.replace(/{\w+}/g, (found) => values[found] ?? found);
 }

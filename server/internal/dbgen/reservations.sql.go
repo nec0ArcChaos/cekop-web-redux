@@ -10,6 +10,19 @@ import (
 	"time"
 )
 
+const addBartender = `-- name: AddBartender :one
+INSERT INTO bartenders (name)
+VALUES ($1)
+RETURNING id
+`
+
+func (q *Queries) AddBartender(ctx context.Context, name string) (int64, error) {
+	row := q.db.QueryRow(ctx, addBartender, name)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const addReservation = `-- name: AddReservation :one
 INSERT INTO reservations (starts_at, ends_at, name, whatsapp, address, story, added_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -39,6 +52,41 @@ func (q *Queries) AddReservation(ctx context.Context, arg AddReservationParams) 
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+type AddReservationItemsParams struct {
+	ReservationID int64
+	Position      int16
+	Code          string
+	Name          string
+	Price         int64
+}
+
+const deleteReservationItems = `-- name: DeleteReservationItems :exec
+DELETE FROM reservation_items
+WHERE reservation_id = $1
+`
+
+func (q *Queries) DeleteReservationItems(ctx context.Context, reservationID int64) error {
+	_, err := q.db.Exec(ctx, deleteReservationItems, reservationID)
+	return err
+}
+
+const editBartender = `-- name: EditBartender :exec
+UPDATE bartenders
+SET name = $2, active = $3
+WHERE id = $1
+`
+
+type EditBartenderParams struct {
+	ID     int64
+	Name   string
+	Active bool
+}
+
+func (q *Queries) EditBartender(ctx context.Context, arg EditBartenderParams) error {
+	_, err := q.db.Exec(ctx, editBartender, arg.ID, arg.Name, arg.Active)
+	return err
 }
 
 const editReservation = `-- name: EditReservation :exec
@@ -95,12 +143,16 @@ func (q *Queries) EraseReservationDetails(ctx context.Context, startsAt time.Tim
 
 const findReservations = `-- name: FindReservations :many
 SELECT
-    r.id, r.status, r.takes_place, r.starts_at, r.name, r.whatsapp, r.address, r.story, r.bartender_id, r.menu, r.total, r.added_by, r.created_at, r.version, r.ends_at,
+    r.id, r.status, r.takes_place, r.starts_at, r.name, r.whatsapp, r.address, r.story, r.bartender_id, r.added_by, r.created_at, r.version, r.ends_at, r.menu_price, r.fee, r.price, r.price_set_by, r.paid_at, r.paid_by, r.payment,
     b.name AS bartender,
-    a.name AS added_by
+    a.name AS added_by,
+    o.name AS price_set_by_name,
+    p.name AS paid_by_name
 FROM reservations r
-LEFT JOIN employees b ON b.id = r.bartender_id
+LEFT JOIN bartenders b ON b.id = r.bartender_id
 LEFT JOIN employees a ON a.id = r.added_by
+LEFT JOIN employees o ON o.id = r.price_set_by
+LEFT JOIN employees p ON p.id = r.paid_by
 WHERE (r.id = $1 OR $1 IS NULL)
     AND (r.status = $2 OR $2 IS NULL)
     AND (r.whatsapp = $3 OR $3 IS NULL)
@@ -118,9 +170,11 @@ type FindReservationsParams struct {
 }
 
 type FindReservationsRow struct {
-	Reservation Reservation
-	Bartender   *string
-	AddedBy     *string
+	Reservation    Reservation
+	Bartender      *string
+	AddedBy        *string
+	PriceSetByName *string
+	PaidByName     *string
 }
 
 // Leave out a filter to find them all.
@@ -149,14 +203,21 @@ func (q *Queries) FindReservations(ctx context.Context, arg FindReservationsPara
 			&i.Reservation.Address,
 			&i.Reservation.Story,
 			&i.Reservation.BartenderID,
-			&i.Reservation.Menu,
-			&i.Reservation.Total,
 			&i.Reservation.AddedBy,
 			&i.Reservation.CreatedAt,
 			&i.Reservation.Version,
 			&i.Reservation.EndsAt,
+			&i.Reservation.MenuPrice,
+			&i.Reservation.Fee,
+			&i.Reservation.Price,
+			&i.Reservation.PriceSetBy,
+			&i.Reservation.PaidAt,
+			&i.Reservation.PaidBy,
+			&i.Reservation.Payment,
 			&i.Bartender,
 			&i.AddedBy,
+			&i.PriceSetByName,
+			&i.PaidByName,
 		); err != nil {
 			return nil, err
 		}
@@ -166,6 +227,24 @@ func (q *Queries) FindReservations(ctx context.Context, arg FindReservationsPara
 		return nil, err
 	}
 	return items, nil
+}
+
+const getBartender = `-- name: GetBartender :one
+SELECT id, name, active, created_at FROM bartenders
+WHERE id = $1
+FOR NO KEY UPDATE
+`
+
+func (q *Queries) GetBartender(ctx context.Context, id int64) (Bartender, error) {
+	row := q.db.QueryRow(ctx, getBartender, id)
+	var i Bartender
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Active,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const getReservationNews = `-- name: GetReservationNews :one
@@ -193,6 +272,27 @@ func (q *Queries) GetReservationNews(ctx context.Context, userID int64) (GetRese
 	return i, err
 }
 
+const isBartenderNameTaken = `-- name: IsBartenderNameTaken :one
+SELECT EXISTS (
+    SELECT 1 FROM bartenders
+    WHERE active AND lower(name) = lower($1) AND id <> $2
+)
+`
+
+type IsBartenderNameTakenParams struct {
+	Name string
+	ID   int64
+}
+
+// Two who are both working cannot have the same name, or nobody knows who is
+// meant.
+func (q *Queries) IsBartenderNameTaken(ctx context.Context, arg IsBartenderNameTakenParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isBartenderNameTaken, arg.Name, arg.ID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const isSessionTaken = `-- name: IsSessionTaken :one
 SELECT EXISTS (SELECT 1 FROM reservations WHERE takes_place AND starts_at = $1)
 `
@@ -202,6 +302,107 @@ func (q *Queries) IsSessionTaken(ctx context.Context, startsAt time.Time) (bool,
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const listBartenders = `-- name: ListBartenders :many
+SELECT id, name, active, created_at FROM bartenders
+ORDER BY NOT active, lower(name), id
+`
+
+func (q *Queries) ListBartenders(ctx context.Context) ([]Bartender, error) {
+	rows, err := q.db.Query(ctx, listBartenders)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Bartender{}
+	for rows.Next() {
+		var i Bartender
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Active,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOfferedVariants = `-- name: ListOfferedVariants :many
+SELECT
+    v.code,
+    (CASE WHEN v.name = '' THEN p.name ELSE p.name || ', ' || v.name END)::text AS name,
+    v.price
+FROM product_variants v
+JOIN products p ON p.id = v.product_id
+WHERE v.active AND p.active AND v.code = ANY($1::text[])
+`
+
+type ListOfferedVariantsRow struct {
+	Code  string
+	Name  string
+	Price int64
+}
+
+// What can be chosen from the menu now. The name tells the variants of a
+// product apart, as the back office shows it.
+func (q *Queries) ListOfferedVariants(ctx context.Context, codes []string) ([]ListOfferedVariantsRow, error) {
+	rows, err := q.db.Query(ctx, listOfferedVariants, codes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOfferedVariantsRow{}
+	for rows.Next() {
+		var i ListOfferedVariantsRow
+		if err := rows.Scan(&i.Code, &i.Name, &i.Price); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listReservationItems = `-- name: ListReservationItems :many
+SELECT reservation_id, position, code, name, price
+FROM reservation_items
+WHERE reservation_id = ANY($1::bigint[])
+ORDER BY reservation_id, position
+`
+
+func (q *Queries) ListReservationItems(ctx context.Context, reservationIds []int64) ([]ReservationItem, error) {
+	rows, err := q.db.Query(ctx, listReservationItems, reservationIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ReservationItem{}
+	for rows.Next() {
+		var i ReservationItem
+		if err := rows.Scan(
+			&i.ReservationID,
+			&i.Position,
+			&i.Code,
+			&i.Name,
+			&i.Price,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listTakenSessions = `-- name: ListTakenSessions :many
@@ -261,24 +462,80 @@ func (q *Queries) LockSessions(ctx context.Context) error {
 
 const prepareReservation = `-- name: PrepareReservation :exec
 UPDATE reservations
-SET bartender_id = $1::bigint, menu = $2, total = $3, version = version + 1
-WHERE id = $4
+SET
+    bartender_id = $2,
+    price = CASE
+        WHEN price_set_by IS NOT NULL AND menu_price = $3 AND fee = $4 THEN price
+        ELSE $3 + $4
+    END,
+    price_set_by = CASE WHEN menu_price = $3 AND fee = $4 THEN price_set_by END,
+    menu_price = $3,
+    fee = $4,
+    version = version + 1
+WHERE id = $1
 `
 
 type PrepareReservationParams struct {
-	BartenderID int64
-	Menu        string
-	Total       int64
 	ID          int64
+	BartenderID *int64
+	MenuPrice   int64
+	Fee         int64
 }
 
+// A price that an owner set stays as long as the menu and the fee cost the same.
+// Otherwise it is the two of them together again.
 func (q *Queries) PrepareReservation(ctx context.Context, arg PrepareReservationParams) error {
 	_, err := q.db.Exec(ctx, prepareReservation,
+		arg.ID,
 		arg.BartenderID,
-		arg.Menu,
-		arg.Total,
+		arg.MenuPrice,
+		arg.Fee,
+	)
+	return err
+}
+
+const setReservationPayment = `-- name: SetReservationPayment :exec
+UPDATE reservations
+SET
+    paid_at = $1,
+    paid_by = $2,
+    payment = $3,
+    version = version + 1
+WHERE id = $4
+`
+
+type SetReservationPaymentParams struct {
+	PaidAt  *time.Time
+	PaidBy  *int64
+	Payment *string
+	ID      int64
+}
+
+// Leave out all three when the payment was written down by mistake.
+func (q *Queries) SetReservationPayment(ctx context.Context, arg SetReservationPaymentParams) error {
+	_, err := q.db.Exec(ctx, setReservationPayment,
+		arg.PaidAt,
+		arg.PaidBy,
+		arg.Payment,
 		arg.ID,
 	)
+	return err
+}
+
+const setReservationPrice = `-- name: SetReservationPrice :exec
+UPDATE reservations
+SET price = $1, price_set_by = $2, version = version + 1
+WHERE id = $3
+`
+
+type SetReservationPriceParams struct {
+	Price      int64
+	PriceSetBy *int64
+	ID         int64
+}
+
+func (q *Queries) SetReservationPrice(ctx context.Context, arg SetReservationPriceParams) error {
+	_, err := q.db.Exec(ctx, setReservationPrice, arg.Price, arg.PriceSetBy, arg.ID)
 	return err
 }
 

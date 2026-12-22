@@ -37,3 +37,7 @@ RETURNING id;
 DELETE FROM closings
 WHERE id = $1
 RETURNING *;
+
+-- name: EditReservationFee :exec
+UPDATE reservation_settings
+SET fee = $1;

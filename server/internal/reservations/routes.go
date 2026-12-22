@@ -12,6 +12,8 @@ import (
 // Register adds the routes for managing reservations and their settings.
 func (s *Service) Register(api huma.API) {
 	s.registerSettings(api)
+	s.registerBartenders(api)
+	s.registerPayments(api)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "list-reservations",

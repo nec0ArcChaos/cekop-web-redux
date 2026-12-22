@@ -16,7 +16,7 @@ type ReservationMessages struct {
 }
 
 // What a reservation that has been confirmed can fill in.
-const knownDetails = "{nama}, {nomor}, {alamat}, {cerita}, {tanggal}, {jam}, {menu}"
+const knownDetails = "{nama}, {nomor}, {alamat}, {cerita}, {tanggal}, {jam}, {menu}, {harga}"
 
 // clean returns the messages as they will be saved. It refuses braces around
 // anything else than what can be filled in, because customers would see those.
