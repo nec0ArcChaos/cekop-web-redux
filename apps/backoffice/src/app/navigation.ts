@@ -7,6 +7,7 @@ import {
   ReceiptText,
   UserRound,
   UsersRound,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type { ComponentType } from "react";
@@ -44,6 +45,12 @@ const navigation: NavigationItem[] = [
     label: "Laporan",
     icon: ChartColumnBig,
     permission: "sales_reports",
+  },
+  {
+    to: "/pengeluaran",
+    label: "Pengeluaran",
+    icon: Wallet,
+    permission: "finance",
   },
   {
     to: "/karyawan",

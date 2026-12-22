@@ -1,0 +1,17 @@
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* The file input inside is hidden, so the label shows where the focus is. */
+.buttons label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.list {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+}

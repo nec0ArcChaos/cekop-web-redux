@@ -7,6 +7,11 @@ import { CategoryPage } from "../features/categories/category-page.tsx";
 import { AddEmployeePage } from "../features/employees/add-employee-page.tsx";
 import { EmployeePage } from "../features/employees/employee-page.tsx";
 import { EmployeesPage } from "../features/employees/employees-page.tsx";
+import { AddExpensePage } from "../features/expenses/add-expense-page.tsx";
+import { ExpenseCategoriesPage } from "../features/expenses/categories-page.tsx";
+import { ExpensePage } from "../features/expenses/expense-page.tsx";
+import { ExpensesPage } from "../features/expenses/expenses-page.tsx";
+import { ImportExpensesPage } from "../features/expenses/import-expenses-page.tsx";
 import { HomePage } from "../features/home/home-page.tsx";
 import { AddProductPage } from "../features/products/add-product-page.tsx";
 import { EditProductPage } from "../features/products/edit-product-page.tsx";
@@ -81,6 +86,19 @@ export const routes: RouteObject[] = [
           {
             element: <RequirePermission permission="sales_reports" />,
             children: [{ path: "/laporan", element: <ReportPage /> }],
+          },
+          {
+            element: <RequirePermission permission="finance" />,
+            children: [
+              { path: "/pengeluaran", element: <ExpensesPage /> },
+              { path: "/pengeluaran/baru", element: <AddExpensePage /> },
+              { path: "/pengeluaran/impor", element: <ImportExpensesPage /> },
+              {
+                path: "/pengeluaran/kategori",
+                element: <ExpenseCategoriesPage />,
+              },
+              { path: "/pengeluaran/:id", element: <ExpensePage /> },
+            ],
           },
           {
             element: <RequirePermission permission="reservations" />,

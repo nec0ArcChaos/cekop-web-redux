@@ -11,6 +11,7 @@ import (
 
 	"ceritakopi/server/internal/auth"
 	"ceritakopi/server/internal/employees"
+	"ceritakopi/server/internal/expenses"
 	"ceritakopi/server/internal/products"
 	"ceritakopi/server/internal/reservations"
 	"ceritakopi/server/internal/roles"
@@ -44,6 +45,7 @@ func New(db *pgxpool.Pool) huma.API {
 	reservations.NewService(db).Register(api)
 	products.NewService(db).Register(api)
 	sales.NewService(db).Register(api)
+	expenses.NewService(db).Register(api)
 
 	return api
 }

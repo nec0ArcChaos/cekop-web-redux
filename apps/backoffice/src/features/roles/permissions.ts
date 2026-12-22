@@ -27,7 +27,7 @@ const texts: Record<Permission, { label: string; hint: string }> = {
   },
   finance: {
     label: "Keuangan",
-    hint: "Impor penjualan yang diisi manual, tanpa kasir. Adanya di halaman Penjualan, jadi centang itu juga.",
+    hint: "Catat dan impor pengeluaran. Juga impor penjualan yang diisi manual, tanpa kasir: untuk itu centang Penjualan juga.",
   },
   employees: {
     label: "Karyawan",

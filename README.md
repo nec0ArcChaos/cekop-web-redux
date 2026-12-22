@@ -129,7 +129,7 @@ Every variant has a code, such as `M-0012`. It comes from the variant's id, so i
 
 ### Excel files
 
-Menus and sales, and later expenses, move between the apps as `.xlsx` files. Each kind of file is described once in `packages/excel`, with its columns and the text of its sheet **Petunjuk**. Exporting, the empty template and importing all use that description, so they always match. To add a kind of file, add a description like `packages/excel/src/menu.ts`. A file with more than one sheet of data, like the sales file, is written with `writeBook`.
+Menus, sales and expenses move between the apps as `.xlsx` files. Each kind of file is described once in `packages/excel`, with its columns and the text of its sheet **Petunjuk**. Exporting, the empty template and importing all use that description, so they always match. To add a kind of file, add a description like `packages/excel/src/menu.ts`. A file with more than one sheet of data, like the sales file, is written with `writeBook`.
 
 The files are written and read by our own small code on top of [fflate](https://github.com/101arrowz/fflate), which only zips. Text is always written as text, so a cell that starts with `=` is never a formula. A file is checked completely before anything is saved, and every mistake names its row and column.
 
@@ -161,6 +161,17 @@ The page **Laporan** is for whoever has **Laporan penjualan**. It shows the inco
 Days that nobody imported are marked in the graph and listed above it, because they make the numbers smaller than they were. Closed days are not counted as missing.
 
 **Unduh untuk Excel** downloads the menu list as a CSV file. Text that a spreadsheet would read as a formula is saved as plain text.
+
+### Expenses
+
+The page **Pengeluaran** (`apps/backoffice/src/features/expenses`, `server/internal/expenses`) keeps what the café and the reservations spend, such as ingredients, water, electricity and salaries. Each expense has a date, the part of the business that pays it (**Kafe** or **Reservasi**), a category, a description that can be empty, and an amount. There are no recipes or stock: ingredients are an expense like any other. The date can be today at the latest.
+
+- **Catat pengeluaran** adds them one by one. The form keeps the date, the part and the category for the next one.
+- **Impor** adds many at once from an Excel file, from the empty template or from **Unduh bulan ini**. The back office shows what the file would add before anything is saved. A row that is exactly the same as an expense that is already there is skipped, so a file can be imported again after rows were added to it. A category that does not exist yet is added.
+- **Kategori** starts with Bahan baku, Air, Listrik, Gaji, Sewa and Lainnya. Categories can be added and renamed, and deleted as long as no expense has them.
+- An expense is never changed or deleted. A wrong one is cancelled with a reason, and a new one is added. What was cancelled no longer counts, but it stays on the page of its month.
+
+Only owners and whoever has the permission **Keuangan** open the page. Every change is in the change log.
 
 ### POS
 

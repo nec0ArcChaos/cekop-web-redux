@@ -433,6 +433,248 @@
         ],
         "type": "object"
       },
+      "Expense": {
+        "additionalProperties": false,
+        "properties": {
+          "addedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "addedBy": {
+            "description": "Name of the employee who wrote it down",
+            "type": "string"
+          },
+          "amount": {
+            "description": "In rupiah",
+            "format": "int64",
+            "type": "integer"
+          },
+          "cancelled": {
+            "$ref": "#/components/schemas/ExpenseCancelled",
+            "description": "Missing unless it no longer counts"
+          },
+          "category": {
+            "type": "string"
+          },
+          "categoryId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "description": "Can be empty",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unit": {
+            "enum": [
+              "cafe",
+              "reservations"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "description": "Goes up with every change. Send it along to make the next one",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "date",
+          "unit",
+          "categoryId",
+          "category",
+          "description",
+          "amount",
+          "addedBy",
+          "addedAt"
+        ],
+        "type": "object"
+      },
+      "ExpenseCancellation": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "version": {
+            "description": "Of the expense as the user saw it",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ExpenseCancelled": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "at",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ExpenseCategory": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "used": {
+            "description": "How many expenses have it, also cancelled ones. Only a category that is not used can be deleted",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "used"
+        ],
+        "type": "object"
+      },
+      "ExpenseCategoryInput": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 50,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "ExpenseImport": {
+        "additionalProperties": false,
+        "properties": {
+          "dryRun": {
+            "description": "Only say what would be saved, and save nothing",
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseRow"
+            },
+            "maxItems": 2000,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "type": "object"
+      },
+      "ExpenseInput": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "In rupiah",
+            "format": "int64",
+            "maximum": 10000000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "categoryId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "date": {
+            "description": "When it was paid. Today at the latest",
+            "format": "date",
+            "type": "string"
+          },
+          "description": {
+            "description": "Such as \"Susu 10 liter\". Can be empty",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "cafe",
+              "reservations"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "unit",
+          "categoryId",
+          "amount"
+        ],
+        "type": "object"
+      },
+      "ExpenseRow": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "In rupiah",
+            "format": "int64",
+            "maximum": 10000000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "category": {
+            "description": "A category that does not exist yet is added",
+            "maxLength": 50,
+            "type": "string"
+          },
+          "date": {
+            "description": "Such as 2026-12-20",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "cafe",
+              "reservations"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "unit",
+          "category",
+          "amount"
+        ],
+        "type": "object"
+      },
       "FieldError": {
         "additionalProperties": false,
         "properties": {
@@ -526,6 +768,43 @@
           "total",
           "unknown",
           "unchanged"
+        ],
+        "type": "object"
+      },
+      "ImportedExpenses": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "description": "How many rows are new",
+            "format": "int64",
+            "type": "integer"
+          },
+          "newCategories": {
+            "description": "Categories that are added for the file",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "skipped": {
+            "description": "The rows that are there already, counted from 0",
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "total": {
+            "description": "What the new rows add up to, in rupiah",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added",
+          "total",
+          "skipped",
+          "newCategories"
         ],
         "type": "object"
       },
@@ -2591,6 +2870,365 @@
           }
         },
         "summary": "Replace an employee's password with a temporary one"
+      }
+    },
+    "/expense-categories": {
+      "get": {
+        "operationId": "list-expense-categories",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExpenseCategory"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the expense categories"
+      },
+      "post": {
+        "operationId": "add-expense-category",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseCategoryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseCategory"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add an expense category"
+      }
+    },
+    "/expense-categories/{id}": {
+      "delete": {
+        "operationId": "delete-expense-category",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete an expense category that no expense has"
+      },
+      "put": {
+        "description": "The expenses that have it keep it, with the new name.",
+        "operationId": "rename-expense-category",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseCategoryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Rename an expense category"
+      }
+    },
+    "/expenses": {
+      "get": {
+        "operationId": "list-expenses",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day",
+            "explode": false,
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "The last day",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Expense"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the expenses from one date to another, the newest first"
+      },
+      "post": {
+        "operationId": "add-expense",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Expense"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Write down an expense"
+      }
+    },
+    "/expenses/import": {
+      "post": {
+        "description": "Rows that are exactly the same as an expense that is there already are skipped.",
+        "operationId": "import-expenses",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedExpenses"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add the expenses of a file"
+      }
+    },
+    "/expenses/{id}": {
+      "get": {
+        "operationId": "get-expense",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Expense"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get an expense"
+      }
+    },
+    "/expenses/{id}/cancellation": {
+      "put": {
+        "description": "It is kept, with the reason, and no longer counts.",
+        "operationId": "cancel-expense",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseCancellation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Expense"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Cancel an expense that was wrong"
       }
     },
     "/login": {

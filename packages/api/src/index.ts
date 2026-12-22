@@ -58,6 +58,14 @@ export type CashierKeyInput = Schemas["CashierKeyInput"];
 export type SalesCancellation = Schemas["SalesCancellation"];
 export type Report = Schemas["Report"];
 export type ItemTotal = Schemas["ItemTotal"];
+export type Expense = Schemas["Expense"];
+export type ExpenseUnit = Expense["unit"];
+export type ExpenseInput = Schemas["ExpenseInput"];
+export type ExpenseCancellation = Schemas["ExpenseCancellation"];
+export type ExpenseCategory = Schemas["ExpenseCategory"];
+export type ExpenseCategoryInput = Schemas["ExpenseCategoryInput"];
+export type ExpenseRow = Schemas["ExpenseRow"];
+export type ImportedExpenses = Schemas["ImportedExpenses"];
 
 /** Use it through `call`, for example `call(api.GET("/me"))`. */
 export const api = createClient<paths>({ baseUrl: `${location.origin}/api` });

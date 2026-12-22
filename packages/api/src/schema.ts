@@ -178,6 +178,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/expense-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the expense categories */
+        get: operations["list-expense-categories"];
+        put?: never;
+        /** Add an expense category */
+        post: operations["add-expense-category"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/expense-categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename an expense category
+         * @description The expenses that have it keep it, with the new name.
+         */
+        put: operations["rename-expense-category"];
+        post?: never;
+        /** Delete an expense category that no expense has */
+        delete: operations["delete-expense-category"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the expenses from one date to another, the newest first */
+        get: operations["list-expenses"];
+        put?: never;
+        /** Write down an expense */
+        post: operations["add-expense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/expenses/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add the expenses of a file
+         * @description Rows that are exactly the same as an expense that is there already are skipped.
+         */
+        post: operations["import-expenses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get an expense */
+        get: operations["get-expense"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/expenses/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cancel an expense that was wrong
+         * @description It is kept, with the reason, and no longer counts.
+         */
+        put: operations["cancel-expense"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/login": {
         parameters: {
             query?: never;
@@ -943,6 +1057,99 @@ export interface components {
              */
             status: number;
         };
+        Expense: {
+            /** Format: date-time */
+            addedAt: string;
+            /** @description Name of the employee who wrote it down */
+            addedBy: string;
+            /**
+             * Format: int64
+             * @description In rupiah
+             */
+            amount: number;
+            /** @description Missing unless it no longer counts */
+            cancelled?: components["schemas"]["ExpenseCancelled"];
+            category: string;
+            /** Format: int64 */
+            categoryId: number;
+            /** Format: date */
+            date: string;
+            /** @description Can be empty */
+            description: string;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            unit: "cafe" | "reservations";
+            /**
+             * Format: int32
+             * @description Goes up with every change. Send it along to make the next one
+             */
+            version: number;
+        };
+        ExpenseCancellation: {
+            reason: string;
+            /**
+             * Format: int32
+             * @description Of the expense as the user saw it
+             */
+            version: number;
+        };
+        ExpenseCancelled: {
+            /** Format: date-time */
+            at: string;
+            by: string;
+            reason: string;
+        };
+        ExpenseCategory: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /**
+             * Format: int64
+             * @description How many expenses have it, also cancelled ones. Only a category that is not used can be deleted
+             */
+            used: number;
+        };
+        ExpenseCategoryInput: {
+            name: string;
+        };
+        ExpenseImport: {
+            /** @description Only say what would be saved, and save nothing */
+            dryRun?: boolean;
+            rows: components["schemas"]["ExpenseRow"][];
+        };
+        ExpenseInput: {
+            /**
+             * Format: int64
+             * @description In rupiah
+             */
+            amount: number;
+            /** Format: int64 */
+            categoryId: number;
+            /**
+             * Format: date
+             * @description When it was paid. Today at the latest
+             */
+            date: string;
+            /** @description Such as "Susu 10 liter". Can be empty */
+            description?: string;
+            /** @enum {string} */
+            unit: "cafe" | "reservations";
+        };
+        ExpenseRow: {
+            /**
+             * Format: int64
+             * @description In rupiah
+             */
+            amount: number;
+            /** @description A category that does not exist yet is added */
+            category: string;
+            /** @description Such as 2026-12-20 */
+            date: string;
+            description?: string;
+            /** @enum {string} */
+            unit: "cafe" | "reservations";
+        };
         FieldError: {
             /** @description Ready to show next to the field */
             message: string;
@@ -977,6 +1184,22 @@ export interface components {
             unchanged: boolean;
             /** @description Codes that the menu does not have. Those items keep the name in the file */
             unknown: string[];
+        };
+        ImportedExpenses: {
+            /**
+             * Format: int64
+             * @description How many rows are new
+             */
+            added: number;
+            /** @description Categories that are added for the file */
+            newCategories: string[];
+            /** @description The rows that are there already, counted from 0 */
+            skipped: number[];
+            /**
+             * Format: int64
+             * @description What the new rows add up to, in rupiah
+             */
+            total: number;
         };
         ItemTotal: {
             /** @description Empty if the menu has no item with that code */
@@ -1999,6 +2222,295 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TemporaryLogin"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "list-expense-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseCategory"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "add-expense-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseCategoryInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseCategory"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "rename-expense-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseCategoryInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "delete-expense-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "list-expenses": {
+        parameters: {
+            query: {
+                from: string;
+                /** @description The last day */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "add-expense": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "import-expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseImport"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportedExpenses"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "get-expense": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "cancel-expense": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseCancellation"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"];
                 };
             };
             /** @description Error */

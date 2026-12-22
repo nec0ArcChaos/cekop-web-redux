@@ -67,6 +67,27 @@ type Employee struct {
 	PasswordTemporary bool
 }
 
+type Expense struct {
+	ID           int64
+	Day          time.Time
+	Unit         string
+	CategoryID   int64
+	Description  string
+	Amount       int64
+	AddedBy      int64
+	AddedAt      time.Time
+	CancelledBy  *int64
+	CancelledAt  *time.Time
+	CancelReason *string
+	Version      int32
+}
+
+type ExpenseCategory struct {
+	ID        int64
+	Name      string
+	CreatedAt time.Time
+}
+
 type Product struct {
 	ID         int64
 	CategoryID int64
