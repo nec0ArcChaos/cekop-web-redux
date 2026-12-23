@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- The dark blue of Cerita Kopi, also capacitor.config.js and global.css. -->
+    <color name="splash_background">#14275A</color>
+</resources>

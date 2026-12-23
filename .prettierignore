@@ -1,6 +1,9 @@
 pnpm-lock.yaml
 ex-resource/
 
+# Gradle, and what Capacitor copies in
+apps/pos/android/
+
 # Written by "pnpm generate"
 packages/api/openapi.json
 packages/api/src/schema.ts

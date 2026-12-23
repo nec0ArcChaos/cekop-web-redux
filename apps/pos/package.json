@@ -1,17 +1,21 @@
 {
   "name": "pos",
   "private": true,
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "apk": "pnpm build && cap sync android && node scripts/android.mjs apk",
+    "apk:key": "node scripts/android.mjs key",
+    "android": "pnpm build && cap sync android && node scripts/android.mjs install"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "9.0.0",
+    "@capacitor/android": "9.2.0",
     "@capacitor/core": "9.2.0",
     "@cerita-kopi/excel": "workspace:*",
     "@cerita-kopi/ui": "workspace:*",
@@ -22,6 +26,7 @@
     "react-router": "8.5.4"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.15",
@@ -35,8 +40,6 @@
     "sql.js": "1.17.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
-    "vite-plugin-pwa": "2.0.0",
-    "vitest": "5.1.2",
-    "workbox-window": "^7.4.1"
+    "vitest": "5.1.2"
   }
 }

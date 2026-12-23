@@ -1,0 +1,19 @@
+# Written by Gradle and Android Studio
+.gradle/
+.kotlin/
+build/
+.idea/
+*.iml
+local.properties
+captures/
+
+# Written by `cap sync` from the web app and capacitor.config.js
+app/src/main/assets/public
+app/src/main/assets/capacitor.config.json
+app/src/main/assets/capacitor.plugins.json
+app/src/main/res/xml/config.xml
+capacitor-cordova-android-plugins
+
+# The release key stays outside the repo, see README.md.
+*.jks
+*.keystore

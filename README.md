@@ -6,7 +6,7 @@ The public website, back office and point of sale for Cerita Kopi. The back offi
 | ----------------- | ----------------------------------------------------- | ----------------------------- |
 | `apps/landing`    | Public website, exported as static files (Next.js)    | http://localhost:3000         |
 | `apps/backoffice` | Back office (React, Vite)                             | http://localhost:5173/office/ |
-| `apps/pos`        | Point of sale, installed on a tablet (React, Vite)    | http://localhost:5174/pos/    |
+| `apps/pos`        | Point of sale, an Android app (React, Capacitor)      | http://localhost:5174/        |
 | `server`          | API, and the only program that connects to PostgreSQL | http://localhost:8080         |
 | `packages/api`    | API client for the back office                        |                               |
 | `packages/ui`     | Buttons, forms and colors that both apps use          |                               |
@@ -17,6 +17,7 @@ The public website, back office and point of sale for Cerita Kopi. The back offi
 - Node.js 24 and pnpm 12
 - Go 1.27
 - Docker Desktop, for PostgreSQL
+- For the POS app only: a JDK and the Android SDK, see [Building the app](#building-the-app)
 
 ## First-time setup
 
@@ -185,11 +186,52 @@ The graph shows the profit of each day or month, with a loss below the line in a
 
 ### POS
 
-The POS is a website that can be installed as an app, for one tablet in the café. It does not use the server or the internet: its accounts, menu, orders and cash counts are only on the tablet, in IndexedDB (`apps/pos/src/features/storage`). Removing the app or clearing its data loses them, so the POS asks the browser to keep its storage, and reminds staff to make a backup. Set the tablet to take the time from the network, because the POS dates orders with its clock.
+The POS is an Android app for one tablet in the café, made with [Capacitor](https://capacitorjs.com). It does not use the server or the internet: its accounts, menu, orders and cash counts are only on the tablet, in a SQLite database inside the app (`apps/pos/src/features/storage`). Set the tablet to take the time from the network, because the POS dates orders with its clock.
 
-After the first visit the pages stay on the tablet, so the app also opens without internet. When there is a new version, it shows **Perbarui**, and nothing changes until someone taps it. `pnpm dev:pos` leaves this out. To try it, run `pnpm --filter pos build` and then `pnpm --filter pos preview`.
+- Installing a new version over the old one keeps the data. Uninstalling the app, or clearing its storage in the Android settings, removes it, so the POS reminds staff to make a backup.
+- Android does not back the app up to Google Drive or copy it to a new phone (`apps/pos/android/app/src/main/AndroidManifest.xml`). Moving to another tablet goes through a backup file of the POS.
+- The app has no permission to use the internet.
+- `pnpm dev:pos` shows the same pages in a browser, for working on them. There the database is [sql.js](https://sql.js.org), kept in the browser (`storage/browser-database.ts`).
+- **Data** shows the version, which is `version` in `apps/pos/package.json`.
 
-Once the POS is on the internet over HTTPS, its address can be turned into an Android app (APK). Keep the signing key of the APK in a safe place outside this repository, because an update needs the same key. The pages themselves update without a new APK.
+#### Building the app
+
+Once per computer:
+
+1. Install a JDK, version 21 or later, and set `JAVA_HOME` to it.
+2. Install the Android SDK, with [Android Studio](https://developer.android.com/studio) or only its [command-line tools](https://developer.android.com/studio#command-line-tools-only). For the latter, unzip them as `cmdline-tools/latest` in the SDK folder, `%LOCALAPPDATA%\Android\Sdk` on Windows, and add the rest:
+
+   ```sh
+   android --no-metrics sdk install platform-tools platforms/android-37.0 build-tools/37.0.0
+   ```
+
+   The scripts look for the SDK where Android Studio puts it. For another place, set `ANDROID_HOME`.
+
+3. Make the key that signs the app. Do this on one computer only, and copy the result to another one that builds the app.
+
+   ```sh
+   pnpm --filter pos apk:key
+   ```
+
+   It writes `kasir-release.jks` and `kasir-release.properties`, with a random password, to the folder `.cerita-kopi` in your home folder, outside this repository. **Keep a copy of that folder in a safe place.** Android only installs a new version over the old one when the same key signed it. Without the key, the app has to be removed first, and its data with it.
+
+To build the app:
+
+```sh
+pnpm apk:pos
+```
+
+This builds the pages, copies them into the Android project in `apps/pos/android` (`cap sync`), and writes `apps/pos/release/kasir-cerita-kopi-<version>.apk`. Raise `version` in `apps/pos/package.json` for each new version, because Android does not install an older version over a newer one.
+
+To install it, copy the APK to the tablet, for example with a USB cable or Google Drive, and open it there. The first time, Android asks to allow installing apps from that file manager or browser, and Google Play Protect may offer to scan the app. The icon on the home screen is called **Kasir**.
+
+To try a change on a phone, turn on **USB debugging** in its developer options, connect it, and run:
+
+```sh
+pnpm --filter pos android
+```
+
+That installs **Kasir (dev)**, which sits next to the real app with data of its own. Chrome on the computer shows its pages and console at `chrome://inspect`.
 
 #### Accounts
 
@@ -199,7 +241,7 @@ The first time the POS opens, it asks for an admin account and shows a recovery 
 - Passwords and the recovery code are kept as PBKDF2 hashes (SHA-256, 600,000 iterations). Five wrong passwords in a row pause the login for 30 seconds.
 - An admin who forgot their password logs in again with the recovery code, which then gets replaced. An admin can also make a new code. A barista who forgot gets a new password from an admin.
 - An admin cannot change their own role or switch off their own account, so there is always an admin.
-- Someone with the tablet and the browser's developer tools can still read and change the data. The login keeps colleagues apart. It does not protect against that.
+- Someone who gets at the files of the app, for example on a rooted tablet, can still read and change the data. The login keeps colleagues apart. It does not protect against that.
 
 #### Menu
 
@@ -233,7 +275,7 @@ On the page **Kas**, staff count the money in the drawer before the first sale o
 
 The POS signs every file, so the back office can tell when someone changed a number:
 
-- When the POS first needs it, it makes a cashier key: ECDSA P-256 with SHA-256, in WebCrypto. The private half cannot be read, also not by the app, and stays in IndexedDB on this tablet. It is not in a backup.
+- When the POS first needs it, it makes a cashier key: ECDSA P-256 with SHA-256, in WebCrypto. The private half stays in the database on this tablet, and only signing reads it. It is not in a backup, and Android does not back up the app either.
 - **Data** > **Kunci kasir** shows its code, such as `1A2B-3C4D-5E6F-7A8B`, and downloads the public half as `kunci-kasir-….json`, to register once in the back office (see [Sales](#sales)). Another tablet has another key.
 - What gets signed is a short text that `signedText` makes from the numbers and the codes of the menu, not the file itself. Opening and saving the file in Excel keeps it valid, while a changed number does not. Names are not signed, because the back office finds menus by code.
 - The signature is in the column **Tanda tangan**, in base64: the 32 bytes of r and then of s.
@@ -292,7 +334,7 @@ The logo is drawn as vectors, so it stays sharp at any size. Its blue, `#3673c4`
 - `app/icon.svg`: browser tab
 - `app/apple-icon.png` (180 × 180): phone home screen
 
-The back office and the POS use `packages/ui/src/logo.svg`. The browser tab of the back office has `apps/backoffice/public/favicon.svg`.
+The back office and the POS use `packages/ui/src/logo.svg`. The browser tab of the back office has `apps/backoffice/public/favicon.svg`. The icon of the POS app has the people of the same drawing, on white, in `apps/pos/android/app/src/main/res/drawable/ic_launcher_foreground.xml`. Its splash screen is the dark blue `#14275a`.
 
 ### Publishing
 

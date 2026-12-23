@@ -13,6 +13,7 @@
     "dev:landing": "pnpm --filter landing dev",
     "dev:backoffice": "pnpm --filter backoffice dev",
     "dev:pos": "pnpm --filter pos dev",
+    "apk:pos": "pnpm --filter pos apk",
     "dev:server": "go -C server run ./cmd/server -env ../.env",
     "preview:landing": "pnpm --filter landing preview",
     "deploy:landing": "pnpm --filter landing run deploy",

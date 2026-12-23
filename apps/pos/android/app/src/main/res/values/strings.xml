@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- In the Android settings. -->
+    <string name="app_name">Kasir Cerita Kopi</string>
+    <!-- Under the icon, where a long name is cut off. -->
+    <string name="title_activity_main">Kasir</string>
+    <string name="package_name">com.ceritakopi.kasir</string>
+    <string name="custom_url_scheme">com.ceritakopi.kasir</string>
+</resources>

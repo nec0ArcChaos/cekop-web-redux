@@ -6,6 +6,7 @@ import { useNavigate } from "react-router";
 import { Page, Section } from "../../components/page.tsx";
 import { formatLongMoment } from "../../lib/moments.ts";
 import { saveFile } from "../../lib/save-file.ts";
+import { appVersion } from "../../app/version.ts";
 import { isAdmin, useAccount } from "../accounts/session.ts";
 import {
   cashierKeyQuery,
@@ -26,6 +27,7 @@ export function DataPage() {
       <BackupSection />
       {admin && <RestoreSection />}
       {admin && <KeySection />}
+      <p className={styles.small}>Kasir Cerita Kopi versi {appVersion}</p>
     </Page>
   );
 }

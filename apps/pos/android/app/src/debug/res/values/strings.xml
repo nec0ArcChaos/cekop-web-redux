@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The debug build sits next to the real app, so it needs another name. -->
+<resources>
+    <string name="app_name">Kasir (dev)</string>
+    <string name="title_activity_main">Kasir (dev)</string>
+</resources>

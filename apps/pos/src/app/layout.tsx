@@ -12,6 +12,7 @@ import {
   useLogOut,
 } from "../features/accounts/session.ts";
 import styles from "./layout.module.css";
+import { DarkTop } from "./system-bar-icons.tsx";
 
 export function Layout() {
   const account = useAccount();
@@ -28,6 +29,7 @@ export function Layout() {
   return (
     <div className={styles.layout}>
       <header className={styles.bar} data-theme="dark">
+        <DarkTop />
         <Logo />
         <nav className={styles.pages} aria-label="Halaman">
           <NavLink to="/">Kasir</NavLink>

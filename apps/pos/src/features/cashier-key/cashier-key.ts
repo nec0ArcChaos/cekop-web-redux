@@ -5,7 +5,8 @@ import { inOneStep, withStorage } from "../storage/storage.ts";
 /**
  * Signs the sales files of this tablet, so that the back office can tell when
  * someone changed one. The private key never leaves the tablet: it is not in a
- * backup or any other file. A new tablet gets its own.
+ * backup or any other file, and Android does not back up the app either (see
+ * android/app/src/main/AndroidManifest.xml). A new tablet gets its own.
  */
 export type CashierKey = {
   /** Such as "1A2B-3C4D-5E6F-7A8B", for people to compare. */
