@@ -44,15 +44,11 @@ const count = (
 });
 
 async function seed(counts: CashRecord[] = []) {
-  await withStorage((storage) =>
-    inOneStep(storage, ["orders", "counts"], async (step) => {
-      await step
-        .objectStore("orders")
-        .put(paid(6, { method: "cash", received: 50_000 }));
-      await step.objectStore("orders").put(paid(7, { method: "qris" }));
-      for (const one of counts) await step.objectStore("counts").put(one);
-    }),
-  );
+  await inOneStep(async (step) => {
+    await step.put("orders", paid(6, { method: "cash", received: 50_000 }));
+    await step.put("orders", paid(7, { method: "qris" }));
+    for (const one of counts) await step.put("counts", one);
+  });
 }
 
 beforeEach(async () => {
@@ -67,11 +63,9 @@ async function openPage() {
 
 /** The oldest first. */
 const savedCounts = async () =>
-  (
-    await withStorage((storage) =>
-      storage.getAllFromIndex("counts", "day", day()),
-    )
-  ).sort((a, b) => a.at.getTime() - b.at.getTime());
+  (await withStorage((storage) => storage.where("counts", "day", day()))).sort(
+    (a, b) => a.at.getTime() - b.at.getTime(),
+  );
 
 const tap = async (name: string | RegExp) =>
   userEvent.click(await screen.findByRole("button", { name }));

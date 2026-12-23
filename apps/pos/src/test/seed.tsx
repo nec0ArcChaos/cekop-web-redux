@@ -6,7 +6,7 @@ import { createQueryClient } from "../app/query-client.ts";
 import type { Profile } from "../features/accounts/accounts.ts";
 import { hide, type Secret } from "../features/accounts/secrets.ts";
 import { saveMenu, setSoldOut, type MenuItem } from "../features/menu/menu.ts";
-import { inOneStep, withStorage } from "../features/storage/storage.ts";
+import { inOneStep } from "../features/storage/storage.ts";
 
 export const PASSWORD = "kopi susu panas";
 
@@ -38,13 +38,11 @@ export async function seedAccounts(
 ) {
   secret ??= hide(PASSWORD);
   const password = await secret;
-  await withStorage((storage) =>
-    inOneStep(storage, ["accounts", "state"], async (step) => {
-      for (const account of accounts)
-        await step.objectStore("accounts").put({ ...account, password });
-      if (loggedIn) await step.objectStore("state").put(loggedIn.id, "session");
-    }),
-  );
+  await inOneStep(async (step) => {
+    for (const account of accounts)
+      await step.put("accounts", { ...account, password });
+    if (loggedIn) await step.setState("session", loggedIn.id);
+  });
 }
 
 const item = (

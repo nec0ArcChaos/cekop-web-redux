@@ -1,6 +1,6 @@
 import { itemName } from "@cerita-kopi/ui/menu/item-name.ts";
 import { queryOptions } from "@tanstack/react-query";
-import { inOneStep, readState, withStorage } from "../storage/storage.ts";
+import { inOneStep, readState } from "../storage/storage.ts";
 
 /** One row of the menu file of the back office. */
 export type MenuItem = {
@@ -63,28 +63,20 @@ export function listChoices(
 
 /** What has run out stays so, as long as the new menu still has it. */
 export const saveMenu = (menu: Menu) =>
-  withStorage((storage) =>
-    inOneStep(storage, ["state"], async (step) => {
-      const codes = new Set(menu.items.map(({ code }) => code));
-      const soldOut = ((await step.objectStore("state").get("soldOut")) ??
-        []) as string[];
-      await step.objectStore("state").put(menu, "menu");
-      await step.objectStore("state").put(
-        soldOut.filter((code) => codes.has(code)),
-        "soldOut",
-      );
-    }),
-  );
+  inOneStep(async (step) => {
+    const codes = new Set(menu.items.map(({ code }) => code));
+    const soldOut = (await step.state("soldOut")) ?? [];
+    await step.setState("menu", menu);
+    await step.setState(
+      "soldOut",
+      soldOut.filter((code) => codes.has(code)),
+    );
+  });
 
 /** It stays so until someone says that there is more again. */
 export const setSoldOut = (code: string, soldOut: boolean) =>
-  withStorage((storage) =>
-    inOneStep(storage, ["state"], async (step) => {
-      const known = ((await step.objectStore("state").get("soldOut")) ??
-        []) as string[];
-      const others = known.filter((one) => one !== code);
-      await step
-        .objectStore("state")
-        .put(soldOut ? [...others, code] : others, "soldOut");
-    }),
-  );
+  inOneStep(async (step) => {
+    const known = (await step.state("soldOut")) ?? [];
+    const others = known.filter((one) => one !== code);
+    await step.setState("soldOut", soldOut ? [...others, code] : others);
+  });

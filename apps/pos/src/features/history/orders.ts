@@ -14,7 +14,7 @@ export const ordersQuery = (day: string) =>
 
 export const listOrders = (day: string) =>
   withStorage(async (storage) =>
-    (await storage.getAllFromIndex("orders", "day", day)).sort(
+    (await storage.where("orders", "day", day)).sort(
       (a, b) => b.madeAt.getTime() - a.madeAt.getTime(),
     ),
   );
@@ -24,37 +24,30 @@ export const listOrders = (day: string) =>
  * screen in the same step, so it cannot be paid twice if the app closes halfway.
  */
 export const savePaid = (paid: Omit<PaidOrder, "number" | "day">) =>
-  withStorage((storage) =>
-    inOneStep(storage, ["orders", "state"], async (step) => {
-      const orders = step.objectStore("orders");
-      const day = dayOf(paid.madeAt);
-      const numbers = (await orders.index("day").getAll(day)).map(
-        ({ number }) => number,
-      );
-      const saved: PaidOrder = {
-        ...paid,
-        day,
-        number: 1 + Math.max(0, ...numbers),
-      };
-      await orders.add(saved);
-      await step
-        .objectStore("state")
-        .put({ order: emptyOrder, paid: saved }, "till");
-      return saved;
-    }),
-  );
+  inOneStep(async (step) => {
+    const day = dayOf(paid.madeAt);
+    const numbers = (await step.where("orders", "day", day)).map(
+      ({ number }) => number,
+    );
+    const saved: PaidOrder = {
+      ...paid,
+      day,
+      number: 1 + Math.max(0, ...numbers),
+    };
+    await step.add("orders", saved);
+    await step.setState("till", { order: emptyOrder, paid: saved });
+    return saved;
+  });
 
 export const saveCancellation = (id: string, cancellation: Cancellation) =>
-  withStorage((storage) =>
-    inOneStep(storage, ["orders"], async (step) => {
-      const order = await step.objectStore("orders").get(id);
-      if (!order) throw new Refusal("Pesanan ini tidak ada.");
-      if (order.cancellation) return;
-      // The page can stay open past the end of the day.
-      if (dayOf(cancellation.at) !== order.day)
-        throw new Refusal(
-          "Pesanan ini dari hari sebelumnya, jadi sudah tidak bisa dibatalkan.",
-        );
-      await step.objectStore("orders").put({ ...order, cancellation });
-    }),
-  );
+  inOneStep(async (step) => {
+    const order = await step.get("orders", id);
+    if (!order) throw new Refusal("Pesanan ini tidak ada.");
+    if (order.cancellation) return;
+    // The page can stay open past the end of the day.
+    if (dayOf(cancellation.at) !== order.day)
+      throw new Refusal(
+        "Pesanan ini dari hari sebelumnya, jadi sudah tidak bisa dibatalkan.",
+      );
+    await step.put("orders", { ...order, cancellation });
+  });

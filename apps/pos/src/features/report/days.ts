@@ -9,15 +9,10 @@ export const daysQuery = queryOptions({
 
 function listDays() {
   return withStorage(async (storage) => {
-    const days = new Set<string>();
-    for (const name of ["orders", "counts"] as const) {
-      const index = storage.transaction(name).store.index("day");
-      let cursor = await index.openKeyCursor(null, "nextunique");
-      while (cursor) {
-        days.add(cursor.key);
-        cursor = await cursor.continue();
-      }
-    }
+    const days = new Set([
+      ...(await storage.days("orders")),
+      ...(await storage.days("counts")),
+    ]);
     return [...days].sort().reverse();
   });
 }

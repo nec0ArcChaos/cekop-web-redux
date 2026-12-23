@@ -46,5 +46,7 @@ export default defineConfig({
     setupFiles: "src/test/setup.ts",
     // Longer than usual, for a computer that is busy with something else.
     testTimeout: 20_000,
+    // The tests use node:sqlite, which Node still calls experimental.
+    execArgv: ["--disable-warning=ExperimentalWarning"],
   },
 });

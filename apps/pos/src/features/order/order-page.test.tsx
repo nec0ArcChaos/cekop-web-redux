@@ -2,6 +2,7 @@ import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { dayOf } from "../../lib/day.ts";
+import { breakDatabase } from "../../test/memory-database.ts";
 import {
   dika,
   openApp,
@@ -166,9 +167,7 @@ test("says so if the device cannot save the order", async () => {
   await tap(/^Tubruk/);
   await tap("Bayar");
   await tap("Uang pas");
-  vi.spyOn(IDBDatabase.prototype, "transaction").mockImplementation(() => {
-    throw new DOMException("", "QuotaExceededError");
-  });
+  breakDatabase();
   await tap("Selesai");
   await screen.findByText(/Penyimpanan di perangkat ini tidak bisa dipakai/);
   expect(screen.queryByRole("heading", { name: /^Pesanan \d/ })).toBeNull();

@@ -24,17 +24,13 @@ export const countsQuery = (day: string) =>
 
 const listCounts = (day: string) =>
   withStorage(async (storage) =>
-    (await storage.getAllFromIndex("counts", "day", day)).sort(
+    (await storage.where("counts", "day", day)).sort(
       (a, b) => a.at.getTime() - b.at.getTime(),
     ),
   );
 
 export const saveCount = (count: CashRecord) =>
-  withStorage((storage) =>
-    inOneStep(storage, ["counts"], (step) =>
-      step.objectStore("counts").add(count),
-    ),
-  );
+  inOneStep((step) => step.add("counts", count));
 
 export const toCashCount = ({ by, ...count }: CashRecord): CashCount => ({
   ...count,

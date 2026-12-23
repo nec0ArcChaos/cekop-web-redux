@@ -1,5 +1,5 @@
 import { Refusal, refuseField } from "@cerita-kopi/ui/refusal.ts";
-import { inOneStep, withStorage } from "../storage/storage.ts";
+import { inOneStep, withStorage, type Storage } from "../storage/storage.ts";
 import {
   fits,
   hide,
@@ -42,7 +42,7 @@ export type Session = { started: boolean; account: Profile | null };
 export const readSession = () =>
   withStorage(async (storage): Promise<Session> => {
     const started = (await storage.count("accounts")) > 0;
-    const id = (await storage.get("state", "session")) as string | undefined;
+    const id = await storage.state("session");
     const account = id ? await storage.get("accounts", id) : undefined;
     return {
       started,
@@ -53,7 +53,7 @@ export const readSession = () =>
 /** Admins first, then by name. */
 export const listAccounts = () =>
   withStorage(async (storage) =>
-    (await storage.getAll("accounts"))
+    (await storage.all("accounts"))
       .map(toProfile)
       .sort(
         (a, b) =>
@@ -75,16 +75,14 @@ export async function startTill(
     password,
   );
   const { code, recovery } = await newRecovery();
-  return withStorage((storage) =>
-    inOneStep(storage, ["accounts", "state"], async (step) => {
-      if ((await step.objectStore("accounts").count()) > 0)
-        throw new Refusal("Kasir ini sudah disiapkan. Masuk dengan akunmu.");
-      await step.objectStore("accounts").add(account);
-      await step.objectStore("state").put(recovery, "recovery");
-      await step.objectStore("state").put(account.id, "session");
-      return { account: toProfile(account), code };
-    }),
-  );
+  return inOneStep(async (step) => {
+    if ((await step.count("accounts")) > 0)
+      throw new Refusal("Kasir ini sudah disiapkan. Masuk dengan akunmu.");
+    await step.add("accounts", account);
+    await step.setState("recovery", recovery);
+    await step.setState("session", account.id);
+    return { account: toProfile(account), code };
+  });
 }
 
 export async function addAccount(
@@ -93,14 +91,12 @@ export async function addAccount(
   by: Profile,
 ) {
   const account = await newAccount(input, password);
-  return withStorage((storage) =>
-    inOneStep(storage, ["accounts"], async (step) => {
-      await requireAdmin(step.objectStore("accounts"), by);
-      await requireFreeUsername(step.objectStore("accounts"), account);
-      await step.objectStore("accounts").add(account);
-      return toProfile(account);
-    }),
-  );
+  return inOneStep(async (step) => {
+    await requireAdmin(step, by);
+    await requireFreeUsername(step, account);
+    await step.add("accounts", account);
+    return toProfile(account);
+  });
 }
 
 export async function changeAccount(
@@ -109,35 +105,31 @@ export async function changeAccount(
   by: Profile,
 ) {
   const changes = clean(input);
-  return withStorage((storage) =>
-    inOneStep(storage, ["accounts"], async (step) => {
-      await requireAdmin(step.objectStore("accounts"), by);
-      const account = await step.objectStore("accounts").get(id);
-      if (!account) throw new Refusal("Akun ini tidak ada.");
-      // Then there is always an admin left.
-      if (id === by.id && (changes.role !== "admin" || !changes.active))
-        throw new Refusal(
-          "Peranmu sendiri tidak bisa diubah, dan akunmu sendiri tidak bisa dinonaktifkan. Minta admin lain.",
-        );
-      const changed = { ...account, ...changes };
-      await requireFreeUsername(step.objectStore("accounts"), changed);
-      await step.objectStore("accounts").put(changed);
-      return toProfile(changed);
-    }),
-  );
+  return inOneStep(async (step) => {
+    await requireAdmin(step, by);
+    const account = await step.get("accounts", id);
+    if (!account) throw new Refusal("Akun ini tidak ada.");
+    // Then there is always an admin left.
+    if (id === by.id && (changes.role !== "admin" || !changes.active))
+      throw new Refusal(
+        "Peranmu sendiri tidak bisa diubah, dan akunmu sendiri tidak bisa dinonaktifkan. Minta admin lain.",
+      );
+    const changed = { ...account, ...changes };
+    await requireFreeUsername(step, changed);
+    await step.put("accounts", changed);
+    return toProfile(changed);
+  });
 }
 
 /** For someone who forgot theirs. */
 export async function setPassword(id: string, password: string, by: Profile) {
   const secret = await hidePassword(password);
-  await withStorage((storage) =>
-    inOneStep(storage, ["accounts"], async (step) => {
-      await requireAdmin(step.objectStore("accounts"), by);
-      const account = await step.objectStore("accounts").get(id);
-      if (!account) throw new Refusal("Akun ini tidak ada.");
-      await step.objectStore("accounts").put({ ...account, password: secret });
-    }),
-  );
+  await inOneStep(async (step) => {
+    await requireAdmin(step, by);
+    const account = await step.get("accounts", id);
+    if (!account) throw new Refusal("Akun ini tidak ada.");
+    await step.put("accounts", { ...account, password: secret });
+  });
 }
 
 export async function changeOwnPassword(
@@ -150,19 +142,16 @@ export async function changeOwnPassword(
   if (!(await fits(current, account.password)))
     throw refuseField("currentPassword", "Password ini salah.");
   const secret = await hidePassword(next, "newPassword");
-  await withStorage((storage) =>
-    inOneStep(storage, ["accounts"], async (step) => {
-      const latest = await step.objectStore("accounts").get(id);
-      if (latest)
-        await step.objectStore("accounts").put({ ...latest, password: secret });
-    }),
-  );
+  await inOneStep(async (step) => {
+    const latest = await step.get("accounts", id);
+    if (latest) await step.put("accounts", { ...latest, password: secret });
+  });
 }
 
 export async function logIn(username: string, password: string) {
   waitAfterFailures();
   const account = await withStorage((storage) =>
-    storage.getFromIndex("accounts", "username", normalUsername(username)),
+    storage.find("accounts", "username", normalUsername(username)),
   );
   if (!account || !(await fits(password, account.password))) {
     countFailure();
@@ -173,20 +162,11 @@ export async function logIn(username: string, password: string) {
     throw new Refusal(
       "Akun ini sudah dinonaktifkan. Minta admin mengaktifkannya lagi.",
     );
-  await withStorage((storage) =>
-    inOneStep(storage, ["state"], (step) =>
-      step.objectStore("state").put(account.id, "session"),
-    ),
-  );
+  await inOneStep((step) => step.setState("session", account.id));
   return toProfile(account);
 }
 
-export const logOut = () =>
-  withStorage((storage) =>
-    inOneStep(storage, ["state"], (step) =>
-      step.objectStore("state").delete("session"),
-    ),
-  );
+export const logOut = () => inOneStep((step) => step.removeState("session"));
 
 /**
  * For an admin who forgot their password. The code is used up, so it gives a
@@ -198,9 +178,7 @@ export async function recover(
   password: string,
 ): Promise<WithCode> {
   waitAfterFailures();
-  const recovery = (await withStorage((storage) =>
-    storage.get("state", "recovery"),
-  )) as Secret | undefined;
+  const recovery = await withStorage((storage) => storage.state("recovery"));
   if (!recovery || !(await fits(normalCode(code), recovery))) {
     countFailure();
     throw refuseField("code", "Kode pemulihan ini salah.");
@@ -208,36 +186,33 @@ export async function recover(
   failures = 0;
   const secret = await hidePassword(password, "newPassword");
   const next = await newRecovery();
-  return withStorage((storage) =>
-    inOneStep(storage, ["accounts", "state"], async (step) => {
-      const accounts = step.objectStore("accounts");
-      const account = await accounts
-        .index("username")
-        .get(normalUsername(username));
-      if (account?.role !== "admin")
-        throw refuseField("username", "Tidak ada admin dengan username ini.");
-      const recovered = { ...account, active: true, password: secret };
-      await accounts.put(recovered);
-      await step.objectStore("state").put(next.recovery, "recovery");
-      await step.objectStore("state").put(account.id, "session");
-      return { account: toProfile(recovered), code: next.code };
-    }),
-  );
+  return inOneStep(async (step) => {
+    const account = await step.find(
+      "accounts",
+      "username",
+      normalUsername(username),
+    );
+    if (account?.role !== "admin")
+      throw refuseField("username", "Tidak ada admin dengan username ini.");
+    const recovered = { ...account, active: true, password: secret };
+    await step.put("accounts", recovered);
+    await step.setState("recovery", next.recovery);
+    await step.setState("session", account.id);
+    return { account: toProfile(recovered), code: next.code };
+  });
 }
 
 /** For an admin who lost the old one, which then no longer works. */
 export async function renewRecoveryCode(by: Profile) {
   const { code, recovery } = await newRecovery();
-  await withStorage((storage) =>
-    inOneStep(storage, ["accounts", "state"], async (step) => {
-      await requireAdmin(step.objectStore("accounts"), by);
-      await step.objectStore("state").put(recovery, "recovery");
-    }),
-  );
+  await inOneStep(async (step) => {
+    await requireAdmin(step, by);
+    await step.setState("recovery", recovery);
+  });
   return code;
 }
 
-/** Hides the password before the storage is opened, see `inOneStep`. */
+/** Hides the password first: that takes a second, and the storage waits. */
 async function newAccount(input: AccountInput, password: string) {
   return {
     id: crypto.randomUUID(),
@@ -282,25 +257,17 @@ function clean(input: AccountInput): AccountInput {
   };
 }
 
-/** What the checks below need of the storage. */
-type AccountStore = {
-  get(id: string): Promise<Account | undefined>;
-  index(name: "username"): {
-    get(username: string): Promise<Account | undefined>;
-  };
-};
-
-async function requireAdmin(accounts: AccountStore, by: Profile) {
-  const account = await accounts.get(by.id);
+async function requireAdmin(storage: Storage, by: Profile) {
+  const account = await storage.get("accounts", by.id);
   if (account?.role !== "admin" || !account.active)
     throw new Refusal("Cuma admin yang bisa melakukan ini.");
 }
 
 async function requireFreeUsername(
-  accounts: AccountStore,
+  storage: Storage,
   { id, username }: Pick<Account, "id" | "username">,
 ) {
-  const other = await accounts.index("username").get(username);
+  const other = await storage.find("accounts", "username", username);
   if (other && other.id !== id)
     throw refuseField("username", "Username ini sudah dipakai.");
 }

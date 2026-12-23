@@ -10,7 +10,7 @@ import {
   seedMenu,
 } from "../../test/seed.tsx";
 import type { PaidOrder } from "../payment/payment.ts";
-import { inOneStep, withStorage } from "../storage/storage.ts";
+import { inOneStep } from "../storage/storage.ts";
 import { listOrders } from "./orders.ts";
 
 const now = new Date();
@@ -43,12 +43,9 @@ const earlier: PaidOrder = {
 beforeEach(async () => {
   await seedAccounts([dika, sari], sari);
   await seedMenu();
-  await withStorage((storage) =>
-    inOneStep(storage, ["orders"], async (step) => {
-      for (const order of [rina, earlier])
-        await step.objectStore("orders").put(order);
-    }),
-  );
+  await inOneStep(async (step) => {
+    for (const order of [rina, earlier]) await step.put("orders", order);
+  });
 });
 
 const heading = (name: string | RegExp) =>

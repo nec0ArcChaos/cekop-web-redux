@@ -26,7 +26,7 @@ import type {
   Payment,
   Person,
 } from "../payment/payment.ts";
-import { inOneStep, withStorage } from "../storage/storage.ts";
+import { inOneStep, withStorage, type State } from "../storage/storage.ts";
 
 /**
  * Everything of the POS, to keep somewhere else and to put back on this or
@@ -58,13 +58,12 @@ export const backupQuery = queryOptions({
 
 function readBackupState() {
   return withStorage(async (storage) => {
-    const last = (await storage.get("state", "lastBackup")) as Date | undefined;
+    const last = await storage.state("lastBackup");
     let since = last;
     if (!since) {
       // Never backed up: since the first day with orders.
-      const index = storage.transaction("orders").store.index("day");
-      const first = await index.openKeyCursor();
-      if (first) since = new Date(`${first.key}T04:00:00+07:00`);
+      const [first] = await storage.days("orders");
+      if (first) since = new Date(`${first}T04:00:00+07:00`);
     }
     const due = !!since && Date.now() - since.getTime() > REMIND_AFTER;
     return { last, since, due };
@@ -73,30 +72,17 @@ function readBackupState() {
 
 export async function makeBackup() {
   const madeAt = new Date();
-  const backup = await withStorage(async (storage): Promise<Backup> => {
-    const step = storage.transaction(["accounts", "orders", "counts", "state"]);
-    const state = step.objectStore("state");
-    const [accounts, orders, counts, recovery, menu, soldOut, till] =
-      await Promise.all([
-        step.objectStore("accounts").getAll(),
-        step.objectStore("orders").getAll(),
-        step.objectStore("counts").getAll(),
-        state.get("recovery") as Promise<Secret | undefined>,
-        state.get("menu") as Promise<Menu | undefined>,
-        state.get("soldOut") as Promise<string[] | undefined>,
-        state.get("till") as Promise<Till | undefined>,
-      ]);
-    return {
-      madeAt,
-      accounts,
-      recovery,
-      menu,
-      soldOut: soldOut ?? [],
-      till,
-      orders,
-      counts,
-    };
-  });
+  // Nothing else reads or writes meanwhile, see withStorage.
+  const backup = await withStorage(async (storage): Promise<Backup> => ({
+    madeAt,
+    accounts: await storage.all("accounts"),
+    recovery: await storage.state("recovery"),
+    menu: await storage.state("menu"),
+    soldOut: (await storage.state("soldOut")) ?? [],
+    till: await storage.state("till"),
+    orders: await storage.all("orders"),
+    counts: await storage.all("counts"),
+  }));
   const content = JSON.stringify({ type: TYPE, version: VERSION, ...backup });
   return { name: backupName(madeAt), content, madeAt };
 }
@@ -112,48 +98,34 @@ const backupName = (madeAt: Date) =>
   `cadangan-kasir-${stamps.format(madeAt).replace(" ", "-").replace(":", "")}.json`;
 
 export const markBackedUp = (madeAt: Date) =>
-  withStorage((storage) =>
-    inOneStep(storage, ["state"], (step) =>
-      step.objectStore("state").put(madeAt, "lastBackup"),
-    ),
-  );
+  inOneStep((step) => step.setState("lastBackup", madeAt));
 
 /** Replaces all data with the backup. Everyone has to log in again. */
 export const restore = (backup: Backup) =>
-  withStorage((storage) =>
-    inOneStep(
-      storage,
-      ["accounts", "orders", "counts", "state"],
-      async (step) => {
-        const accounts = step.objectStore("accounts");
-        const orders = step.objectStore("orders");
-        const counts = step.objectStore("counts");
-        const state = step.objectStore("state");
-        await Promise.all([accounts.clear(), orders.clear(), counts.clear()]);
-        const keep = <Key extends "recovery" | "menu" | "till">(
-          key: Key,
-          value: Backup[Key],
-        ) => (value ? state.put(value, key) : state.delete(key));
-        await Promise.all([
-          ...backup.accounts.map((account) => accounts.add(account)),
-          ...backup.orders.map((order) => orders.add(order)),
-          ...backup.counts.map((count) => counts.add(count)),
-          keep("recovery", backup.recovery),
-          keep("menu", backup.menu),
-          keep("till", backup.till),
-          state.put(backup.soldOut, "soldOut"),
-          state.put(backup.madeAt, "lastBackup"),
-          state.delete("session"),
-        ]);
-      },
-    ),
-  );
+  inOneStep(async (step) => {
+    await step.clear("accounts");
+    await step.clear("orders");
+    await step.clear("counts");
+    await step.addAll("accounts", backup.accounts);
+    await step.addAll("orders", backup.orders);
+    await step.addAll("counts", backup.counts);
+    const keep = async <Key extends "recovery" | "menu" | "till">(
+      key: Key,
+      value: State[Key] | undefined,
+    ) => (value ? step.setState(key, value) : step.removeState(key));
+    await keep("recovery", backup.recovery);
+    await keep("menu", backup.menu);
+    await keep("till", backup.till);
+    await step.setState("soldOut", backup.soldOut);
+    await step.setState("lastBackup", backup.madeAt);
+    await step.removeState("session");
+  });
 
 /** How many orders on this tablet a restore would lose. */
 export const countLost = (backup: Backup) =>
   withStorage(async (storage) => {
     const kept = new Set(backup.orders.map(({ id }) => id));
-    const here = await storage.getAllKeys("orders");
+    const here = await storage.ids("orders");
     return here.filter((id) => !kept.has(id)).length;
   });
 

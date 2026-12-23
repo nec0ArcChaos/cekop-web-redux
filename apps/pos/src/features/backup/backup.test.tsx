@@ -1,6 +1,5 @@
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, test } from "vitest";
 import { dayOf } from "../../lib/day.ts";
 import { catchDownloads } from "../../test/downloads.ts";
@@ -14,6 +13,7 @@ import {
 import { cashierKey } from "../cashier-key/cashier-key.ts";
 import type { PaidOrder } from "../payment/payment.ts";
 import { inOneStep, settled, withStorage } from "../storage/storage.ts";
+import { emptyDatabase } from "../../test/memory-database.ts";
 import { makeBackup, readBackup } from "./backup.ts";
 
 const DAY = 86_400_000;
@@ -34,24 +34,22 @@ const paid = (number: number, madeAt: Date): PaidOrder => ({
 });
 
 const addOrders = (...orders: PaidOrder[]) =>
-  withStorage((storage) =>
-    inOneStep(storage, ["orders"], async (step) => {
-      for (const order of orders) await step.objectStore("orders").put(order);
-    }),
-  );
+  inOneStep(async (step) => {
+    for (const order of orders) await step.put("orders", order);
+  });
 
 const everything = () =>
   withStorage(async (storage) => ({
-    accounts: await storage.getAll("accounts"),
-    orders: await storage.getAll("orders"),
-    menu: await storage.get("state", "menu"),
+    accounts: await storage.all("accounts"),
+    orders: await storage.all("orders"),
+    menu: await storage.state("menu"),
   }));
 
 /** Starts again with an empty tablet. */
 async function newTablet() {
   cleanup();
   await settled();
-  indexedDB = new IDBFactory();
+  emptyDatabase();
 }
 
 const tap = async (name: string) =>

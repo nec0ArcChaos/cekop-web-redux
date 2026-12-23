@@ -24,7 +24,7 @@ import type { CashRecord } from "../cash/counts.ts";
 import { cashierKey } from "../cashier-key/cashier-key.ts";
 import type { Order } from "../order/order.ts";
 import type { PaidOrder, Payment } from "../payment/payment.ts";
-import { inOneStep, withStorage } from "../storage/storage.ts";
+import { inOneStep } from "../storage/storage.ts";
 
 const yesterday = dayOf(new Date(Date.now() - 86_400_000));
 const at = (time: string) => new Date(`${yesterday}T${time}:00+07:00`);
@@ -117,27 +117,23 @@ const count = (
 beforeEach(async () => {
   await seedAccounts([dika, sari], sari);
   await seedMenu();
-  await withStorage((storage) =>
-    inOneStep(storage, ["orders", "counts"], async (step) => {
-      for (const order of orders) await step.objectStore("orders").put(order);
-      await step.objectStore("counts").put(count("opening", 100_000, "08:00"));
-      await step.objectStore("counts").put(count("closing", 170_500, "22:00"));
-    }),
-  );
+  await inOneStep(async (step) => {
+    for (const order of orders) await step.put("orders", order);
+    await step.put("counts", count("opening", 100_000, "08:00"));
+    await step.put("counts", count("closing", 170_500, "22:00"));
+  });
 });
 
 const textOf = (element: Element) =>
   element.textContent?.replace(/\s+/g, " ").trim();
 
 test("lists the days with sales, the latest first", async () => {
-  await withStorage((storage) =>
-    inOneStep(storage, ["counts"], (step) =>
-      step.objectStore("counts").put({
-        ...count("opening", 50_000, "08:00"),
-        id: "today",
-        day: dayOf(new Date()),
-      }),
-    ),
+  await inOneStep((step) =>
+    step.put("counts", {
+      ...count("opening", 50_000, "08:00"),
+      id: "today",
+      day: dayOf(new Date()),
+    }),
   );
   openApp("/harian");
   const links = await screen.findAllByRole("link", { name: /20/ });
@@ -269,15 +265,13 @@ test("exports a signed file that the back office can check", async () => {
 });
 
 test("says that today is not over yet", async () => {
-  await withStorage((storage) =>
-    inOneStep(storage, ["orders"], (step) =>
-      step.objectStore("orders").put({
-        ...orders[0],
-        id: "today",
-        day: dayOf(new Date()),
-        madeAt: new Date(),
-      }),
-    ),
+  await inOneStep((step) =>
+    step.put("orders", {
+      ...orders[0],
+      id: "today",
+      day: dayOf(new Date()),
+      madeAt: new Date(),
+    }),
   );
   const file = await exportDay(dayOf(new Date()));
   expect((await check(file)).sales.total).toBe(52_500);
