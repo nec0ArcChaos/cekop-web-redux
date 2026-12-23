@@ -179,8 +179,11 @@ test("shows all sales of a day on one receipt", async () => {
 async function exportDay(day: string): Promise<Download> {
   const files = catchDownloads();
   openApp(`/harian/${day}`);
+  const buttons = await screen.findByRole("group", {
+    name: "Ekspor penjualan",
+  });
   await userEvent.click(
-    await screen.findByRole("button", { name: "Ekspor penjualan" }),
+    within(buttons).getByRole("button", { name: "Bagikan" }),
   );
   await screen.findByText(/sudah diunduh/);
   expect(files).toHaveLength(1);
@@ -281,5 +284,5 @@ test("says that today is not over yet", async () => {
 test("says so if a day has no sales", async () => {
   openApp("/harian/2026-01-01");
   await screen.findByText("Belum ada penjualan di tanggal ini.");
-  expect(screen.queryByRole("button", { name: "Ekspor penjualan" })).toBeNull();
+  expect(screen.queryByRole("group", { name: "Ekspor penjualan" })).toBeNull();
 });

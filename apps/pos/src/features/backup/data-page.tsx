@@ -1,11 +1,9 @@
-import { Button } from "@cerita-kopi/ui/button.tsx";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Waiting } from "@cerita-kopi/ui/waiting.tsx";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { Page, Section } from "../../components/page.tsx";
 import { formatLongMoment } from "../../lib/moments.ts";
-import { saveFile } from "../../lib/save-file.ts";
 import { appVersion } from "../../app/version.ts";
 import { isAdmin, useAccount } from "../accounts/session.ts";
 import {
@@ -13,6 +11,7 @@ import {
   keyFile,
   keyFileName,
 } from "../cashier-key/cashier-key.ts";
+import { ExportButtons } from "../files/export-buttons.tsx";
 import { backupQuery, makeBackup, markBackedUp } from "./backup.ts";
 import { RestoreForm } from "./restore-form.tsx";
 import styles from "./backup.module.css";
@@ -35,24 +34,14 @@ export function DataPage() {
 function BackupSection() {
   const queryClient = useQueryClient();
   const state = useQuery(backupQuery);
-  const backUp = useMutation({
-    mutationFn: async () => {
-      const { name, content, madeAt } = await makeBackup();
-      saveFile(name, content, "application/json");
-      await markBackedUp(madeAt);
-      return name;
-    },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: backupQuery.queryKey }),
-  });
 
   return (
     <Section title="Cadangan">
       <p>
         Simpan semua data kasir dalam satu file: akun, menu, pesanan, dan
-        hitungan kas. Simpan filenya juga di tempat lain, misalnya Google Drive
-        atau laptop, supaya tidak hilang kalau tablet rusak. Cadangkan paling
-        lama setiap 3 hari.
+        hitungan kas. Bagikan filenya ke tempat lain, misalnya Google Drive atau
+        laptop, supaya tidak hilang kalau tablet rusak. Cadangkan paling lama
+        setiap 3 hari.
       </p>
       {state.data && (
         <p>
@@ -62,22 +51,19 @@ function BackupSection() {
         </p>
       )}
       <p className={styles.small}>
-        File ini berisi data akun dan penjualan. Jangan dibagikan ke orang lain.
+        File ini berisi data akun dan penjualan. Jangan kirim ke orang di luar
+        kafe.
       </p>
-      {backUp.error && <Notice kind="error">{backUp.error.message}</Notice>}
-      {backUp.isSuccess && (
-        <Notice kind="success">{backUp.data} sudah diunduh.</Notice>
-      )}
-      <div>
-        <Button
-          aria-busy={backUp.isPending}
-          onClick={() => {
-            if (!backUp.isPending) backUp.mutate();
-          }}
-        >
-          Cadangkan
-        </Button>
-      </div>
+      <ExportButtons
+        label="Cadangkan"
+        file={makeBackup}
+        onExported={async ({ madeAt }) => {
+          await markBackedUp(madeAt);
+          await queryClient.invalidateQueries({
+            queryKey: backupQuery.queryKey,
+          });
+        }}
+      />
     </Section>
   );
 }
@@ -107,8 +93,9 @@ function KeySection() {
     <Section title="Kunci kasir">
       <p>
         Back office memeriksa file penjualan dari kasir ini dengan kunci ini.
-        Unduh filenya, lalu daftarkan sekali di back office. Tablet lain punya
-        kunci sendiri, jadi daftarkan lagi kalau kasir pindah ke tablet baru.
+        Bagikan atau simpan filenya, lalu daftarkan sekali di back office.
+        Tablet lain punya kunci sendiri, jadi daftarkan lagi kalau kasir pindah
+        ke tablet baru.
       </p>
       {key.error && <Notice kind="error">{key.error.message}</Notice>}
       {key.isPending && <Waiting />}
@@ -117,20 +104,15 @@ function KeySection() {
           <p>
             Kode kunci: <span className={styles.key}>{key.data.id}</span>
           </p>
-          <div>
-            <Button
-              look="secondary"
-              onClick={() =>
-                saveFile(
-                  keyFileName(key.data),
-                  keyFile(key.data),
-                  "application/json",
-                )
-              }
-            >
-              Unduh kunci kasir
-            </Button>
-          </div>
+          <ExportButtons
+            label="Kunci kasir"
+            file={() => ({
+              name: keyFileName(key.data),
+              type: "application/json",
+              content: keyFile(key.data),
+            })}
+            next="Daftarkan file itu di back office."
+          />
         </>
       )}
     </Section>

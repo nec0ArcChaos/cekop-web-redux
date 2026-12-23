@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <cache-path name="my_cache_images" path="." />
+<!-- What other apps may read when the POS shares a file: the last export in
+     the cache, see ExportFilePlugin.java. -->
+<paths>
+    <cache-path name="exports" path="exports/" />
 </paths>

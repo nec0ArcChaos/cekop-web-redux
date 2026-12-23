@@ -191,7 +191,8 @@ The POS is an Android app for one tablet in the café, made with [Capacitor](htt
 - Installing a new version over the old one keeps the data. Uninstalling the app, or clearing its storage in the Android settings, removes it, so the POS reminds staff to make a backup.
 - Android does not back the app up to Google Drive or copy it to a new phone (`apps/pos/android/app/src/main/AndroidManifest.xml`). Moving to another tablet goes through a backup file of the POS.
 - The app has no permission to use the internet.
-- `pnpm dev:pos` shows the same pages in a browser, for working on them. There the database is [sql.js](https://sql.js.org), kept in the browser (`storage/browser-database.ts`).
+- Files such as backups leave the app in two ways (`apps/pos/src/features/files`). **Bagikan** opens the share menu of Android, for WhatsApp, Drive or Quick Share. **Simpan di tablet** opens the save window of Android, for a folder such as Download. Neither needs a storage permission. The file waits in the cache of the app until the next one, and only that folder is open to the app it goes to (`android/app/src/main/res/xml/file_paths.xml`).
+- `pnpm dev:pos` shows the same pages in a browser, for working on them. There the database is [sql.js](https://sql.js.org), kept in the browser (`storage/browser-database.ts`), and both buttons for a file download it.
 - **Data** shows the version, which is `version` in `apps/pos/package.json`.
 
 #### Building the app
@@ -271,18 +272,18 @@ On the page **Kas**, staff count the money in the drawer before the first sale o
 
 **Harian** lists the days with sales. The receipt of a day has everything of it: what was sold at which price, the discounts, cash and QRIS, the cancelled orders with their reasons, and the cash counts (`apps/pos/src/features/report`).
 
-**Ekspor penjualan** saves the sales of that day as an Excel file for the back office, with the sheets **Ringkasan** and **Terjual** (`packages/excel/src/sales.ts`). Exporting today before it ends is allowed, and the file of the full day can be exported again later.
+**Ekspor penjualan** gives out the sales of that day as an Excel file for the back office, with the sheets **Ringkasan** and **Terjual** (`packages/excel/src/sales.ts`). Exporting today before it ends is allowed, and the file of the full day can be exported again later.
 
 The POS signs every file, so the back office can tell when someone changed a number:
 
 - When the POS first needs it, it makes a cashier key: ECDSA P-256 with SHA-256, in WebCrypto. The private half stays in the database on this tablet, and only signing reads it. It is not in a backup, and Android does not back up the app either.
-- **Data** > **Kunci kasir** shows its code, such as `1A2B-3C4D-5E6F-7A8B`, and downloads the public half as `kunci-kasir-….json`, to register once in the back office (see [Sales](#sales)). Another tablet has another key.
+- **Data** > **Kunci kasir** shows its code, such as `1A2B-3C4D-5E6F-7A8B`, and gives out the public half as `kunci-kasir-….json`, to register once in the back office (see [Sales](#sales)). Another tablet has another key.
 - What gets signed is a short text that `signedText` makes from the numbers and the codes of the menu, not the file itself. Opening and saving the file in Excel keeps it valid, while a changed number does not. Names are not signed, because the back office finds menus by code.
 - The signature is in the column **Tanda tangan**, in base64: the 32 bytes of r and then of s.
 
 #### Backup
 
-All data is on the tablet only, so **Data** > **Cadangkan** saves it as one JSON file: accounts with their password hashes, the recovery code's hash, the menu, the orders and the cash counts. Everyone can make a backup. When the last one is more than 3 days old, every page says so.
+All data is on the tablet only, so **Data** > **Cadangan** gives it out as one JSON file: accounts with their password hashes, the recovery code's hash, the menu, the orders and the cash counts. Everyone can make a backup. It counts once the file was shared or saved, not when the share menu or the save window is closed without it. When the last one is more than 3 days old, every page says so.
 
 Restoring replaces everything with the file and logs everyone out. It is on the first screen of a new tablet, and for admins on **Data**. Before anything changes, the POS checks the whole file (`apps/pos/src/lib/check.ts`), shows what is in it, and says how many orders on this tablet are not in it and would be lost.
 

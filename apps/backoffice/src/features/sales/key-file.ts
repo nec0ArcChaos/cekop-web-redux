@@ -7,7 +7,7 @@ const MOST_BYTES = 10_000;
 export type KeyFile = Pick<CashierKeyInput, "code" | "publicKey">;
 
 /**
- * Reads the file from "Unduh kunci kasir" in the POS. The server checks the key
+ * Reads the file from "Kunci kasir" on Data in the POS. The server checks the key
  * itself, this only tells people early that they chose another file.
  */
 export function readKeyFile(text: string): KeyFile | { mistake: string } {

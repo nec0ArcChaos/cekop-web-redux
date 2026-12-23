@@ -1,4 +1,4 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test } from "vitest";
 import { dayOf } from "../../lib/day.ts";
@@ -55,6 +55,12 @@ async function newTablet() {
 const tap = async (name: string) =>
   userEvent.click(await screen.findByRole("button", { name }));
 
+/** Presses Bagikan or Simpan di tablet of a file. */
+const give = async (file: string, way: string) => {
+  const buttons = await screen.findByRole("group", { name: file });
+  await userEvent.click(within(buttons).getByRole("button", { name: way }));
+};
+
 const choose = async (content: string) =>
   userEvent.upload(
     await screen.findByLabelText("Pilih file cadangan"),
@@ -78,7 +84,7 @@ test("backs up everything and puts it on a new tablet", async () => {
   ).toBeNull();
   expect(screen.queryByRole("heading", { name: "Kunci kasir" })).toBeNull();
 
-  await tap("Cadangkan");
+  await give("Cadangkan", "Bagikan");
   await screen.findByText(/cadangan-kasir-.+\.json sudah diunduh/);
   await screen.findByText(/^Terakhir dicadangkan/);
   expect(files).toHaveLength(1);
@@ -178,7 +184,7 @@ test("reminds everyone when there is no backup of 3 days", async () => {
   await userEvent.click(
     screen.getByRole("link", { name: "Cadangkan sekarang" }),
   );
-  await tap("Cadangkan");
+  await give("Cadangkan", "Simpan di tablet");
   await screen.findByText(/sudah diunduh/);
 
   await userEvent.click(screen.getByRole("link", { name: "Riwayat" }));
@@ -202,7 +208,10 @@ test("shows the cashier key to admins, to register in the back office", async ()
     .textContent;
   expect((await cashierKey()).id).toBe(id);
 
-  await tap("Unduh kunci kasir");
+  await give("Kunci kasir", "Simpan di tablet");
+  await screen.findByText(
+    /kunci-kasir-.+\.json sudah diunduh\. Daftarkan file itu di back office\./,
+  );
   expect(files[0].name).toBe(`kunci-kasir-${id?.slice(0, 9)}.json`);
   const file = JSON.parse(await files[0].blob.text());
   expect(file).toEqual({

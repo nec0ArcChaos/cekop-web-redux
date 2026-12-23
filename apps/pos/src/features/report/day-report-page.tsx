@@ -1,15 +1,14 @@
-import { Button } from "@cerita-kopi/ui/button.tsx";
-import { download } from "@cerita-kopi/excel/format.ts";
+import { xlsxType } from "@cerita-kopi/excel/format.ts";
 import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { paymentNames } from "@cerita-kopi/ui/order-names.ts";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Waiting } from "@cerita-kopi/ui/waiting.tsx";
-import { useMutation } from "@tanstack/react-query";
 import { Navigate, useParams } from "react-router";
 import { Page, Section } from "../../components/page.tsx";
 import { formatDay, isDay, useToday } from "../../lib/day.ts";
 import { formatTime } from "../../lib/moments.ts";
 import { CashSummary } from "../cash/cash-summary.tsx";
+import { ExportButtons } from "../files/export-buttons.tsx";
 import { calculate } from "../order/order.ts";
 import { nameOf } from "../payment/payment.ts";
 import type { DayReport } from "./day-report.ts";
@@ -125,10 +124,6 @@ const Row = ({ name, value, strong }: RowProps) => (
 
 function Export({ report }: { report: DayReport }) {
   const today = useToday();
-  const name = salesFileName(report.day);
-  const save = useMutation({
-    mutationFn: async () => download(name, await salesFile(report)),
-  });
 
   return (
     <Section
@@ -141,22 +136,15 @@ function Export({ report }: { report: DayReport }) {
           penjualan ikut.
         </p>
       )}
-      {save.error && <Notice kind="error">{save.error.message}</Notice>}
-      {save.isSuccess && (
-        <Notice kind="success">
-          {name} sudah diunduh. Impor file itu di back office.
-        </Notice>
-      )}
-      <div>
-        <Button
-          aria-busy={save.isPending}
-          onClick={() => {
-            if (!save.isPending) save.mutate();
-          }}
-        >
-          Ekspor penjualan
-        </Button>
-      </div>
+      <ExportButtons
+        label="Ekspor penjualan"
+        file={async () => ({
+          name: salesFileName(report.day),
+          type: xlsxType,
+          content: await salesFile(report),
+        })}
+        next="Impor file itu di back office."
+      />
     </Section>
   );
 }

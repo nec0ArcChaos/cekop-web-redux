@@ -18,7 +18,7 @@ const tablet: CashierKey = {
   addedAt: "2026-12-13T03:00:00Z",
 };
 
-/** What "Unduh kunci kasir" in the POS saves. */
+/** What "Kunci kasir" on Data in the POS gives out. */
 const keyFile = (other: Record<string, unknown> = {}) =>
   JSON.stringify({
     type: "cerita-kopi/kunci-kasir",

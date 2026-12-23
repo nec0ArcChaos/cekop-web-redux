@@ -73,10 +73,10 @@ export function ImportSalesPage() {
     >
       <Section title="Pilih file">
         <p>
-          Di POS, buka <b>Harian</b>, pilih tanggalnya, lalu tekan{" "}
-          <b>Ekspor penjualan</b>. Kamu bisa memilih beberapa file sekaligus.
-          Tanggal yang sudah ada penjualannya diganti dengan isi file, dan yang
-          lama tetap tercatat.
+          Di POS, buka <b>Harian</b>, pilih tanggalnya, lalu bagikan file di{" "}
+          <b>Ekspor penjualan</b> ke komputer ini. Kamu bisa memilih beberapa
+          file sekaligus. Tanggal yang sudah ada penjualannya diganti dengan isi
+          file, dan yang lama tetap tercatat.
         </p>
         {permissions.includes("finance") && (
           <p>

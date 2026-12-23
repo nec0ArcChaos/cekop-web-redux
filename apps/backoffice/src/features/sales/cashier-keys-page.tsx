@@ -95,8 +95,9 @@ function AddKeySection() {
   return (
     <Section title="Daftarkan kunci">
       <p>
-        Di POS, masuk sebagai admin, buka <b>Data</b>, lalu tekan{" "}
-        <b>Unduh kunci kasir</b>. Pilih file itu di sini.
+        Di POS, masuk sebagai admin, buka <b>Data</b>, lalu bagikan file di{" "}
+        <b>Kunci kasir</b> ke komputer ini, misalnya lewat Google Drive. Pilih
+        file itu di sini.
       </p>
       <div className={styles.buttons}>
         <label

@@ -84,7 +84,12 @@ export async function makeBackup() {
     counts: await storage.all("counts"),
   }));
   const content = JSON.stringify({ type: TYPE, version: VERSION, ...backup });
-  return { name: backupName(madeAt), content, madeAt };
+  return {
+    name: backupName(madeAt),
+    type: "application/json",
+    content,
+    madeAt,
+  };
 }
 
 const stamps = new Intl.DateTimeFormat("sv-SE", {

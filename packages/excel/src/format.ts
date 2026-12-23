@@ -284,11 +284,13 @@ function readYesNo(cell: Cell): Read {
   return { mistake: "Isi Ya atau Tidak." };
 }
 
+/** The media type of an Excel file. */
+export const xlsxType =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
 /** Saves a file on the user's device. */
 export function download(name: string, bytes: Uint8Array) {
-  const blob = new Blob([bytes as BlobPart], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
+  const blob = new Blob([bytes as BlobPart], { type: xlsxType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
