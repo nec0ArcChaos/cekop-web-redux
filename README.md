@@ -173,6 +173,16 @@ The page **Pengeluaran** (`apps/backoffice/src/features/expenses`, `server/inter
 
 Only owners and whoever has the permission **Keuangan** open the page. Every change is in the change log.
 
+### Finance
+
+The page **Keuangan** (`apps/backoffice/src/features/finance`, `server/internal/finance`) shows what the café and the reservations earned and spent, and the profit of each and of both together. It shows one day, one month with a bar per day, or one year with a bar per month.
+
+- The café earns what was sold on a day, after discounts, from the imported sales. Days that nobody imported are listed, as on **Laporan**, because their income is missing.
+- The reservations earn their price on the day they were paid, not the day they took place. A payment that was cancelled does not count.
+- Expenses count on their date, for the part they were for. Cancelled ones do not count. **Pengeluaran per kategori** adds them up per category.
+
+The graph shows the profit of each day or month, with a loss below the line in another color. It is the same graph as on **Laporan** (`apps/backoffice/src/components/bar-chart.tsx`), and its numbers are also in a table under it. The page is for owners and whoever has the permission **Keuangan**.
+
 ### POS
 
 The POS is a website that can be installed as an app, for one tablet in the café. It does not use the server or the internet: its accounts, menu, orders and cash counts are only on the tablet, in IndexedDB (`apps/pos/src/features/storage`). Removing the app or clearing its data loses them, so the POS asks the browser to keep its storage, and reminds staff to make a backup. Set the tablet to take the time from the network, because the POS dates orders with its clock.

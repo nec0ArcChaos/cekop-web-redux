@@ -1,0 +1,56 @@
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+}
+
+/* Both parts together come first, over the width of both. */
+.whole {
+  grid-column: 1 / -1;
+}
+
+.part {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: var(--card-edge);
+}
+
+.part h2 {
+  color: var(--ink-soft);
+  font: 600 0.9375rem/1.4 var(--font-body);
+}
+
+.part dl {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.part dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.part dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.profit {
+  margin-top: 0.25rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.note {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}

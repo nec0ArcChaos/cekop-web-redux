@@ -17,6 +17,8 @@
   --ink-soft: #4a6388;
   --accent: #3673c4;
   --chart: #3673c4;
+  /* For amounts below 0, such as a loss. */
+  --chart-below: #c2621f;
   --on-accent: #ffffff;
   --error: #c2304d;
   --error-tint: #ffecef;
@@ -40,6 +42,7 @@
   --accent: #7ba6ff;
   /* The accent is too light for the bars of a graph. */
   --chart: #6c9bfb;
+  --chart-below: #f29a52;
   --on-accent: #0c1a3d;
   --error: #ff9db0;
   --error-tint: #45264f;

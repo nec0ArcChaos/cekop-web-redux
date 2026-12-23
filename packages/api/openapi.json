@@ -675,6 +675,33 @@
         ],
         "type": "object"
       },
+      "ExpenseTotal": {
+        "additionalProperties": false,
+        "properties": {
+          "cafe": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "category": {
+            "type": "string"
+          },
+          "reservations": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "cafe",
+          "reservations",
+          "total"
+        ],
+        "type": "object"
+      },
       "FieldError": {
         "additionalProperties": false,
         "properties": {
@@ -724,6 +751,145 @@
           "code",
           "price",
           "quantity"
+        ],
+        "type": "object"
+      },
+      "Finance": {
+        "additionalProperties": false,
+        "properties": {
+          "cafe": {
+            "$ref": "#/components/schemas/FinanceTotals",
+            "description": "Income is what was sold, after discounts"
+          },
+          "categories": {
+            "description": "What was spent on each category, the most first",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseTotal"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "missing": {
+            "description": "Days that are over, on which the café was open, whose sales nobody imported. Their income is not counted",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "paidReservations": {
+            "description": "Counted on the day they were paid, not the day they took place",
+            "format": "int64",
+            "type": "integer"
+          },
+          "periods": {
+            "description": "Every day or month of the overview, the oldest first",
+            "items": {
+              "$ref": "#/components/schemas/FinancePeriod"
+            },
+            "type": "array"
+          },
+          "reservations": {
+            "$ref": "#/components/schemas/FinanceTotals",
+            "description": "Income is what was paid, on the day it was paid"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "total": {
+            "$ref": "#/components/schemas/FinanceTotals"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "cafe",
+          "reservations",
+          "total",
+          "paidReservations",
+          "periods",
+          "categories",
+          "missing"
+        ],
+        "type": "object"
+      },
+      "FinancePeriod": {
+        "additionalProperties": false,
+        "properties": {
+          "cafe": {
+            "$ref": "#/components/schemas/FinanceTotals"
+          },
+          "closed": {
+            "description": "Whether the café was closed on all of its days",
+            "type": "boolean"
+          },
+          "first": {
+            "description": "The first day, or the first of the month within the overview",
+            "format": "date",
+            "type": "string"
+          },
+          "last": {
+            "format": "date",
+            "type": "string"
+          },
+          "missing": {
+            "description": "Days that count as missing, see Finance",
+            "format": "int64",
+            "type": "integer"
+          },
+          "paidReservations": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "recorded": {
+            "description": "Days whose sales were imported",
+            "format": "int64",
+            "type": "integer"
+          },
+          "reservations": {
+            "$ref": "#/components/schemas/FinanceTotals"
+          },
+          "total": {
+            "$ref": "#/components/schemas/FinanceTotals"
+          }
+        },
+        "required": [
+          "first",
+          "last",
+          "cafe",
+          "reservations",
+          "total",
+          "paidReservations",
+          "recorded",
+          "missing",
+          "closed"
+        ],
+        "type": "object"
+      },
+      "FinanceTotals": {
+        "additionalProperties": false,
+        "properties": {
+          "expenses": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "income": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "profit": {
+            "description": "Income minus expenses. Below 0 for a loss",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "income",
+          "expenses",
+          "profit"
         ],
         "type": "object"
       },
@@ -3229,6 +3395,74 @@
           }
         },
         "summary": "Cancel an expense that was wrong"
+      }
+    },
+    "/finance": {
+      "get": {
+        "description": "The café earns what was sold on a day, the reservations what was paid on it. Cancelled sales, payments and expenses do not count.",
+        "operationId": "get-finance",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day. Today at the latest",
+            "explode": false,
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "The last day. Today at the latest",
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A period for every day, or for every month",
+            "explode": false,
+            "in": "query",
+            "name": "step",
+            "schema": {
+              "default": "day",
+              "description": "A period for every day, or for every month",
+              "enum": [
+                "day",
+                "month"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Finance"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get what was earned, spent and left over from one date to another"
       }
     },
     "/login": {

@@ -292,6 +292,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get what was earned, spent and left over from one date to another
+         * @description The café earns what was sold on a day, the reservations what was paid on it. Cancelled sales, payments and expenses do not count.
+         */
+        get: operations["get-finance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/login": {
         parameters: {
             query?: never;
@@ -1150,6 +1170,15 @@ export interface components {
             /** @enum {string} */
             unit: "cafe" | "reservations";
         };
+        ExpenseTotal: {
+            /** Format: int64 */
+            cafe: number;
+            category: string;
+            /** Format: int64 */
+            reservations: number;
+            /** Format: int64 */
+            total: number;
+        };
         FieldError: {
             /** @description Ready to show next to the field */
             message: string;
@@ -1168,6 +1197,65 @@ export interface components {
             price: number;
             /** Format: int32 */
             quantity: number;
+        };
+        Finance: {
+            /** @description Income is what was sold, after discounts */
+            cafe: components["schemas"]["FinanceTotals"];
+            /** @description What was spent on each category, the most first */
+            categories: components["schemas"]["ExpenseTotal"][];
+            /** Format: date */
+            from: string;
+            /** @description Days that are over, on which the café was open, whose sales nobody imported. Their income is not counted */
+            missing: string[];
+            /**
+             * Format: int64
+             * @description Counted on the day they were paid, not the day they took place
+             */
+            paidReservations: number;
+            /** @description Every day or month of the overview, the oldest first */
+            periods: components["schemas"]["FinancePeriod"][];
+            /** @description Income is what was paid, on the day it was paid */
+            reservations: components["schemas"]["FinanceTotals"];
+            /** Format: date */
+            to: string;
+            total: components["schemas"]["FinanceTotals"];
+        };
+        FinancePeriod: {
+            cafe: components["schemas"]["FinanceTotals"];
+            /** @description Whether the café was closed on all of its days */
+            closed: boolean;
+            /**
+             * Format: date
+             * @description The first day, or the first of the month within the overview
+             */
+            first: string;
+            /** Format: date */
+            last: string;
+            /**
+             * Format: int64
+             * @description Days that count as missing, see Finance
+             */
+            missing: number;
+            /** Format: int64 */
+            paidReservations: number;
+            /**
+             * Format: int64
+             * @description Days whose sales were imported
+             */
+            recorded: number;
+            reservations: components["schemas"]["FinanceTotals"];
+            total: components["schemas"]["FinanceTotals"];
+        };
+        FinanceTotals: {
+            /** Format: int64 */
+            expenses: number;
+            /** Format: int64 */
+            income: number;
+            /**
+             * Format: int64
+             * @description Income minus expenses. Below 0 for a loss
+             */
+            profit: number;
         };
         ImportedDay: {
             /** Format: date */
@@ -2511,6 +2599,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Expense"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "get-finance": {
+        parameters: {
+            query: {
+                from: string;
+                /** @description The last day. Today at the latest */
+                to: string;
+                /** @description A period for every day, or for every month */
+                step?: "day" | "month";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Finance"];
                 };
             };
             /** @description Error */

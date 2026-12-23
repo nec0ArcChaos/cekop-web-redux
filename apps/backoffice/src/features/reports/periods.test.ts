@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { keyNextTo, periodOf, spansOf } from "./periods.ts";
-import { ticksFor } from "./ticks.ts";
+import { ticksFor } from "../../lib/ticks.ts";
 
 /** A Monday evening in the café. */
 const today = "2026-12-14";
@@ -91,4 +91,9 @@ test("has round numbers along the side of the graph", () => {
   expect(ticksFor(2_000_000)).toEqual([
     0, 500_000, 1_000_000, 1_500_000, 2_000_000,
   ]);
+});
+
+test("goes below 0 for amounts below it", () => {
+  expect(ticksFor(0, -7)).toEqual([-8, -6, -4, -2, 0]);
+  expect(ticksFor(300_000, -150_000)).toEqual([-200_000, 0, 200_000, 400_000]);
 });

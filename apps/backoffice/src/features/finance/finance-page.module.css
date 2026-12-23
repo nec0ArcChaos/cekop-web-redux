@@ -1,0 +1,55 @@
+/* What scopes everything below it, in one place above it. */
+.filters {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.views {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--radius);
+  background: var(--tint);
+}
+
+.views a {
+  display: grid;
+  place-items: center;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.views a[aria-current] {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.period {
+  padding: 0.25rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--card-edge);
+}
+
+.overview {
+  display: grid;
+  gap: 1.5rem;
+}
+
+/* Still the previous period, if the chosen one takes a while to load. */
+.loaded[aria-busy="true"] {
+  opacity: 0.4;
+  transition: opacity 0.2s 0.1s;
+}
+
+@media (hover: hover) {
+  .views a:not([aria-current]):hover {
+    color: var(--ink);
+  }
+}

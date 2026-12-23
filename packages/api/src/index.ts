@@ -66,6 +66,10 @@ export type ExpenseCategory = Schemas["ExpenseCategory"];
 export type ExpenseCategoryInput = Schemas["ExpenseCategoryInput"];
 export type ExpenseRow = Schemas["ExpenseRow"];
 export type ImportedExpenses = Schemas["ImportedExpenses"];
+export type Finance = Schemas["Finance"];
+export type FinanceTotals = Schemas["FinanceTotals"];
+export type FinancePeriod = Schemas["FinancePeriod"];
+export type ExpenseTotal = Schemas["ExpenseTotal"];
 
 /** Use it through `call`, for example `call(api.GET("/me"))`. */
 export const api = createClient<paths>({ baseUrl: `${location.origin}/api` });

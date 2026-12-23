@@ -83,7 +83,13 @@ test("has a page for what does not fit in the menu of a phone", async () => {
   await heading("Lainnya");
   const page = within(screen.getByRole("main"));
   const names = page.getAllByRole("link").map((link) => link.textContent);
-  expect(names).toEqual(["Laporan", "Pengeluaran", "Karyawan", "Akun"]);
+  expect(names).toEqual([
+    "Laporan",
+    "Keuangan",
+    "Pengeluaran",
+    "Karyawan",
+    "Akun",
+  ]);
 
   await userEvent.click(page.getByRole("link", { name: "Karyawan" }));
   await heading("Karyawan");

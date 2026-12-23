@@ -12,6 +12,7 @@ import { ExpenseCategoriesPage } from "../features/expenses/categories-page.tsx"
 import { ExpensePage } from "../features/expenses/expense-page.tsx";
 import { ExpensesPage } from "../features/expenses/expenses-page.tsx";
 import { ImportExpensesPage } from "../features/expenses/import-expenses-page.tsx";
+import { FinancePage } from "../features/finance/finance-page.tsx";
 import { HomePage } from "../features/home/home-page.tsx";
 import { AddProductPage } from "../features/products/add-product-page.tsx";
 import { EditProductPage } from "../features/products/edit-product-page.tsx";
@@ -90,6 +91,7 @@ export const routes: RouteObject[] = [
           {
             element: <RequirePermission permission="finance" />,
             children: [
+              { path: "/keuangan", element: <FinancePage /> },
               { path: "/pengeluaran", element: <ExpensesPage /> },
               { path: "/pengeluaran/baru", element: <AddExpensePage /> },
               { path: "/pengeluaran/impor", element: <ImportExpensesPage /> },

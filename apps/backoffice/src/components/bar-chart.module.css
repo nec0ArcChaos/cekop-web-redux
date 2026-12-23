@@ -63,8 +63,6 @@
   grid-row: 2;
   display: grid;
   height: 11rem;
-  border-bottom: 1px solid var(--field-line);
-  border-radius: 2px;
   touch-action: pan-y;
   cursor: default;
 }
@@ -73,26 +71,37 @@
   outline-offset: 0.375rem;
 }
 
-.gridline {
+.gridline,
+.zero {
   position: absolute;
   right: 0;
   left: 0;
   border-top: 1px solid var(--line);
 }
 
+/* The bars stand on it, or hang from it when they are below 0. */
+.zero {
+  border-top-color: var(--field-line);
+}
+
 .column {
   position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
 }
 
 /* At most 24px wide, with at least 2px between two bars. */
 .bar {
+  position: absolute;
+  left: 50%;
   width: min(1.5rem, calc(100% - 2px));
   border-radius: 4px 4px 0 0;
   background: var(--chart);
+  translate: -50% 0;
   transition: opacity 0.15s;
+}
+
+.below {
+  border-radius: 0 0 4px 4px;
+  background: var(--chart-below);
 }
 
 .plot[data-active] .bar {
@@ -103,13 +112,20 @@
   opacity: 1;
 }
 
-.missing {
+/* Nothing is known yet: a small ring on the line instead of a bar. */
+.unknown {
   display: inline-block;
   width: 0.5rem;
   height: 0.5rem;
-  margin-bottom: 0.25rem;
   border: 1.5px solid var(--ink-soft);
   border-radius: 50%;
+}
+
+.column .unknown {
+  position: absolute;
+  left: 50%;
+  margin-bottom: 0.25rem;
+  translate: -50% 0;
 }
 
 .xAxis {
@@ -124,14 +140,31 @@
 
 .legend {
   grid-column: 2;
-  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
   color: var(--ink-soft);
   font-size: 0.8125rem;
+  list-style: none;
 }
 
-.legend .missing {
-  margin: 0 0.25rem 0 0;
+.legend :is(.unknown, .swatch) {
+  margin-right: 0.25rem;
   vertical-align: -0.0625rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+  background: var(--chart);
+}
+
+.swatch.below {
+  background: var(--chart-below);
 }
 
 @container (max-width: 26rem) {
