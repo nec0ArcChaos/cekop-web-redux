@@ -39,6 +39,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the batches by name, with their recipes, also the ones that are switched off */
+        get: operations["list-batches"];
+        put?: never;
+        /** Add a batch with its recipe */
+        post: operations["add-batch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/batches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a batch and its recipe */
+        put: operations["edit-batch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/batches/{id}/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Stop offering a batch for recipes, or offer it again
+         * @description Recipes that have it keep it.
+         */
+        put: operations["set-batch-active"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cashier-keys": {
         parameters: {
             query?: never;
@@ -305,6 +360,61 @@ export interface paths {
          */
         get: operations["get-finance"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ingredients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the ingredients by name, also the ones that are switched off */
+        get: operations["list-ingredients"];
+        put?: never;
+        /** Add an ingredient */
+        post: operations["add-ingredient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ingredients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an ingredient */
+        put: operations["edit-ingredient"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ingredients/{id}/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Stop offering an ingredient for recipes, or offer it again
+         * @description Recipes that have it keep it.
+         */
+        put: operations["set-ingredient-active"];
         post?: never;
         delete?: never;
         options?: never;
@@ -922,6 +1032,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ActiveInputBody: {
+            active: boolean;
+        };
         Bartender: {
             /** @description Whether they still work at the café. Only those can be chosen for a reservation */
             active: boolean;
@@ -934,6 +1047,63 @@ export interface components {
             name: string;
         };
         BartenderName: {
+            name: string;
+        };
+        Batch: {
+            /** @description Whether it can still be chosen for a recipe */
+            active: boolean;
+            /** Format: int64 */
+            id: number;
+            /** @description What goes into one batch, in order */
+            lines: components["schemas"]["RecipeLine"][];
+            name: string;
+            /**
+             * @description What the batch makes
+             * @enum {string}
+             */
+            unit: "g" | "ml" | "pcs" | "porsi";
+            /** @description The batches that are still made whose recipe has it */
+            usedIn: components["schemas"]["BatchName"][];
+            /**
+             * Format: int32
+             * @description Goes up with every edit. Send it along to make the next one
+             */
+            version: number;
+            /**
+             * Format: double
+             * @description How much one batch makes, in the unit
+             */
+            yield: number;
+        };
+        BatchEdit: {
+            /** @description What goes into one batch. Another batch can go in, unless it has this one in it */
+            lines: components["schemas"]["RecipeLineInput"][];
+            name: string;
+            /** @enum {string} */
+            unit: "g" | "ml" | "pcs" | "porsi";
+            /** Format: int32 */
+            version: number;
+            /**
+             * Format: double
+             * @description How much one batch makes. Has at most three decimals
+             */
+            yield: number;
+        };
+        BatchInput: {
+            /** @description What goes into one batch. Another batch can go in, unless it has this one in it */
+            lines: components["schemas"]["RecipeLineInput"][];
+            name: string;
+            /** @enum {string} */
+            unit: "g" | "ml" | "pcs" | "porsi";
+            /**
+             * Format: double
+             * @description How much one batch makes. Has at most three decimals
+             */
+            yield: number;
+        };
+        BatchName: {
+            /** Format: int64 */
+            id: number;
             name: string;
         };
         Cancellation: {
@@ -1289,6 +1459,67 @@ export interface components {
              */
             total: number;
         };
+        Ingredient: {
+            /** @description Whether it can still be chosen for a recipe */
+            active: boolean;
+            /** Format: int64 */
+            id: number;
+            /**
+             * Format: double
+             * @description Below this, the stock is running low. 0 never warns
+             */
+            minimum: number;
+            name: string;
+            /**
+             * Format: double
+             * @description What one pack holds, in the unit. Missing if it is not bought in packs
+             */
+            packSize?: number;
+            /**
+             * @description g, ml or pcs
+             * @enum {string}
+             */
+            unit: "g" | "ml" | "pcs" | "porsi";
+            /** @description The batches that are still made whose recipe has it */
+            usedIn: components["schemas"]["BatchName"][];
+            /**
+             * Format: int32
+             * @description Goes up with every edit. Send it along to make the next one
+             */
+            version: number;
+        };
+        IngredientEdit: {
+            /** Format: double */
+            minimum?: number;
+            name: string;
+            /**
+             * Format: double
+             * @description Leave it out if it is not bought in packs
+             */
+            packSize?: number;
+            /**
+             * @description g, ml or pcs
+             * @enum {string}
+             */
+            unit: "g" | "ml" | "pcs" | "porsi";
+            /** Format: int32 */
+            version: number;
+        };
+        IngredientInput: {
+            /** Format: double */
+            minimum?: number;
+            name: string;
+            /**
+             * Format: double
+             * @description Leave it out if it is not bought in packs
+             */
+            packSize?: number;
+            /**
+             * @description g, ml or pcs
+             * @enum {string}
+             */
+            unit: "g" | "ml" | "pcs" | "porsi";
+        };
         ItemTotal: {
             /** @description Empty if the menu has no item with that code */
             category: string;
@@ -1407,6 +1638,45 @@ export interface components {
             name: string;
             /** @description All of them. One that is missing is removed */
             variants: components["schemas"]["VariantInput"][];
+        };
+        RecipeLine: {
+            /** @description Whether it can still be chosen. A recipe that has it already may keep it */
+            active: boolean;
+            /**
+             * Format: int64
+             * @description Missing for an ingredient
+             */
+            batchId?: number;
+            /**
+             * Format: int64
+             * @description Missing for a batch
+             */
+            ingredientId?: number;
+            name: string;
+            /**
+             * Format: double
+             * @description In the unit
+             */
+            quantity: number;
+            /** @enum {string} */
+            unit: "g" | "ml" | "pcs" | "porsi";
+        };
+        RecipeLineInput: {
+            /**
+             * Format: int64
+             * @description Leave it out for an ingredient
+             */
+            batchId?: number;
+            /**
+             * Format: int64
+             * @description Leave it out for a batch
+             */
+            ingredientId?: number;
+            /**
+             * Format: double
+             * @description In the unit of what goes in. Has at most three decimals
+             */
+            quantity: number;
         };
         Replaced: {
             manual: boolean;
@@ -1680,11 +1950,11 @@ export interface components {
             name: string;
             /** @description Whether this is the owner's role, which cannot be changed */
             owner: boolean;
-            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports" | "finance")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports" | "finance" | "stock")[];
         };
         RoleInput: {
             name: string;
-            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports" | "finance")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports" | "finance" | "stock")[];
         };
         Sale: {
             cancellation?: components["schemas"]["Cancellation"];
@@ -1837,7 +2107,7 @@ export interface components {
             owner: boolean;
             /** @description Whether the user still has to choose a password. Nothing else is allowed until then */
             passwordTemporary: boolean;
-            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports" | "finance")[];
+            permissions: ("employees" | "reservations" | "reservation_settings" | "products" | "prices" | "sales" | "sales_reports" | "finance" | "stock")[];
             /** @description Name of the role */
             role: string;
             username: string;
@@ -1961,6 +2231,136 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BartenderEdit"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "list-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Batch"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "add-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Batch"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "edit-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchEdit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Batch"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "set-batch-active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveInputBody"];
             };
         };
         responses: {
@@ -2635,6 +3035,136 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Finance"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "list-ingredients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ingredient"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "add-ingredient": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IngredientInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ingredient"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "edit-ingredient": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IngredientEdit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ingredient"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "set-ingredient-active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveInputBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

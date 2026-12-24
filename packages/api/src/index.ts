@@ -70,6 +70,16 @@ export type Finance = Schemas["Finance"];
 export type FinanceTotals = Schemas["FinanceTotals"];
 export type FinancePeriod = Schemas["FinancePeriod"];
 export type ExpenseTotal = Schemas["ExpenseTotal"];
+export type Ingredient = Schemas["Ingredient"];
+export type IngredientInput = Schemas["IngredientInput"];
+export type IngredientEdit = Schemas["IngredientEdit"];
+export type StockUnit = Ingredient["unit"];
+export type Batch = Schemas["Batch"];
+export type BatchInput = Schemas["BatchInput"];
+export type BatchEdit = Schemas["BatchEdit"];
+export type BatchName = Schemas["BatchName"];
+export type RecipeLine = Schemas["RecipeLine"];
+export type RecipeLineInput = Schemas["RecipeLineInput"];
 
 /** Use it through `call`, for example `call(api.GET("/me"))`. */
 export const api = createClient<paths>({ baseUrl: `${location.origin}/api` });

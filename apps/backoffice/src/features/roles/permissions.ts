@@ -25,6 +25,10 @@ const texts: Record<Permission, { label: string; hint: string }> = {
     label: "Laporan penjualan",
     hint: "Buka laporan dan pemasukan semua hari. Untuk mengimpor hari yang lama dan membatalkan yang salah, centang Penjualan juga.",
   },
+  stock: {
+    label: "Stok",
+    hint: "Atur bahan yang dibeli kafe dan resep batch-nya.",
+  },
   finance: {
     label: "Keuangan",
     hint: "Catat dan impor pengeluaran. Juga impor penjualan yang diisi manual, tanpa kasir: untuk itu centang Penjualan juga.",

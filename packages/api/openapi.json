@@ -1,6 +1,18 @@
 {
   "components": {
     "schemas": {
+      "ActiveInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "type": "object"
+      },
       "Bartender": {
         "additionalProperties": false,
         "properties": {
@@ -49,6 +61,171 @@
           }
         },
         "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "Batch": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "description": "Whether it can still be chosen for a recipe",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lines": {
+            "description": "What goes into one batch, in order",
+            "items": {
+              "$ref": "#/components/schemas/RecipeLine"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "description": "What the batch makes",
+            "enum": [
+              "g",
+              "ml",
+              "pcs",
+              "porsi"
+            ],
+            "type": "string"
+          },
+          "usedIn": {
+            "description": "The batches that are still made whose recipe has it",
+            "items": {
+              "$ref": "#/components/schemas/BatchName"
+            },
+            "type": "array"
+          },
+          "version": {
+            "description": "Goes up with every edit. Send it along to make the next one",
+            "format": "int32",
+            "type": "integer"
+          },
+          "yield": {
+            "description": "How much one batch makes, in the unit",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "name",
+          "unit",
+          "yield",
+          "active",
+          "lines",
+          "usedIn"
+        ],
+        "type": "object"
+      },
+      "BatchEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "description": "What goes into one batch. Another batch can go in, unless it has this one in it",
+            "items": {
+              "$ref": "#/components/schemas/RecipeLineInput"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "g",
+              "ml",
+              "pcs",
+              "porsi"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "yield": {
+            "description": "How much one batch makes. Has at most three decimals",
+            "exclusiveMinimum": 0,
+            "format": "double",
+            "maximum": 10000000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "version",
+          "name",
+          "unit",
+          "yield",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "BatchInput": {
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "description": "What goes into one batch. Another batch can go in, unless it has this one in it",
+            "items": {
+              "$ref": "#/components/schemas/RecipeLineInput"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "g",
+              "ml",
+              "pcs",
+              "porsi"
+            ],
+            "type": "string"
+          },
+          "yield": {
+            "description": "How much one batch makes. Has at most three decimals",
+            "exclusiveMinimum": 0,
+            "format": "double",
+            "maximum": 10000000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "unit",
+          "yield",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "BatchName": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
           "name"
         ],
         "type": "object"
@@ -974,6 +1151,143 @@
         ],
         "type": "object"
       },
+      "Ingredient": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "description": "Whether it can still be chosen for a recipe",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "minimum": {
+            "description": "Below this, the stock is running low. 0 never warns",
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "packSize": {
+            "description": "What one pack holds, in the unit. Missing if it is not bought in packs",
+            "format": "double",
+            "type": "number"
+          },
+          "unit": {
+            "description": "g, ml or pcs",
+            "enum": [
+              "g",
+              "ml",
+              "pcs",
+              "porsi"
+            ],
+            "type": "string"
+          },
+          "usedIn": {
+            "description": "The batches that are still made whose recipe has it",
+            "items": {
+              "$ref": "#/components/schemas/BatchName"
+            },
+            "type": "array"
+          },
+          "version": {
+            "description": "Goes up with every edit. Send it along to make the next one",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "name",
+          "unit",
+          "minimum",
+          "active",
+          "usedIn"
+        ],
+        "type": "object"
+      },
+      "IngredientEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "minimum": {
+            "format": "double",
+            "maximum": 10000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "packSize": {
+            "description": "Leave it out if it is not bought in packs",
+            "exclusiveMinimum": 0,
+            "format": "double",
+            "maximum": 10000000,
+            "type": "number"
+          },
+          "unit": {
+            "description": "g, ml or pcs",
+            "enum": [
+              "g",
+              "ml",
+              "pcs",
+              "porsi"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "name",
+          "unit"
+        ],
+        "type": "object"
+      },
+      "IngredientInput": {
+        "additionalProperties": false,
+        "properties": {
+          "minimum": {
+            "format": "double",
+            "maximum": 10000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "packSize": {
+            "description": "Leave it out if it is not bought in packs",
+            "exclusiveMinimum": 0,
+            "format": "double",
+            "maximum": 10000000,
+            "type": "number"
+          },
+          "unit": {
+            "description": "g, ml or pcs",
+            "enum": [
+              "g",
+              "ml",
+              "pcs",
+              "porsi"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "unit"
+        ],
+        "type": "object"
+      },
       "ItemTotal": {
         "additionalProperties": false,
         "properties": {
@@ -1327,6 +1641,75 @@
           "name",
           "categoryId",
           "variants"
+        ],
+        "type": "object"
+      },
+      "RecipeLine": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "description": "Whether it can still be chosen. A recipe that has it already may keep it",
+            "type": "boolean"
+          },
+          "batchId": {
+            "description": "Missing for an ingredient",
+            "format": "int64",
+            "type": "integer"
+          },
+          "ingredientId": {
+            "description": "Missing for a batch",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "description": "In the unit",
+            "format": "double",
+            "type": "number"
+          },
+          "unit": {
+            "enum": [
+              "g",
+              "ml",
+              "pcs",
+              "porsi"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "unit",
+          "active",
+          "quantity"
+        ],
+        "type": "object"
+      },
+      "RecipeLineInput": {
+        "additionalProperties": false,
+        "properties": {
+          "batchId": {
+            "description": "Leave it out for an ingredient",
+            "format": "int64",
+            "type": "integer"
+          },
+          "ingredientId": {
+            "description": "Leave it out for a batch",
+            "format": "int64",
+            "type": "integer"
+          },
+          "quantity": {
+            "description": "In the unit of what goes in. Has at most three decimals",
+            "exclusiveMinimum": 0,
+            "format": "double",
+            "maximum": 10000000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "quantity"
         ],
         "type": "object"
       },
@@ -2033,7 +2416,8 @@
                 "prices",
                 "sales",
                 "sales_reports",
-                "finance"
+                "finance",
+                "stock"
               ],
               "type": "string"
             },
@@ -2066,7 +2450,8 @@
                 "prices",
                 "sales",
                 "sales_reports",
-                "finance"
+                "finance",
+                "stock"
               ],
               "type": "string"
             },
@@ -2429,7 +2814,8 @@
                 "prices",
                 "sales",
                 "sales_reports",
-                "finance"
+                "finance",
+                "stock"
               ],
               "type": "string"
             },
@@ -2651,6 +3037,165 @@
           }
         },
         "summary": "Rename a bartender, or take them off the list"
+      }
+    },
+    "/batches": {
+      "get": {
+        "operationId": "list-batches",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Batch"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the batches by name, with their recipes, also the ones that are switched off"
+      },
+      "post": {
+        "operationId": "add-batch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Batch"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a batch with its recipe"
+      }
+    },
+    "/batches/{id}": {
+      "put": {
+        "operationId": "edit-batch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Batch"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a batch and its recipe"
+      }
+    },
+    "/batches/{id}/active": {
+      "put": {
+        "description": "Recipes that have it keep it.",
+        "operationId": "set-batch-active",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop offering a batch for recipes, or offer it again"
       }
     },
     "/cashier-keys": {
@@ -3463,6 +4008,165 @@
           }
         },
         "summary": "Get what was earned, spent and left over from one date to another"
+      }
+    },
+    "/ingredients": {
+      "get": {
+        "operationId": "list-ingredients",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Ingredient"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the ingredients by name, also the ones that are switched off"
+      },
+      "post": {
+        "operationId": "add-ingredient",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngredientInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ingredient"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add an ingredient"
+      }
+    },
+    "/ingredients/{id}": {
+      "put": {
+        "operationId": "edit-ingredient",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngredientEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ingredient"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change an ingredient"
+      }
+    },
+    "/ingredients/{id}/active": {
+      "put": {
+        "description": "Recipes that have it keep it.",
+        "operationId": "set-ingredient-active",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop offering an ingredient for recipes, or offer it again"
       }
     },
     "/login": {

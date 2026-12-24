@@ -32,6 +32,14 @@ import { DayPage } from "../features/sales/day-page.tsx";
 import { CashierKeysPage } from "../features/sales/cashier-keys-page.tsx";
 import { ImportSalesPage } from "../features/sales/import-sales-page.tsx";
 import { SalesPage } from "../features/sales/sales-page.tsx";
+import { AddBatchPage } from "../features/stock/add-batch-page.tsx";
+import { AddIngredientPage } from "../features/stock/add-ingredient-page.tsx";
+import { BatchPage } from "../features/stock/batch-page.tsx";
+import { BatchesPage } from "../features/stock/batches-page.tsx";
+import { EditBatchPage } from "../features/stock/edit-batch-page.tsx";
+import { EditIngredientPage } from "../features/stock/edit-ingredient-page.tsx";
+import { IngredientPage } from "../features/stock/ingredient-page.tsx";
+import { IngredientsPage } from "../features/stock/ingredients-page.tsx";
 import { Layout } from "./layout.tsx";
 import { MorePage } from "./more-page.tsx";
 import { NotFoundPage } from "./not-found-page.tsx";
@@ -82,6 +90,19 @@ export const routes: RouteObject[] = [
                   },
                 ],
               },
+            ],
+          },
+          {
+            element: <RequirePermission permission="stock" />,
+            children: [
+              { path: "/stok", element: <IngredientsPage /> },
+              { path: "/stok/bahan/baru", element: <AddIngredientPage /> },
+              { path: "/stok/bahan/:id", element: <IngredientPage /> },
+              { path: "/stok/bahan/:id/ubah", element: <EditIngredientPage /> },
+              { path: "/stok/batch", element: <BatchesPage /> },
+              { path: "/stok/batch/baru", element: <AddBatchPage /> },
+              { path: "/stok/batch/:id", element: <BatchPage /> },
+              { path: "/stok/batch/:id/ubah", element: <EditBatchPage /> },
             ],
           },
           {

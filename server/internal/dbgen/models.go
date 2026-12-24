@@ -15,6 +15,24 @@ type Bartender struct {
 	CreatedAt time.Time
 }
 
+type Batch struct {
+	ID        int64
+	Name      string
+	Unit      string
+	Yield     float64
+	Active    bool
+	Version   int32
+	CreatedAt time.Time
+}
+
+type BatchLine struct {
+	BatchID      int64
+	Position     int16
+	IngredientID *int64
+	InnerBatchID *int64
+	Quantity     float64
+}
+
 type CashierKey struct {
 	ID        int64
 	Code      string
@@ -85,6 +103,17 @@ type Expense struct {
 type ExpenseCategory struct {
 	ID        int64
 	Name      string
+	CreatedAt time.Time
+}
+
+type Ingredient struct {
+	ID        int64
+	Name      string
+	Unit      string
+	PackSize  *float64
+	Minimum   float64
+	Active    bool
+	Version   int32
 	CreatedAt time.Time
 }
 

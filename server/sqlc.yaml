@@ -30,3 +30,12 @@ sql:
               import: time
               type: Time
               pointer: true
+          # Quantities of stock have three decimals, which a float64 holds
+          # exactly enough. Money is in whole rupiah, as bigint.
+          - db_type: pg_catalog.numeric
+            go_type: float64
+          - db_type: pg_catalog.numeric
+            nullable: true
+            go_type:
+              type: float64
+              pointer: true

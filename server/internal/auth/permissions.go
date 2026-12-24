@@ -18,6 +18,7 @@ const (
 	RecordSales               Permission = "sales"
 	SeeSalesReports           Permission = "sales_reports"
 	ManageFinance             Permission = "finance"
+	ManageStock               Permission = "stock"
 )
 
 // permissions holds all of them. Owners have every one.
@@ -30,6 +31,7 @@ var permissions = []Permission{
 	RecordSales,
 	SeeSalesReports,
 	ManageFinance,
+	ManageStock,
 }
 
 // Granted returns what a role may do. The names come from the database.

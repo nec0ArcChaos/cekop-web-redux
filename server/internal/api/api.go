@@ -17,6 +17,7 @@ import (
 	"ceritakopi/server/internal/reservations"
 	"ceritakopi/server/internal/roles"
 	"ceritakopi/server/internal/sales"
+	"ceritakopi/server/internal/stock"
 )
 
 // Prefix is where the API starts in the address.
@@ -48,6 +49,7 @@ func New(db *pgxpool.Pool) huma.API {
 	sales.NewService(db).Register(api)
 	expenses.NewService(db).Register(api)
 	finance.NewService(db).Register(api)
+	stock.NewService(db).Register(api)
 
 	return api
 }

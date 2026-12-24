@@ -184,6 +184,17 @@ The page **Keuangan** (`apps/backoffice/src/features/finance`, `server/internal/
 
 The graph shows the profit of each day or month, with a loss below the line in another color. It is the same graph as on **Laporan** (`apps/backoffice/src/components/bar-chart.tsx`), and its numbers are also in a table under it. The page is for owners and whoever has the permission **Keuangan**.
 
+### Stock
+
+The page **Stok** (`apps/backoffice/src/features/stock`, `server/internal/stock`) keeps the ingredients the café buys and the recipes that use them. It is only in the back office: the POS does not know about it.
+
+- An **ingredient** is weighed, measured or counted: in gram, ml or pcs. It can say what one pack holds, and below which amount its stock is running low.
+- A **batch** is a recipe that is mixed at once, such as a base for eight cups. It says what one batch makes, in portions, ml, gram or pcs, and what goes into it: ingredients, and other batches that are made beforehand, such as liquid palm sugar. A batch cannot end up in itself, also not through another batch. Making a batch is not written down. A batch is only a recipe, so what is sold takes its share of the ingredients straight away.
+- Amounts have up to three decimals and can be written as 12,5 or 1.000.
+- Nothing is deleted. What is no longer used is switched off: it is no longer offered for recipes, and recipes that have it keep it.
+
+Only owners and whoever has the permission **Stok** open the page. Admins have it from the start. Every change is in the change log.
+
 ### POS
 
 The POS is an Android app for one tablet in the café, made with [Capacitor](https://capacitorjs.com). It does not use the server or the internet: its accounts, menu, orders and cash counts are only on the tablet, in a SQLite database inside the app (`apps/pos/src/features/storage`). Set the tablet to take the time from the network, because the POS dates orders with its clock.

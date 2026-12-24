@@ -84,6 +84,7 @@ test("has a page for what does not fit in the menu of a phone", async () => {
   const page = within(screen.getByRole("main"));
   const names = page.getAllByRole("link").map((link) => link.textContent);
   expect(names).toEqual([
+    "Stok",
     "Laporan",
     "Keuangan",
     "Pengeluaran",

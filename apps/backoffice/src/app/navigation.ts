@@ -4,6 +4,7 @@ import {
   ChartColumnBig,
   Coffee,
   House,
+  Package,
   PiggyBank,
   ReceiptText,
   UserRound,
@@ -40,6 +41,12 @@ const navigation: NavigationItem[] = [
     label: "Penjualan",
     icon: ReceiptText,
     permission: "sales",
+  },
+  {
+    to: "/stok",
+    label: "Stok",
+    icon: Package,
+    permission: "stock",
   },
   {
     to: "/laporan",

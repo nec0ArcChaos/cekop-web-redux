@@ -9,6 +9,42 @@ import (
 	"context"
 )
 
+// iteratorForAddBatchLines implements pgx.CopyFromSource.
+type iteratorForAddBatchLines struct {
+	rows                 []AddBatchLinesParams
+	skippedFirstNextCall bool
+}
+
+func (r *iteratorForAddBatchLines) Next() bool {
+	if len(r.rows) == 0 {
+		return false
+	}
+	if !r.skippedFirstNextCall {
+		r.skippedFirstNextCall = true
+		return true
+	}
+	r.rows = r.rows[1:]
+	return len(r.rows) > 0
+}
+
+func (r iteratorForAddBatchLines) Values() ([]interface{}, error) {
+	return []interface{}{
+		r.rows[0].BatchID,
+		r.rows[0].Position,
+		r.rows[0].IngredientID,
+		r.rows[0].InnerBatchID,
+		r.rows[0].Quantity,
+	}, nil
+}
+
+func (r iteratorForAddBatchLines) Err() error {
+	return nil
+}
+
+func (q *Queries) AddBatchLines(ctx context.Context, arg []AddBatchLinesParams) (int64, error) {
+	return q.db.CopyFrom(ctx, []string{"batch_lines"}, []string{"batch_id", "position", "ingredient_id", "inner_batch_id", "quantity"}, &iteratorForAddBatchLines{rows: arg})
+}
+
 // iteratorForAddReservationItems implements pgx.CopyFromSource.
 type iteratorForAddReservationItems struct {
 	rows                 []AddReservationItemsParams

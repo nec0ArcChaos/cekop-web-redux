@@ -54,6 +54,7 @@ func init() {
 	validation.MsgExpectedInteger = "Isi dengan angka bulat."
 	validation.MsgExpectedMinimumNumber = "Minimal %.0f."
 	validation.MsgExpectedMaximumNumber = "Maksimal %.0f."
+	validation.MsgExpectedExclusiveMinimumNumber = "Harus lebih dari %.0f."
 	validation.MsgExpectedMinLength = "Minimal %d karakter."
 	validation.MsgExpectedMaxLength = "Maksimal %d karakter."
 }

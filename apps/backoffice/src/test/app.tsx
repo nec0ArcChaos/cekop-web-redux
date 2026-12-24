@@ -22,6 +22,7 @@ export const dika: User = {
     "sales",
     "sales_reports",
     "finance",
+    "stock",
   ],
 };
 
