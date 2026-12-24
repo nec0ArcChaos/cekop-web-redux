@@ -1251,6 +1251,34 @@
         ],
         "type": "object"
       },
+      "IngredientHistory": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "description": "What was left at the end of the last day",
+            "format": "double",
+            "type": "number"
+          },
+          "before": {
+            "description": "What was left at the end of the day before the first day",
+            "format": "double",
+            "type": "number"
+          },
+          "movements": {
+            "description": "The newest first",
+            "items": {
+              "$ref": "#/components/schemas/StockMovement"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "before",
+          "after",
+          "movements"
+        ],
+        "type": "object"
+      },
       "IngredientInput": {
         "additionalProperties": false,
         "properties": {
@@ -2765,6 +2793,296 @@
         ],
         "type": "object"
       },
+      "StockLevel": {
+        "additionalProperties": false,
+        "properties": {
+          "averagePrice": {
+            "description": "What one unit cost, on average, in rupiah. Missing until it is bought",
+            "format": "double",
+            "type": "number"
+          },
+          "ingredientId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "quantity": {
+            "description": "Below 0 when more was used than was written down as bought",
+            "format": "double",
+            "type": "number"
+          },
+          "value": {
+            "description": "What is left is worth, in rupiah. What is missing is worth nothing",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ingredientId",
+          "quantity",
+          "value"
+        ],
+        "type": "object"
+      },
+      "StockMovement": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "In rupiah: what was paid for what came in, or what went out was worth",
+            "format": "int64",
+            "type": "integer"
+          },
+          "balance": {
+            "description": "What was left after it",
+            "format": "double",
+            "type": "number"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "purchase",
+              "opening"
+            ],
+            "type": "string"
+          },
+          "purchaseId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "quantity": {
+            "description": "What came in, or what went out as a negative number",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "kind",
+          "quantity",
+          "amount",
+          "balance"
+        ],
+        "type": "object"
+      },
+      "StockOverview": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "levels": {
+            "description": "One for every ingredient, also the ones that are switched off, by name",
+            "items": {
+              "$ref": "#/components/schemas/StockLevel"
+            },
+            "type": "array"
+          },
+          "value": {
+            "description": "What all of it is worth, in rupiah",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "value",
+          "levels"
+        ],
+        "type": "object"
+      },
+      "StockPurchase": {
+        "additionalProperties": false,
+        "properties": {
+          "addedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "addedBy": {
+            "description": "Name of the employee who wrote it down",
+            "type": "string"
+          },
+          "cancelled": {
+            "$ref": "#/components/schemas/StockPurchaseCancelled",
+            "description": "Missing unless it no longer counts"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ingredient": {
+            "description": "The name of the ingredient",
+            "type": "string"
+          },
+          "ingredientId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "note": {
+            "description": "Can be empty",
+            "type": "string"
+          },
+          "opening": {
+            "description": "What was there already when the café started keeping stock. It is not money spent",
+            "type": "boolean"
+          },
+          "price": {
+            "description": "What all of it cost, in rupiah",
+            "format": "int64",
+            "type": "integer"
+          },
+          "quantity": {
+            "format": "double",
+            "type": "number"
+          },
+          "shop": {
+            "description": "Can be empty",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "g",
+              "ml",
+              "pcs",
+              "porsi"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "description": "Goes up with every change. Send it along to make the next one",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "date",
+          "ingredientId",
+          "ingredient",
+          "unit",
+          "quantity",
+          "price",
+          "opening",
+          "shop",
+          "note",
+          "addedBy",
+          "addedAt"
+        ],
+        "type": "object"
+      },
+      "StockPurchaseCancellation": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "version": {
+            "description": "Of the purchase as the user saw it",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "StockPurchaseCancelled": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "at",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "StockPurchaseInput": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "description": "When it was bought. Today at the latest",
+            "format": "date",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/StockPurchaseLine"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "note": {
+            "description": "Can be empty",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "opening": {
+            "description": "What was there already when the café started keeping stock. It is not money spent",
+            "type": "boolean"
+          },
+          "shop": {
+            "description": "Where it was bought. Can be empty",
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "StockPurchaseLine": {
+        "additionalProperties": false,
+        "properties": {
+          "ingredientId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "price": {
+            "description": "What all of it cost, in rupiah",
+            "format": "int64",
+            "maximum": 10000000000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "quantity": {
+            "description": "In the unit of the ingredient",
+            "exclusiveMinimum": 0,
+            "format": "double",
+            "maximum": 10000000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "ingredientId",
+          "quantity",
+          "price"
+        ],
+        "type": "object"
+      },
       "TemporaryLogin": {
         "additionalProperties": false,
         "properties": {
@@ -4167,6 +4485,67 @@
           }
         },
         "summary": "Stop offering an ingredient for recipes, or offer it again"
+      }
+    },
+    "/ingredients/{id}/history": {
+      "get": {
+        "operationId": "get-ingredient-history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day",
+            "explode": false,
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "The last day",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngredientHistory"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what changed the stock of an ingredient from one date to another"
       }
     },
     "/login": {
@@ -5628,6 +6007,231 @@
           }
         },
         "summary": "Cancel what was recorded for a day"
+      }
+    },
+    "/stock": {
+      "get": {
+        "operationId": "get-stock",
+        "parameters": [
+          {
+            "description": "Today if it is left out",
+            "explode": false,
+            "in": "query",
+            "name": "date",
+            "schema": {
+              "description": "Today if it is left out",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockOverview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get what is left of every ingredient at the end of a day, and what it is worth"
+      }
+    },
+    "/stock/purchases": {
+      "get": {
+        "operationId": "list-stock-purchases",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day",
+            "explode": false,
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "The last day",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StockPurchase"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what was bought from one date to another, the newest first"
+      },
+      "post": {
+        "description": "Every line becomes a purchase of its own.",
+        "operationId": "add-stock-purchases",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockPurchaseInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StockPurchase"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Write down what was bought"
+      }
+    },
+    "/stock/purchases/{id}": {
+      "get": {
+        "operationId": "get-stock-purchase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockPurchase"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get a purchase"
+      }
+    },
+    "/stock/purchases/{id}/cancellation": {
+      "put": {
+        "description": "It is kept, with the reason, and no longer counts.",
+        "operationId": "cancel-stock-purchase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockPurchaseCancellation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockPurchase"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Cancel a purchase that was wrong"
       }
     },
     "/variants/{id}/sold-out": {

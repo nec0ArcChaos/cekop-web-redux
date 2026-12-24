@@ -422,6 +422,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ingredients/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List what changed the stock of an ingredient from one date to another */
+        get: operations["get-ingredient-history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/login": {
         parameters: {
             query?: never;
@@ -1011,6 +1028,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get what is left of every ingredient at the end of a day, and what it is worth */
+        get: operations["get-stock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List what was bought from one date to another, the newest first */
+        get: operations["list-stock-purchases"];
+        put?: never;
+        /**
+         * Write down what was bought
+         * @description Every line becomes a purchase of its own.
+         */
+        post: operations["add-stock-purchases"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/purchases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a purchase */
+        get: operations["get-stock-purchase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/purchases/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cancel a purchase that was wrong
+         * @description It is kept, with the reason, and no longer counts.
+         */
+        put: operations["cancel-stock-purchase"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/variants/{id}/sold-out": {
         parameters: {
             query?: never;
@@ -1504,6 +1596,20 @@ export interface components {
             unit: "g" | "ml" | "pcs" | "porsi";
             /** Format: int32 */
             version: number;
+        };
+        IngredientHistory: {
+            /**
+             * Format: double
+             * @description What was left at the end of the last day
+             */
+            after: number;
+            /**
+             * Format: double
+             * @description What was left at the end of the day before the first day
+             */
+            before: number;
+            /** @description The newest first */
+            movements: components["schemas"]["StockMovement"][];
         };
         IngredientInput: {
             /** Format: double */
@@ -2092,6 +2198,137 @@ export interface components {
              * @description Missing if the menu has no item with that code
              */
             variantId?: number;
+        };
+        StockLevel: {
+            /**
+             * Format: double
+             * @description What one unit cost, on average, in rupiah. Missing until it is bought
+             */
+            averagePrice?: number;
+            /** Format: int64 */
+            ingredientId: number;
+            /**
+             * Format: double
+             * @description Below 0 when more was used than was written down as bought
+             */
+            quantity: number;
+            /**
+             * Format: int64
+             * @description What is left is worth, in rupiah. What is missing is worth nothing
+             */
+            value: number;
+        };
+        StockMovement: {
+            /**
+             * Format: int64
+             * @description In rupiah: what was paid for what came in, or what went out was worth
+             */
+            amount: number;
+            /**
+             * Format: double
+             * @description What was left after it
+             */
+            balance: number;
+            /** Format: date */
+            date: string;
+            /** @enum {string} */
+            kind: "purchase" | "opening";
+            /** Format: int64 */
+            purchaseId?: number;
+            /**
+             * Format: double
+             * @description What came in, or what went out as a negative number
+             */
+            quantity: number;
+        };
+        StockOverview: {
+            /** Format: date */
+            date: string;
+            /** @description One for every ingredient, also the ones that are switched off, by name */
+            levels: components["schemas"]["StockLevel"][];
+            /**
+             * Format: int64
+             * @description What all of it is worth, in rupiah
+             */
+            value: number;
+        };
+        StockPurchase: {
+            /** Format: date-time */
+            addedAt: string;
+            /** @description Name of the employee who wrote it down */
+            addedBy: string;
+            /** @description Missing unless it no longer counts */
+            cancelled?: components["schemas"]["StockPurchaseCancelled"];
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            id: number;
+            /** @description The name of the ingredient */
+            ingredient: string;
+            /** Format: int64 */
+            ingredientId: number;
+            /** @description Can be empty */
+            note: string;
+            /** @description What was there already when the café started keeping stock. It is not money spent */
+            opening: boolean;
+            /**
+             * Format: int64
+             * @description What all of it cost, in rupiah
+             */
+            price: number;
+            /** Format: double */
+            quantity: number;
+            /** @description Can be empty */
+            shop: string;
+            /** @enum {string} */
+            unit: "g" | "ml" | "pcs" | "porsi";
+            /**
+             * Format: int32
+             * @description Goes up with every change. Send it along to make the next one
+             */
+            version: number;
+        };
+        StockPurchaseCancellation: {
+            reason: string;
+            /**
+             * Format: int32
+             * @description Of the purchase as the user saw it
+             */
+            version: number;
+        };
+        StockPurchaseCancelled: {
+            /** Format: date-time */
+            at: string;
+            by: string;
+            reason: string;
+        };
+        StockPurchaseInput: {
+            /**
+             * Format: date
+             * @description When it was bought. Today at the latest
+             */
+            date: string;
+            lines: components["schemas"]["StockPurchaseLine"][];
+            /** @description Can be empty */
+            note?: string;
+            /** @description What was there already when the café started keeping stock. It is not money spent */
+            opening?: boolean;
+            /** @description Where it was bought. Can be empty */
+            shop?: string;
+        };
+        StockPurchaseLine: {
+            /** Format: int64 */
+            ingredientId: number;
+            /**
+             * Format: int64
+             * @description What all of it cost, in rupiah
+             */
+            price: number;
+            /**
+             * Format: double
+             * @description In the unit of the ingredient
+             */
+            quantity: number;
         };
         TemporaryLogin: {
             name: string;
@@ -3165,6 +3402,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "get-ingredient-history": {
+        parameters: {
+            query: {
+                from: string;
+                /** @description The last day */
+                to: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientHistory"];
+                };
             };
             /** @description Error */
             default: {
@@ -4396,6 +4668,170 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "get-stock": {
+        parameters: {
+            query?: {
+                /** @description Today if it is left out */
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockOverview"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "list-stock-purchases": {
+        parameters: {
+            query: {
+                from: string;
+                /** @description The last day */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockPurchase"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "add-stock-purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockPurchaseInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockPurchase"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "get-stock-purchase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockPurchase"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "cancel-stock-purchase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockPurchaseCancellation"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockPurchase"];
+                };
             };
             /** @description Error */
             default: {

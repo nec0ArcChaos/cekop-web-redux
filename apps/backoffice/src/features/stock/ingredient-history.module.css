@@ -1,0 +1,17 @@
+.month {
+  padding: 0.5rem 0.25rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: var(--card-edge);
+}
+
+.loaded {
+  display: grid;
+  gap: 1rem;
+}
+
+/* These are still the previous month if the chosen one takes a while to load. */
+.loaded[aria-busy="true"] {
+  opacity: 0.4;
+  transition: opacity 0.2s 0.1s;
+}

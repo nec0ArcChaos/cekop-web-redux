@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strconv"
 
 	"ceritakopi/server/internal/dbgen"
 	"ceritakopi/server/internal/platform/apierror"
@@ -173,7 +172,7 @@ func (c catalog) describe(lines []RecipeLineInput) []string {
 	texts := make([]string, len(lines))
 	for i, line := range lines {
 		described := c.line(idOrNil(line.IngredientID), idOrNil(line.BatchID), line.Quantity)
-		texts[i] = fmt.Sprintf("%s %s %s", described.Name, strconv.FormatFloat(line.Quantity, 'f', -1, 64), described.Unit)
+		texts[i] = fmt.Sprintf("%s %s %s", described.Name, formatAmount(line.Quantity), described.Unit)
 	}
 	return texts
 }

@@ -80,6 +80,14 @@ export type BatchEdit = Schemas["BatchEdit"];
 export type BatchName = Schemas["BatchName"];
 export type RecipeLine = Schemas["RecipeLine"];
 export type RecipeLineInput = Schemas["RecipeLineInput"];
+export type StockOverview = Schemas["StockOverview"];
+export type StockLevel = Schemas["StockLevel"];
+export type IngredientHistory = Schemas["IngredientHistory"];
+export type StockMovement = Schemas["StockMovement"];
+export type StockPurchase = Schemas["StockPurchase"];
+export type StockPurchaseInput = Schemas["StockPurchaseInput"];
+export type StockPurchaseLine = Schemas["StockPurchaseLine"];
+export type StockPurchaseCancellation = Schemas["StockPurchaseCancellation"];
 
 /** Use it through `call`, for example `call(api.GET("/me"))`. */
 export const api = createClient<paths>({ baseUrl: `${location.origin}/api` });

@@ -1,0 +1,16 @@
+.worth {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: var(--card-edge);
+}
+
+.worth p:first-child {
+  color: var(--ink-soft);
+}
+
+.total {
+  font: 600 1.75rem/1.3 var(--font-display);
+}

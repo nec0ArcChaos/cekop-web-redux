@@ -9,7 +9,7 @@ import (
 	"ceritakopi/server/internal/auth"
 )
 
-// Register adds the routes for ingredients and batches.
+// Register adds the routes for ingredients, batches and what is in stock.
 func (s *Service) Register(api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID: "list-ingredients",
@@ -78,6 +78,57 @@ func (s *Service) Register(api huma.API) {
 		Description: "Recipes that have it keep it.",
 		Metadata:    auth.Require(auth.ManageStock),
 	}, s.handleSetBatchActive)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-stock",
+		Method:      http.MethodGet,
+		Path:        "/stock",
+		Summary:     "Get what is left of every ingredient at the end of a day, and what it is worth",
+		Metadata:    auth.Require(auth.ManageStock),
+	}, s.handleOverview)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-ingredient-history",
+		Method:      http.MethodGet,
+		Path:        "/ingredients/{id}/history",
+		Summary:     "List what changed the stock of an ingredient from one date to another",
+		Metadata:    auth.Require(auth.ManageStock),
+	}, s.handleHistory)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "list-stock-purchases",
+		Method:      http.MethodGet,
+		Path:        "/stock/purchases",
+		Summary:     "List what was bought from one date to another, the newest first",
+		Metadata:    auth.Require(auth.ManageStock),
+	}, s.handleListPurchases)
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "add-stock-purchases",
+		Method:        http.MethodPost,
+		Path:          "/stock/purchases",
+		Summary:       "Write down what was bought",
+		Description:   "Every line becomes a purchase of its own.",
+		DefaultStatus: http.StatusCreated,
+		Metadata:      auth.Require(auth.ManageStock),
+	}, s.handleAddPurchases)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-stock-purchase",
+		Method:      http.MethodGet,
+		Path:        "/stock/purchases/{id}",
+		Summary:     "Get a purchase",
+		Metadata:    auth.Require(auth.ManageStock),
+	}, s.handleGetPurchase)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "cancel-stock-purchase",
+		Method:      http.MethodPut,
+		Path:        "/stock/purchases/{id}/cancellation",
+		Summary:     "Cancel a purchase that was wrong",
+		Description: "It is kept, with the reason, and no longer counts.",
+		Metadata:    auth.Require(auth.ManageStock),
+	}, s.handleCancelPurchase)
 }
 
 type activeInput struct {
@@ -167,4 +218,92 @@ func (s *Service) handleEditBatch(ctx context.Context, input *editBatchInput) (*
 
 func (s *Service) handleSetBatchActive(ctx context.Context, input *activeInput) (*struct{}, error) {
 	return nil, s.setBatchActive(ctx, auth.CurrentUser(ctx), input.ID, input.Body.Active)
+}
+
+type overviewInput struct {
+	Date string `query:"date" format:"date" doc:"Today if it is left out"`
+}
+
+type overviewOutput struct {
+	Body StockOverview
+}
+
+func (s *Service) handleOverview(ctx context.Context, input *overviewInput) (*overviewOutput, error) {
+	overview, err := s.overview(ctx, input.Date)
+	if err != nil {
+		return nil, err
+	}
+	return &overviewOutput{Body: overview}, nil
+}
+
+type periodInput struct {
+	From string `query:"from" format:"date" required:"true"`
+	To   string `query:"to" format:"date" required:"true" doc:"The last day"`
+}
+
+type historyInput struct {
+	ID   int64  `path:"id"`
+	From string `query:"from" format:"date" required:"true"`
+	To   string `query:"to" format:"date" required:"true" doc:"The last day"`
+}
+
+type historyOutput struct {
+	Body IngredientHistory
+}
+
+func (s *Service) handleHistory(ctx context.Context, input *historyInput) (*historyOutput, error) {
+	history, err := s.history(ctx, input.ID, input.From, input.To)
+	if err != nil {
+		return nil, err
+	}
+	return &historyOutput{Body: history}, nil
+}
+
+type purchasesOutput struct {
+	Body []StockPurchase
+}
+
+func (s *Service) handleListPurchases(ctx context.Context, input *periodInput) (*purchasesOutput, error) {
+	list, err := s.purchases(ctx, input.From, input.To)
+	if err != nil {
+		return nil, err
+	}
+	return &purchasesOutput{Body: list}, nil
+}
+
+func (s *Service) handleAddPurchases(ctx context.Context, input *struct{ Body StockPurchaseInput }) (*purchasesOutput, error) {
+	added, err := s.addPurchases(ctx, auth.CurrentUser(ctx), input.Body)
+	if err != nil {
+		return nil, err
+	}
+	return &purchasesOutput{Body: added}, nil
+}
+
+type purchaseOutput struct {
+	Body StockPurchase
+}
+
+type idInput struct {
+	ID int64 `path:"id"`
+}
+
+func (s *Service) handleGetPurchase(ctx context.Context, input *idInput) (*purchaseOutput, error) {
+	purchase, err := getPurchase(ctx, s.queries, input.ID)
+	if err != nil {
+		return nil, err
+	}
+	return &purchaseOutput{Body: purchase}, nil
+}
+
+type cancelPurchaseInput struct {
+	ID   int64 `path:"id"`
+	Body StockPurchaseCancellation
+}
+
+func (s *Service) handleCancelPurchase(ctx context.Context, input *cancelPurchaseInput) (*purchaseOutput, error) {
+	purchase, err := s.cancelPurchase(ctx, auth.CurrentUser(ctx), input.ID, input.Body)
+	if err != nil {
+		return nil, err
+	}
+	return &purchaseOutput{Body: purchase}, nil
 }

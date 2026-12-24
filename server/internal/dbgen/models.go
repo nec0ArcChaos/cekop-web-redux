@@ -234,3 +234,20 @@ type SoldItem struct {
 	Quantity  int32
 	Price     int64
 }
+
+type StockPurchase struct {
+	ID           int64
+	Day          time.Time
+	IngredientID int64
+	Quantity     float64
+	Price        int64
+	Opening      bool
+	Shop         string
+	Note         string
+	AddedBy      int64
+	AddedAt      time.Time
+	CancelledBy  *int64
+	CancelledAt  *time.Time
+	CancelReason *string
+	Version      int32
+}

@@ -34,12 +34,15 @@ import { ImportSalesPage } from "../features/sales/import-sales-page.tsx";
 import { SalesPage } from "../features/sales/sales-page.tsx";
 import { AddBatchPage } from "../features/stock/add-batch-page.tsx";
 import { AddIngredientPage } from "../features/stock/add-ingredient-page.tsx";
+import { AddPurchasePage } from "../features/stock/add-purchase-page.tsx";
 import { BatchPage } from "../features/stock/batch-page.tsx";
 import { BatchesPage } from "../features/stock/batches-page.tsx";
 import { EditBatchPage } from "../features/stock/edit-batch-page.tsx";
 import { EditIngredientPage } from "../features/stock/edit-ingredient-page.tsx";
 import { IngredientPage } from "../features/stock/ingredient-page.tsx";
 import { IngredientsPage } from "../features/stock/ingredients-page.tsx";
+import { PurchasePage } from "../features/stock/purchase-page.tsx";
+import { PurchasesPage } from "../features/stock/purchases-page.tsx";
 import { Layout } from "./layout.tsx";
 import { MorePage } from "./more-page.tsx";
 import { NotFoundPage } from "./not-found-page.tsx";
@@ -103,6 +106,9 @@ export const routes: RouteObject[] = [
               { path: "/stok/batch/baru", element: <AddBatchPage /> },
               { path: "/stok/batch/:id", element: <BatchPage /> },
               { path: "/stok/batch/:id/ubah", element: <EditBatchPage /> },
+              { path: "/stok/belanja", element: <PurchasesPage /> },
+              { path: "/stok/belanja/baru", element: <AddPurchasePage /> },
+              { path: "/stok/belanja/:id", element: <PurchasePage /> },
             ],
           },
           {

@@ -1,0 +1,18 @@
+.minus,
+.empty,
+.low {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 600;
+  vertical-align: bottom;
+}
+
+.minus {
+  color: var(--error);
+}
+
+.empty svg,
+.low svg {
+  color: var(--chart-below);
+}

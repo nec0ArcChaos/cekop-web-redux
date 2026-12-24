@@ -165,7 +165,7 @@ Days that nobody imported are marked in the graph and listed above it, because t
 
 ### Expenses
 
-The page **Pengeluaran** (`apps/backoffice/src/features/expenses`, `server/internal/expenses`) keeps what the café and the reservations spend, such as ingredients, water, electricity and salaries. Each expense has a date, the part of the business that pays it (**Kafe** or **Reservasi**), a category, a description that can be empty, and an amount. There are no recipes or stock: ingredients are an expense like any other. The date can be today at the latest.
+The page **Pengeluaran** (`apps/backoffice/src/features/expenses`, `server/internal/expenses`) keeps what the café and the reservations spend, such as ingredients, water, electricity and salaries. Each expense has a date, the part of the business that pays it (**Kafe** or **Reservasi**), a category, a description that can be empty, and an amount. Ingredients that the café keeps in stock are written down as purchases on **Stok** instead (see [Stock](#stock)). The date can be today at the latest.
 
 - **Catat pengeluaran** adds them one by one. The form keeps the date, the part and the category for the next one.
 - **Impor** adds many at once from an Excel file, from the empty template or from **Unduh bulan ini**. The back office shows what the file would add before anything is saved. A row that is exactly the same as an expense that is already there is skipped, so a file can be imported again after rows were added to it. A category that does not exist yet is added.
@@ -192,6 +192,10 @@ The page **Stok** (`apps/backoffice/src/features/stock`, `server/internal/stock`
 - A **batch** is a recipe that is mixed at once, such as a base for eight cups. It says what one batch makes, in portions, ml, gram or pcs, and what goes into it: ingredients, and other batches that are made beforehand, such as liquid palm sugar. A batch cannot end up in itself, also not through another batch. Making a batch is not written down. A batch is only a recipe, so what is sold takes its share of the ingredients straight away.
 - Amounts have up to three decimals and can be written as 12,5 or 1.000.
 - Nothing is deleted. What is no longer used is switched off: it is no longer offered for recipes, and recipes that have it keep it.
+
+**Catat belanja** writes down a receipt: one line per ingredient, with what it cost in total. For an ingredient that comes in packs, the number of packs fills in the amount. **Stok awal** is what was there already when the café started keeping stock: it has a value, but it is not money that went out. **Belanja** shows the purchases of a month, with what was spent on each ingredient, the largest first. A purchase is never changed or deleted: a wrong one is cancelled with a reason, like an expense.
+
+What is left is never saved. It is worked out again from all records each time (`server/internal/stock/ledger.go`), so a purchase that is written down late or cancelled is always counted right. An ingredient costs the average of what it was bought for, weighted by amount. **Stok** shows what is left today and what it is worth, with first what has to be bought: what is gone, below 0, or below the amount where it runs low. The page of an ingredient shows what came in and went out, a month at a time.
 
 Only owners and whoever has the permission **Stok** open the page. Admins have it from the start. Every change is in the change log.
 

@@ -5,6 +5,7 @@ package stock
 
 import (
 	"math"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -41,6 +42,11 @@ func (StockUnit) Schema(huma.Registry) *huma.Schema {
 // round keeps the three decimals that the database keeps.
 func round(quantity float64) float64 {
 	return math.Round(quantity*1000) / 1000
+}
+
+// formatAmount writes a quantity for the change log, such as 1000 or 12.5.
+func formatAmount(quantity float64) string {
+	return strconv.FormatFloat(quantity, 'f', -1, 64)
 }
 
 // oneLine returns typed text as it is saved: on one line, without characters

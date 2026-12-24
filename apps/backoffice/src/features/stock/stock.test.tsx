@@ -1,4 +1,4 @@
-import type { Batch, Ingredient } from "@cerita-kopi/api";
+import type { Batch, Ingredient, StockOverview } from "@cerita-kopi/api";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
@@ -83,6 +83,16 @@ const base: Batch = {
   usedIn: [],
 };
 
+const stock: StockOverview = {
+  date: "2026-12-14",
+  value: 300_000,
+  levels: [
+    { ingredientId: 1, quantity: 1200, averagePrice: 250, value: 300_000 },
+    { ingredientId: 3, quantity: 0, value: 0 },
+    { ingredientId: 2, quantity: -500, averagePrice: 18, value: 0 },
+  ],
+};
+
 /** Looks after the stock, and nothing else. */
 const tari = {
   ...sari,
@@ -95,6 +105,10 @@ const tari = {
 beforeEach(() => {
   answer("GET /api/ingredients", { body: [coffee, sugar, milk] });
   answer("GET /api/batches", { body: [base, syrup] });
+  answer("GET /api/stock", { body: stock });
+  answer("GET /api/ingredients/1/history", {
+    body: { before: 0, after: 1200, movements: [] },
+  });
 });
 
 const button = (name: string) => screen.findByRole("button", { name });
@@ -124,14 +138,36 @@ test("keeps the stock from others", async () => {
   expect(requestCount("GET /api/ingredients")).toBe(0);
 });
 
-test("lists the ingredients, with the ones that are not used apart", async () => {
+test("lists what is left, with what has to be bought first", async () => {
   openPage("/stok", tari);
-  expect(await listed("Bahan")).toEqual([
+  expect(await listed("Perlu dibeli")).toEqual([
+    "Perlu dibeli",
+    "SusuMinus-500 ml",
     "Bahan",
-    "Biji kopiDalam gram",
-    "SusuDalam ml, sekemasan 1.000 ml",
+    "Biji kopiSenilai Rp 300.0001.200 gram",
     "Tidak dipakai lagi",
-    "Gula arenDalam gram",
+    "Gula aren0 gram",
+  ]);
+  expect(screen.getByText("Rp 300.000", { selector: "p" })).toBeTruthy();
+});
+
+test("warns about what is running low or gone", async () => {
+  answer("GET /api/stock", {
+    body: {
+      ...stock,
+      levels: [
+        { ingredientId: 1, quantity: 499, averagePrice: 250, value: 124_750 },
+        { ingredientId: 2, quantity: 0, averagePrice: 18, value: 0 },
+      ],
+    },
+  });
+  openPage("/stok", tari);
+  expect(await listed("Perlu dibeli")).toEqual([
+    "Perlu dibeli",
+    "Biji kopiMenipisSenilai Rp 124.750499 gram",
+    "SusuHabis0 ml",
+    "Tidak dipakai lagi",
+    "Gula aren0 gram",
   ]);
 });
 
@@ -175,6 +211,10 @@ test("adds one ingredient after another", async () => {
 test("shows an ingredient with the batches that use it", async () => {
   openPage("/stok/bahan/1", tari);
   await heading("Biji kopi");
+  await screen.findByText("Rp 250.000 per kg");
+  expect(screen.getByText("Rp 300.000").previousSibling?.textContent).toBe(
+    "Nilai",
+  );
   expect(screen.getByText("500 gram").previousSibling?.textContent).toBe(
     "Batas stok menipis",
   );

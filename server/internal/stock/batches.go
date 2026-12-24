@@ -137,7 +137,7 @@ func (s *Service) addBatch(ctx context.Context, by auth.User, input BatchInput) 
 			SubjectID:  id,
 			Details: map[string]any{
 				"name":  input.Name,
-				"yield": fmt.Sprintf("%v %s", input.Yield, input.Unit),
+				"yield": fmt.Sprintf("%s %s", formatAmount(input.Yield), input.Unit),
 				"lines": c.describe(lines),
 			},
 		})

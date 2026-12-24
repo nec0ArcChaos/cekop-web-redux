@@ -166,11 +166,17 @@ func TestIngredients(t *testing.T) {
 func TestOnlyWithStockPermission(t *testing.T) {
 	t.Parallel()
 	k := open(t)
-	for _, path := range []string{"/ingredients", "/batches"} {
+	for path, empty := range map[string]string{
+		"/ingredients": "[]",
+		"/batches":     "[]",
+		"/stock":       `"levels":[]`,
+		"/stock/purchases?from=2026-01-01&to=2026-01-31": "[]",
+	} {
 		apitest.Expect(t, k.rafi.Send(http.MethodGet, path, nil), http.StatusForbidden, "")
-		apitest.Expect(t, k.dika.Send(http.MethodGet, path, nil), http.StatusOK, "[]")
+		apitest.Expect(t, k.dika.Send(http.MethodGet, path, nil), http.StatusOK, empty)
 	}
 	apitest.Expect(t, k.rafi.Send(http.MethodPost, "/ingredients", stock.IngredientInput{Name: "Es", Unit: stock.Gram}), http.StatusForbidden, "")
+	apitest.Expect(t, k.rafi.Send(http.MethodPost, "/stock/purchases", stock.StockPurchaseInput{Date: "2026-01-01"}), http.StatusForbidden, "")
 
 	var admin []string
 	if err := k.DB.QueryRow(t.Context(), "SELECT permissions FROM roles WHERE code = 'admin'").Scan(&admin); err != nil {
