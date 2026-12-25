@@ -1,4 +1,4 @@
-import { act, cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { dayOf } from "../../lib/day.ts";
@@ -86,6 +86,55 @@ test("counts taps that come before the screen has changed", async () => {
     button("Tambah Tubruk").click();
   });
   expect(button(/^Tubruk/).textContent).toContain("4×");
+});
+
+test("takes a typed quantity", async () => {
+  await openPage();
+  await tap(/^Tubruk/);
+  await tap("Jumlah Tubruk: 1");
+  const field = () => screen.getByLabelText("Jumlah");
+  await userEvent.clear(field());
+  await type("Jumlah", "0");
+  await tap("Pakai");
+  await screen.findByText("Isi angka 1 atau lebih.");
+
+  await userEvent.clear(field());
+  await type("Jumlah", "12");
+  await userEvent.keyboard("{Enter}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(button("Jumlah Tubruk: 12")).toBeTruthy();
+  expect(button(/^Tubruk/).textContent).toContain("12×");
+  const items = screen.getByRole("list", { name: "Isi pesanan" });
+  expect(within(items).getByText("Rp 150.000")).toBeTruthy();
+
+  await tap("Tambah Tubruk");
+  expect(button("Jumlah Tubruk: 13")).toBeTruthy();
+});
+
+test("only takes fewer of what has run out", async () => {
+  await openPage();
+  await tap(/^Tubruk/);
+  await tap("Tambah Tubruk");
+  await tap("Tandai habis");
+  await userEvent.click(screen.getByRole("checkbox", { name: /^Tubruk/ }));
+  await screen.findByRole("checkbox", { name: /^Tubruk ?Habis$/ });
+  await tap("Tutup");
+
+  await waitFor(() =>
+    expect(button("Tambah Tubruk")).toHaveProperty("disabled", true),
+  );
+  await tap("Jumlah Tubruk: 2");
+  expect(
+    screen.getByText("Sedang habis, jadi hanya bisa dikurangi."),
+  ).toBeTruthy();
+  await userEvent.clear(screen.getByLabelText("Jumlah"));
+  await type("Jumlah", "3");
+  await tap("Pakai");
+  await screen.findByText("Sedang habis, jadi paling banyak 2.");
+  await userEvent.clear(screen.getByLabelText("Jumlah"));
+  await type("Jumlah", "1");
+  await tap("Pakai");
+  expect(button("Jumlah Tubruk: 1")).toBeTruthy();
 });
 
 test("shows the menu by category, and what has run out", async () => {

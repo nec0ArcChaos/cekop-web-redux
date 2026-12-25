@@ -4,6 +4,7 @@ import {
   calculate,
   changeQuantity,
   emptyOrder,
+  setQuantity,
   withLatestPrices,
   type Discount,
 } from "./order.ts";
@@ -26,6 +27,15 @@ test("adds and takes off items", () => {
   expect(items).toEqual([
     { code: "M-0001", name: "Latte", price: 20_000, quantity: 1 },
   ]);
+});
+
+test("sets how many, up to 999", () => {
+  const items = addItem(addItem([], latte), tubruk);
+  const quantities = (code: string, quantity: number) =>
+    setQuantity(items, code, quantity).map(({ quantity }) => quantity);
+  expect(quantities("M-0001", 12)).toEqual([12, 1]);
+  expect(quantities("M-0002", 1_500)).toEqual([1, 999]);
+  expect(quantities("M-0001", 0)).toEqual([1]);
 });
 
 test.each<[number, Discount, number]>([

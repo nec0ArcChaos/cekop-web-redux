@@ -32,7 +32,8 @@ export const emptyOrder: Order = {
   service: "dine_in",
 };
 
-const MOST_OF_ONE = 999;
+/** Of one menu item in an order. */
+export const MOST_OF_ONE = 999;
 
 export function addItem(items: OrderItem[], choice: MenuChoice): OrderItem[] {
   if (items.some(({ code }) => code === choice.code)) {
@@ -43,15 +44,28 @@ export function addItem(items: OrderItem[], choice: MenuChoice): OrderItem[] {
 }
 
 /** Takes it off the order when none are left. */
-export function changeQuantity(
+export const changeQuantity = (
   items: OrderItem[],
   code: string,
   change: 1 | -1,
+) => withQuantity(items, code, (quantity) => quantity + change);
+
+/** As typed in by staff. */
+export const setQuantity = (
+  items: OrderItem[],
+  code: string,
+  quantity: number,
+) => withQuantity(items, code, () => quantity);
+
+function withQuantity(
+  items: OrderItem[],
+  code: string,
+  next: (quantity: number) => number,
 ): OrderItem[] {
   return items
     .map((item) =>
       item.code === code
-        ? { ...item, quantity: Math.min(item.quantity + change, MOST_OF_ONE) }
+        ? { ...item, quantity: Math.min(next(item.quantity), MOST_OF_ONE) }
         : item,
     )
     .filter(({ quantity }) => quantity > 0);

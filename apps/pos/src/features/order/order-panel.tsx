@@ -11,11 +11,13 @@ import { DiscountWindow } from "./discount-window.tsx";
 import {
   calculate,
   changeQuantity,
+  setQuantity,
   type Order,
   type OrderItem,
   type OrderUpdate,
   type Service,
 } from "./order.ts";
+import { QuantityWindow } from "./quantity-window.tsx";
 import styles from "./order-panel.module.css";
 
 const services = (Object.keys(serviceNames) as Service[]).map((value) => ({
@@ -44,6 +46,8 @@ export function OrderPanel({
 
   const set = (part: Partial<Order>) =>
     onChange((latest) => ({ ...latest, ...part }));
+  const setItems = (change: (items: OrderItem[]) => OrderItem[]) =>
+    onChange((latest) => ({ ...latest, items: change(latest.items) }));
 
   if (items.length === 0) {
     return <p className={styles.empty}>Ketuk menu untuk menambahkannya.</p>;
@@ -57,10 +61,10 @@ export function OrderPanel({
             item={item}
             soldOut={soldOut.has(item.code)}
             onChange={(change) =>
-              onChange((latest) => ({
-                ...latest,
-                items: changeQuantity(latest.items, item.code, change),
-              }))
+              setItems((latest) => changeQuantity(latest, item.code, change))
+            }
+            onSet={(quantity) =>
+              setItems((latest) => setQuantity(latest, item.code, quantity))
             }
           />
         ))}
@@ -107,9 +111,11 @@ type ItemRowProps = {
   item: OrderItem;
   soldOut: boolean;
   onChange: (change: 1 | -1) => void;
+  onSet: (quantity: number) => void;
 };
 
-function ItemRow({ item, soldOut, onChange }: ItemRowProps) {
+function ItemRow({ item, soldOut, onChange, onSet }: ItemRowProps) {
+  const [typing, setTyping] = useState(false);
   const { name, price, quantity } = item;
   const last = quantity === 1;
   const Less = last ? Trash2 : Minus;
@@ -129,7 +135,14 @@ function ItemRow({ item, soldOut, onChange }: ItemRowProps) {
         >
           <Less size={18} aria-hidden="true" />
         </button>
-        <span aria-live="polite">{quantity}</span>
+        <button
+          className={styles.count}
+          type="button"
+          aria-label={`Jumlah ${name}: ${quantity}`}
+          onClick={() => setTyping(true)}
+        >
+          <span aria-live="polite">{quantity}</span>
+        </button>
         <button
           type="button"
           aria-label={`Tambah ${name}`}
@@ -139,6 +152,14 @@ function ItemRow({ item, soldOut, onChange }: ItemRowProps) {
           <Plus size={18} aria-hidden="true" />
         </button>
       </div>
+      {typing && (
+        <QuantityWindow
+          item={item}
+          soldOut={soldOut}
+          onChoose={onSet}
+          onClose={() => setTyping(false)}
+        />
+      )}
     </li>
   );
 }

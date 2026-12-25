@@ -63,6 +63,20 @@
   cursor: not-allowed;
 }
 
+/* Opens a window to type how many. The underline says that it can be tapped. */
+.quantity .count {
+  width: auto;
+  min-width: 2.75rem;
+  padding-inline: 0.25rem;
+  border-color: transparent;
+  background: none;
+}
+
+.count span {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.3em;
+}
+
 .details {
   display: grid;
   gap: 0.875rem;

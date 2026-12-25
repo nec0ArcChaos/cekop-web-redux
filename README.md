@@ -252,6 +252,7 @@ The back office decides the menu and the prices. An admin downloads the menu fil
 
 Customers pay when they order, in cash or with the QRIS sticker. The POS cannot see whether a QRIS payment arrived, so staff check that themselves before they tap **Uang sudah masuk**. The receipt is only shown on the screen.
 
+- Staff tap the number of an item to type how many, up to 999. Of something that has run out, there can only be fewer.
 - A discount is an amount or a percentage off the whole order. A percentage is rounded up to a whole Rp 100.
 - Each item keeps its code, name and the price that the customer paid.
 - Order numbers start at 1 every day. A day ends at 04.00, because sessions can last until after midnight (`apps/pos/src/lib/day.ts`).
