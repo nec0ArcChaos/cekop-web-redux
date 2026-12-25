@@ -17,6 +17,13 @@
         android:name="android.permission.USE_FINGERPRINT"
         tools:node="remove" />
 
+    <!-- To see which WhatsApp is on the tablet, for sending receipts. Opening a
+         chat needs no permission. -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+    </queries>
+
     <!-- No backups by Android: the data and the cashier key stay on this
          tablet. Moving to another one goes through a backup file of the POS. -->
     <application

@@ -2,6 +2,7 @@ import { ApiError } from "@cerita-kopi/api";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { Button } from "./button.tsx";
 import { RadioGroup } from "./checkbox-group.tsx";
 import { Form, SubmitButton } from "./form.tsx";
 import { TextField } from "./text-field.tsx";
@@ -60,4 +61,32 @@ test("asks for one of the choices", async () => {
   expect(screen.queryByText("Wajib diisi.")).toBeNull();
   await userEvent.click(screen.getByRole("button"));
   expect(save).toHaveBeenCalledWith({ method: "transfer" }, expect.anything());
+});
+
+test("tells which button was pressed", async () => {
+  const save = vi.fn<(values: Record<string, string>) => Promise<void>>();
+  render(
+    <Form onSubmit={save}>
+      <TextField label="Nama" name="name" defaultValue="Sari" />
+      <Button type="submit" name="app" value="whatsapp">
+        WhatsApp
+      </Button>
+      <Button type="submit" name="app" value="business">
+        WhatsApp Business
+      </Button>
+    </Form>,
+  );
+  const form = expect.any(HTMLFormElement);
+
+  await userEvent.click(screen.getByRole("button", { name: /Business/ }));
+  expect(save).toHaveBeenLastCalledWith(
+    { name: "Sari", app: "business" },
+    form,
+  );
+  // Enter presses the first one.
+  await userEvent.type(screen.getByLabelText("Nama"), "{Enter}");
+  expect(save).toHaveBeenLastCalledWith(
+    { name: "Sari", app: "whatsapp" },
+    form,
+  );
 });

@@ -75,6 +75,7 @@ test("shows today's orders with their receipts, and cancels one", async () => {
   const receipt = textOf(screen.getByRole("region", { name: "Struk" }));
   for (const text of ["2 × Rp 20.000", "Diskon 10%", "Rp 36.000", "Rp 14.000"])
     expect(receipt).toContain(text);
+  await heading("Kirim struk");
 
   await tap("Batalkan pesanan");
   expect(screen.getByText(/^Jangan lupa kembalikan/)).toBeTruthy();
@@ -83,6 +84,7 @@ test("shows today's orders with their receipts, and cancels one", async () => {
   await screen.findByText("Dibatalkan");
   expect(screen.getByText(/^Oleh Sari/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Batalkan pesanan" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Kirim struk" })).toBeNull();
   const [saved] = await listOrders(dayOf(now));
   expect(saved.cancellation).toEqual({
     by: { id: sari.id, name: "Sari" },

@@ -22,3 +22,25 @@
 .next button {
   flex: none;
 }
+
+/* Side by side on a tablet, so that sending the receipt is in sight too. */
+@media (min-width: 56rem) {
+  .page {
+    grid-template-columns: 26rem 22rem;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    justify-content: center;
+    column-gap: 1.5rem;
+    width: auto;
+  }
+
+  .receipt {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+  }
+
+  .next,
+  .send {
+    grid-column: 2;
+  }
+}

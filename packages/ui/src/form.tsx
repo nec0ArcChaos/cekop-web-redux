@@ -16,8 +16,9 @@ type FieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 type FormProps<Field extends string> = {
   /**
-   * Gets the fields by name once they are filled in correctly. The form shows
-   * the text it returns, or the error if the server refuses the fields.
+   * Gets the fields by name once they are filled in correctly, with the button
+   * that was pressed if it has a name. The form shows the text it returns, or
+   * the error if the server refuses the fields.
    */
   onSubmit: (
     values: Record<Field, string>,
@@ -66,7 +67,9 @@ export function Form<Field extends string>({
 
     setBusy(true);
     try {
-      const values = Object.fromEntries(new FormData(form));
+      const values = Object.fromEntries(
+        new FormData(form, event.nativeEvent.submitter),
+      );
       const text = await onSubmit(values as Record<Field, string>, form);
       if (text) setAnswer({ kind: "success", text });
     } catch (error) {

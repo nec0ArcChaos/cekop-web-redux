@@ -36,7 +36,8 @@ export async function exportFile(
   return way === "share" ? share(uri) : save(file);
 }
 
-async function writeToCache({ name, content }: OutgoingFile) {
+/** Into the exports folder of the app, where other apps can read it. */
+export async function writeToCache({ name, content }: OutgoingFile) {
   const bytes =
     typeof content === "string" ? new TextEncoder().encode(content) : content;
   try {
@@ -79,7 +80,7 @@ async function save({ name, type }: OutgoingFile) {
 }
 
 /** Into the Downloads folder of the browser. */
-function download({ name, type, content }: OutgoingFile) {
+export function download({ name, type, content }: OutgoingFile) {
   const url = URL.createObjectURL(new Blob([content as BlobPart], { type }));
   const link = document.createElement("a");
   link.href = url;

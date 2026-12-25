@@ -5,16 +5,19 @@ type SheetViewProps = {
   sheet: Sheet;
   /** Names the receipt for screen readers. */
   label: string;
+  /** The receipt is what the page is about, so its title heads the page. */
+  main?: boolean;
 };
 
 /** A receipt on the screen. */
-export function SheetView({ sheet, label }: SheetViewProps) {
+export function SheetView({ sheet, label, main = false }: SheetViewProps) {
   const { title, subtitle, parts, closing } = sheet;
+  const Title = main ? "h1" : "h2";
   return (
     <section className={styles.receipt} aria-label={label}>
       <div className={styles.header}>
         <p>Cerita Kopi</p>
-        <h2>{title}</h2>
+        <Title>{title}</Title>
         <p className={styles.small}>{subtitle}</p>
       </div>
       {parts.map((part, at) => (

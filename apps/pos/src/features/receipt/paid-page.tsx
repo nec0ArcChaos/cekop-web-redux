@@ -2,7 +2,9 @@ import { Button } from "@cerita-kopi/ui/button.tsx";
 import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { useEffect } from "react";
 import { changeOf, type PaidOrder } from "../payment/payment.ts";
-import { Receipt } from "./receipt.tsx";
+import { orderSheet } from "./order-sheet.ts";
+import { SendReceipt } from "./send-receipt.tsx";
+import { SheetView } from "./sheet-view.tsx";
 import styles from "./paid-page.module.css";
 
 type PaidPageProps = {
@@ -10,7 +12,7 @@ type PaidPageProps = {
   onDone: () => void;
 };
 
-/** What comes after paying: the change and the receipt. */
+/** What comes after paying: the change, the receipt and sending it. */
 export function PaidPage({ paid, onDone }: PaidPageProps) {
   // This and the next order start at the top, however far the last one was
   // scrolled.
@@ -32,7 +34,12 @@ export function PaidPage({ paid, onDone }: PaidPageProps) {
         )}
         <Button onClick={onDone}>Pesanan baru</Button>
       </div>
-      <Receipt paid={paid} />
+      <div className={styles.receipt}>
+        <SheetView sheet={orderSheet(paid)} label="Struk" main />
+      </div>
+      <div className={styles.send}>
+        <SendReceipt paid={paid} />
+      </div>
     </div>
   );
 }

@@ -1,10 +1,15 @@
 package com.ceritakopi.kasir;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.util.Base64;
 import androidx.activity.result.ActivityResult;
+import androidx.core.content.FileProvider;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -23,13 +28,16 @@ import java.io.OutputStream;
  * the cache first, where the share menu of Android can read it. Saving copies
  * it from there to a place the person picks in the save window of Android. The
  * window lets the app write that one file only, so the app needs no storage
- * permission.
+ * permission. A receipt can also go straight to a chat in WhatsApp.
  */
 @CapacitorPlugin(name = "ExportFile")
 public class ExportFilePlugin extends Plugin {
 
     /** The same folder as in res/xml/file_paths.xml. */
     private static final String FOLDER = "exports";
+
+    /** As the web part calls them. Their packages are in AndroidManifest.xml. */
+    private static final String[] WHATSAPPS = { "whatsapp", "business" };
 
     /** Puts a file in the folder, in place of the ones before. */
     @PluginMethod
@@ -97,6 +105,70 @@ public class ExportFilePlugin extends Plugin {
                 getBridge().releaseCall(call);
             }
         });
+    }
+
+    /** The apps of WhatsApp that are on the device and turned on. */
+    @PluginMethod
+    public void whatsApps(PluginCall call) {
+        JSArray apps = new JSArray();
+        for (String app : WHATSAPPS) {
+            if (isOn(packageOf(app))) apps.put(app);
+        }
+        JSObject result = new JSObject();
+        result.put("apps", apps);
+        call.resolve(result);
+    }
+
+    /**
+     * Opens the chat with a number in WhatsApp, with a file of the folder and a
+     * text. Nothing is sent until the person presses send there. WhatsApp
+     * finds the chat through "jid", which it does not document: without it,
+     * WhatsApp asks whom to send the file to.
+     */
+    @PluginMethod
+    public void sendToWhatsApp(PluginCall call) {
+        File file = written(call.getString("name", ""));
+        String number = call.getString("number", "");
+        String app = packageOf(call.getString("app", ""));
+        if (file == null || !number.matches("[1-9]\\d{7,14}") || app == null) {
+            call.reject("Nothing to send to WhatsApp.");
+            return;
+        }
+        Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
+        Intent intent = new Intent(Intent.ACTION_SEND)
+            .setPackage(app)
+            .setType(call.getString("type", "application/octet-stream"))
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .putExtra(Intent.EXTRA_TEXT, call.getString("text", ""))
+            .putExtra("jid", number + "@s.whatsapp.net")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        intent.setClipData(ClipData.newRawUri(file.getName(), uri));
+        try {
+            getActivity().startActivity(intent);
+        } catch (ActivityNotFoundException error) {
+            call.reject("WhatsApp is not on this device.", "NO_WHATSAPP", error);
+            return;
+        }
+        call.resolve();
+    }
+
+    private static String packageOf(String app) {
+        switch (app) {
+            case "whatsapp":
+                return "com.whatsapp";
+            case "business":
+                return "com.whatsapp.w4b";
+            default:
+                return null;
+        }
+    }
+
+    private boolean isOn(String app) {
+        try {
+            return getContext().getPackageManager().getApplicationInfo(app, 0).enabled;
+        } catch (PackageManager.NameNotFoundException error) {
+            return false;
+        }
     }
 
     private File folder() {

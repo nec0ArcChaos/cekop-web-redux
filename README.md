@@ -190,9 +190,9 @@ The POS is an Android app for one tablet in the café, made with [Capacitor](htt
 
 - Installing a new version over the old one keeps the data. Uninstalling the app, or clearing its storage in the Android settings, removes it, so the POS reminds staff to make a backup.
 - Android does not back the app up to Google Drive or copy it to a new phone (`apps/pos/android/app/src/main/AndroidManifest.xml`). Moving to another tablet goes through a backup file of the POS.
-- The app has no permission to use the internet.
+- The app has no permission to use the internet. It may only see whether WhatsApp or WhatsApp Business is installed, for sending receipts (`<queries>` in `AndroidManifest.xml`).
 - Files such as backups leave the app in two ways (`apps/pos/src/features/files`). **Bagikan** opens the share menu of Android, for WhatsApp, Drive or Quick Share. **Simpan di tablet** opens the save window of Android, for a folder such as Download. Neither needs a storage permission. The file waits in the cache of the app until the next one, and only that folder is open to the app it goes to (`android/app/src/main/res/xml/file_paths.xml`).
-- `pnpm dev:pos` shows the same pages in a browser, for working on them. There the database is [sql.js](https://sql.js.org), kept in the browser (`storage/browser-database.ts`), and both buttons for a file download it.
+- `pnpm dev:pos` shows the same pages in a browser, for working on them. There the database is [sql.js](https://sql.js.org), kept in the browser (`storage/browser-database.ts`), and both buttons for a file download it. Sending a receipt there downloads it too, and opens the chat on wa.me.
 - **Data** shows the version, which is `version` in `apps/pos/package.json`.
 
 #### Building the app
@@ -250,7 +250,7 @@ The back office decides the menu and the prices. An admin downloads the menu fil
 
 #### Orders
 
-Customers pay when they order, in cash or with the QRIS sticker. The POS cannot see whether a QRIS payment arrived, so staff check that themselves before they tap **Uang sudah masuk**. The receipt is only shown on the screen.
+Customers pay when they order, in cash or with the QRIS sticker. The POS cannot see whether a QRIS payment arrived, so staff check that themselves before they tap **Uang sudah masuk**. The café prints no receipts: staff send them to the customer's WhatsApp instead.
 
 - Staff tap the number of an item to type how many, up to 999. Of something that has run out, there can only be fewer.
 - A discount is an amount or a percentage off the whole order. A percentage is rounded up to a whole Rp 100.
@@ -259,6 +259,13 @@ Customers pay when they order, in cash or with the QRIS sticker. The POS cannot 
 - A paid order is saved, and leaves the screen, in one step, so it cannot be paid twice if the app closes halfway.
 
 **Riwayat** lists the orders of today with their receipts. Anyone can cancel one there, with a reason, until the day ends. A cancelled order stays on record and keeps its number, but no longer counts. **Tandai habis** marks what has run out until someone takes the mark off.
+
+**Kirim struk**, after paying and on an order in **Riwayat**, sends the receipt as a PDF (`apps/pos/src/features/receipt/send-receipt.tsx`):
+
+- Staff type the customer's number as 0812…, +62… or 62…, by the same rules as reservations. WhatsApp opens that chat with the file and a short message, and nothing is sent until they press send there. The POS does not keep the number.
+- With both WhatsApp and WhatsApp Business on the tablet, there is a button for each. Without either, the receipt can still be shared or saved.
+- WhatsApp finds the chat through `jid`, an extra that it does not document (`ExportFilePlugin.java`). If that stops working, WhatsApp still opens with the file and asks whom to send it to.
+- A cancelled order has no **Kirim struk**.
 
 #### Cash count
 

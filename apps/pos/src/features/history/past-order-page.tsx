@@ -8,7 +8,9 @@ import { useParams } from "react-router";
 import { formatTime } from "../../lib/moments.ts";
 import { calculate } from "../order/order.ts";
 import type { PaidOrder } from "../payment/payment.ts";
-import { Receipt } from "../receipt/receipt.tsx";
+import { orderSheet } from "../receipt/order-sheet.ts";
+import { SendReceipt } from "../receipt/send-receipt.tsx";
+import { SheetView } from "../receipt/sheet-view.tsx";
 import { CancelOrderWindow } from "./cancel-order-window.tsx";
 import { OrderStatus } from "./order-status.tsx";
 import { useCancelOrder } from "./use-cancel-order.ts";
@@ -70,7 +72,8 @@ function ShowOrder({ order }: { order: PaidOrder }) {
           </span>
         </p>
       )}
-      <Receipt paid={order} />
+      <SheetView sheet={orderSheet(order)} label="Struk" main />
+      {!cancellation && <SendReceipt paid={order} />}
       {asking && (
         <CancelOrderWindow
           number={order.number}
