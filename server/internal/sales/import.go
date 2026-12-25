@@ -17,6 +17,7 @@ import (
 	"ceritakopi/server/internal/dbgen"
 	"ceritakopi/server/internal/platform/apierror"
 	"ceritakopi/server/internal/platform/wib"
+	"ceritakopi/server/internal/stock"
 )
 
 // The back office reads the sales files and sends what is in them here. A file
@@ -231,6 +232,9 @@ func importDay(ctx context.Context, queries *dbgen.Queries, by auth.User, i int,
 		rows[at] = dbgen.AddSaleItemsParams{SaleID: id, VariantID: item.VariantID, Code: item.Code, Name: item.Name, Quantity: item.Quantity, Price: item.Price}
 	}
 	if _, err := queries.AddSaleItems(ctx, rows); err != nil {
+		return ImportedDay{}, err
+	}
+	if err := stock.UseForSale(ctx, queries, id); err != nil {
 		return ImportedDay{}, err
 	}
 

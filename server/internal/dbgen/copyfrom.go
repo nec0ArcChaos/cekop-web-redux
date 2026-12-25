@@ -45,6 +45,42 @@ func (q *Queries) AddBatchLines(ctx context.Context, arg []AddBatchLinesParams) 
 	return q.db.CopyFrom(ctx, []string{"batch_lines"}, []string{"batch_id", "position", "ingredient_id", "inner_batch_id", "quantity"}, &iteratorForAddBatchLines{rows: arg})
 }
 
+// iteratorForAddMenuRecipeLines implements pgx.CopyFromSource.
+type iteratorForAddMenuRecipeLines struct {
+	rows                 []AddMenuRecipeLinesParams
+	skippedFirstNextCall bool
+}
+
+func (r *iteratorForAddMenuRecipeLines) Next() bool {
+	if len(r.rows) == 0 {
+		return false
+	}
+	if !r.skippedFirstNextCall {
+		r.skippedFirstNextCall = true
+		return true
+	}
+	r.rows = r.rows[1:]
+	return len(r.rows) > 0
+}
+
+func (r iteratorForAddMenuRecipeLines) Values() ([]interface{}, error) {
+	return []interface{}{
+		r.rows[0].VariantID,
+		r.rows[0].Position,
+		r.rows[0].IngredientID,
+		r.rows[0].BatchID,
+		r.rows[0].Quantity,
+	}, nil
+}
+
+func (r iteratorForAddMenuRecipeLines) Err() error {
+	return nil
+}
+
+func (q *Queries) AddMenuRecipeLines(ctx context.Context, arg []AddMenuRecipeLinesParams) (int64, error) {
+	return q.db.CopyFrom(ctx, []string{"menu_recipe_lines"}, []string{"variant_id", "position", "ingredient_id", "batch_id", "quantity"}, &iteratorForAddMenuRecipeLines{rows: arg})
+}
+
 // iteratorForAddReservationItems implements pgx.CopyFromSource.
 type iteratorForAddReservationItems struct {
 	rows                 []AddReservationItemsParams
@@ -116,4 +152,40 @@ func (r iteratorForAddSaleItems) Err() error {
 
 func (q *Queries) AddSaleItems(ctx context.Context, arg []AddSaleItemsParams) (int64, error) {
 	return q.db.CopyFrom(ctx, []string{"sale_items"}, []string{"sale_id", "variant_id", "code", "name", "quantity", "price"}, &iteratorForAddSaleItems{rows: arg})
+}
+
+// iteratorForAddStockUsage implements pgx.CopyFromSource.
+type iteratorForAddStockUsage struct {
+	rows                 []AddStockUsageParams
+	skippedFirstNextCall bool
+}
+
+func (r *iteratorForAddStockUsage) Next() bool {
+	if len(r.rows) == 0 {
+		return false
+	}
+	if !r.skippedFirstNextCall {
+		r.skippedFirstNextCall = true
+		return true
+	}
+	r.rows = r.rows[1:]
+	return len(r.rows) > 0
+}
+
+func (r iteratorForAddStockUsage) Values() ([]interface{}, error) {
+	return []interface{}{
+		r.rows[0].SaleID,
+		r.rows[0].ReservationID,
+		r.rows[0].VariantID,
+		r.rows[0].IngredientID,
+		r.rows[0].Quantity,
+	}, nil
+}
+
+func (r iteratorForAddStockUsage) Err() error {
+	return nil
+}
+
+func (q *Queries) AddStockUsage(ctx context.Context, arg []AddStockUsageParams) (int64, error) {
+	return q.db.CopyFrom(ctx, []string{"stock_usage"}, []string{"sale_id", "reservation_id", "variant_id", "ingredient_id", "quantity"}, &iteratorForAddStockUsage{rows: arg})
 }

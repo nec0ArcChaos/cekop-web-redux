@@ -21,13 +21,23 @@ import {
 import { useToday } from "../../lib/use-today.ts";
 import { useChosenMonth } from "../sales/use-chosen-month.ts";
 import { formatQuantity } from "./quantity.ts";
+import { AttentionLabel } from "./stock-state.tsx";
 import { historyQuery } from "./stock.ts";
 import styles from "./ingredient-history.module.css";
 
 const movementNames: Record<StockMovement["kind"], string> = {
   purchase: "Belanja",
   opening: "Stok awal",
+  sale: "Terjual di kafe",
+  reservation: "Reservasi",
 };
+
+/** Where what changed the stock was written down. */
+function pathOf({ kind, date, purchaseId, reservationId }: StockMovement) {
+  if (kind === "sale") return `/penjualan/${date}`;
+  if (kind === "reservation") return `/reservasi/${reservationId}`;
+  return `/stok/belanja/${purchaseId}`;
+}
 
 /** What came in and went out of an ingredient, a month at a time. */
 export function IngredientHistory({ ingredient }: { ingredient: Ingredient }) {
@@ -89,7 +99,7 @@ function Movements({ history, unit, end }: MovementsProps) {
         <LinkList>
           {movements.map((movement) => (
             <MovementRow
-              key={`${movement.kind}-${movement.purchaseId}`}
+              key={pathOf(movement)}
               movement={movement}
               unit={unit}
             />
@@ -105,16 +115,21 @@ function Movements({ history, unit, end }: MovementsProps) {
 type MovementRowProps = { movement: StockMovement; unit: StockUnit };
 
 function MovementRow({ movement, unit }: MovementRowProps) {
-  const { date, kind, quantity, amount, purchaseId, balance } = movement;
+  const { date, kind, quantity, amount, unpriced, balance } = movement;
   return (
     <LinkRow
-      to={`/stok/belanja/${purchaseId}`}
+      to={pathOf(movement)}
       title={movementNames[kind]}
       value={formatChange(quantity, unit)}
     >
       <p>
         {formatShortDate(date)} · {formatRupiah(amount)}
       </p>
+      {unpriced && (
+        <p>
+          <AttentionLabel look="warning">Belum ada harga</AttentionLabel>
+        </p>
+      )}
       <p>Sisa {formatQuantity(balance, unit)}</p>
     </LinkRow>
   );

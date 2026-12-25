@@ -11,6 +11,7 @@ import (
 	"ceritakopi/server/internal/changelog"
 	"ceritakopi/server/internal/dbgen"
 	"ceritakopi/server/internal/platform/apierror"
+	"ceritakopi/server/internal/stock"
 )
 
 var (
@@ -85,7 +86,7 @@ func (s *Service) setPrice(ctx context.Context, by auth.User, id int64, change R
 }
 
 // pay writes down that the customer paid the price. After that, the menu and the
-// price stay as they are.
+// price stay as they are, and what the menu takes comes out of the stock.
 func (s *Service) pay(ctx context.Context, by auth.User, id int64, payment ReservationPayment) (Reservation, error) {
 	return s.change(ctx, id, payment.Version, func(queries *dbgen.Queries, before Reservation) error {
 		if before.Payment != nil {
@@ -103,6 +104,9 @@ func (s *Service) pay(ctx context.Context, by auth.User, id int64, payment Reser
 		if err != nil {
 			return err
 		}
+		if err := stock.UseForReservation(ctx, queries, id); err != nil {
+			return err
+		}
 		return changelog.Add(ctx, queries, changelog.Entry{
 			EmployeeID: by.ID,
 			Action:     "reservation.paid",
@@ -113,7 +117,8 @@ func (s *Service) pay(ctx context.Context, by auth.User, id int64, payment Reser
 }
 
 // cancelPayment is for owners, when a payment was written down by mistake or
-// the money went back to the customer.
+// the money went back to the customer. What the menu took goes back into the
+// stock.
 func (s *Service) cancelPayment(ctx context.Context, by auth.User, id int64, version int32) (Reservation, error) {
 	return s.change(ctx, id, version, func(queries *dbgen.Queries, before Reservation) error {
 		if before.Payment == nil {
@@ -121,6 +126,9 @@ func (s *Service) cancelPayment(ctx context.Context, by auth.User, id int64, ver
 		}
 		err := queries.SetReservationPayment(ctx, dbgen.SetReservationPaymentParams{ID: id})
 		if err != nil {
+			return err
+		}
+		if err := stock.ReturnReservation(ctx, queries, id); err != nil {
 			return err
 		}
 		return changelog.Add(ctx, queries, changelog.Entry{

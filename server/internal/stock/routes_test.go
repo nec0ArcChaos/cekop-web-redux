@@ -171,12 +171,16 @@ func TestOnlyWithStockPermission(t *testing.T) {
 		"/batches":     "[]",
 		"/stock":       `"levels":[]`,
 		"/stock/purchases?from=2026-01-01&to=2026-01-31": "[]",
+		"/menu-recipes": "[]",
+		"/stock/usage?from=2026-01-01&to=2026-01-31": `"ingredients":[]`,
 	} {
 		apitest.Expect(t, k.rafi.Send(http.MethodGet, path, nil), http.StatusForbidden, "")
 		apitest.Expect(t, k.dika.Send(http.MethodGet, path, nil), http.StatusOK, empty)
 	}
 	apitest.Expect(t, k.rafi.Send(http.MethodPost, "/ingredients", stock.IngredientInput{Name: "Es", Unit: stock.Gram}), http.StatusForbidden, "")
 	apitest.Expect(t, k.rafi.Send(http.MethodPost, "/stock/purchases", stock.StockPurchaseInput{Date: "2026-01-01"}), http.StatusForbidden, "")
+	apitest.Expect(t, k.rafi.Send(http.MethodPost, "/stock/usage/recount", stock.UsageRecountInput{From: "2026-01-01", To: "2026-01-31"}), http.StatusForbidden, "")
+	apitest.Expect(t, k.rafi.Send(http.MethodPut, "/menu-recipes/1", stock.MenuRecipeEdit{}), http.StatusForbidden, "")
 
 	var admin []string
 	if err := k.DB.QueryRow(t.Context(), "SELECT permissions FROM roles WHERE code = 'admin'").Scan(&admin); err != nil {

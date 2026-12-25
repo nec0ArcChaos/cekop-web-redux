@@ -24,14 +24,16 @@ var (
 // cups. It has no stock of its own: what is sold takes its share of the
 // ingredients.
 type Batch struct {
-	ID      int64        `json:"id"`
-	Version int32        `json:"version" doc:"Goes up with every edit. Send it along to make the next one"`
-	Name    string       `json:"name"`
-	Unit    StockUnit    `json:"unit" doc:"What the batch makes"`
-	Yield   float64      `json:"yield" doc:"How much one batch makes, in the unit"`
-	Active  bool         `json:"active" doc:"Whether it can still be chosen for a recipe"`
-	Lines   []RecipeLine `json:"lines" doc:"What goes into one batch, in order"`
-	UsedIn  []BatchName  `json:"usedIn" doc:"The batches that are still made whose recipe has it"`
+	ID       int64        `json:"id"`
+	Version  int32        `json:"version" doc:"Goes up with every edit. Send it along to make the next one"`
+	Name     string       `json:"name"`
+	Unit     StockUnit    `json:"unit" doc:"What the batch makes"`
+	Yield    float64      `json:"yield" doc:"How much one batch makes, in the unit"`
+	Active   bool         `json:"active" doc:"Whether it can still be chosen for a recipe"`
+	Lines    []RecipeLine `json:"lines" doc:"What goes into one batch, in order"`
+	UsedIn   []BatchName  `json:"usedIn" doc:"The batches that are still made whose recipe has it"`
+	Cost     int64        `json:"cost" doc:"What the ingredients of one batch cost now, in rupiah, at what each cost on average"`
+	Unpriced []string     `json:"unpriced" doc:"The ingredients it takes that were never bought, which count as Rp0"`
 }
 
 type BatchInput struct {
@@ -66,19 +68,23 @@ func (s *Service) batches(ctx context.Context) ([]Batch, error) {
 	if err != nil {
 		return nil, err
 	}
+	levels, err := levelsToday(ctx, s.queries)
+	if err != nil {
+		return nil, err
+	}
 	list := make([]Batch, len(c.batches))
 	for i, row := range c.batches {
-		list[i] = c.describeBatch(row)
+		list[i] = c.describeBatch(row, levels)
 	}
 	return list, nil
 }
 
-func (c catalog) describeBatch(row dbgen.Batch) Batch {
+func (c catalog) describeBatch(row dbgen.Batch, levels map[int64]level) Batch {
 	lines := make([]RecipeLine, len(c.lines[row.ID]))
 	for i, line := range c.lines[row.ID] {
 		lines[i] = c.line(line.IngredientID, line.InnerBatchID, line.Quantity)
 	}
-	return Batch{
+	described := Batch{
 		ID:      row.ID,
 		Version: row.Version,
 		Name:    row.Name,
@@ -90,6 +96,8 @@ func (c catalog) describeBatch(row dbgen.Batch) Batch {
 			return line.InnerBatchID != nil && *line.InnerBatchID == row.ID
 		}),
 	}
+	described.Cost, described.Unpriced = c.cost(c.recipeOf(row.ID), levels)
+	return described
 }
 
 func getBatch(ctx context.Context, queries *dbgen.Queries, id int64) (Batch, error) {
@@ -101,7 +109,11 @@ func getBatch(ctx context.Context, queries *dbgen.Queries, id int64) (Batch, err
 	if !found {
 		return Batch{}, errBatchNotFound
 	}
-	return c.describeBatch(row), nil
+	levels, err := levelsToday(ctx, queries)
+	if err != nil {
+		return Batch{}, err
+	}
+	return c.describeBatch(row, levels), nil
 }
 
 func (s *Service) addBatch(ctx context.Context, by auth.User, input BatchInput) (Batch, error) {
@@ -160,13 +172,8 @@ func (s *Service) editBatch(ctx context.Context, by auth.User, id int64, edit Ba
 		if before.Version != edit.Version {
 			return errBatchChanged
 		}
-		kept := map[lineKey]bool{}
-		was := make([]RecipeLineInput, len(c.lines[id]))
-		for i, line := range c.lines[id] {
-			was[i] = RecipeLineInput{IngredientID: valueOf(line.IngredientID), BatchID: valueOf(line.InnerBatchID), Quantity: line.Quantity}
-			kept[lineKey{was[i].IngredientID, was[i].BatchID}] = true
-		}
-		lines, err := c.checkLines(input.Lines, kept)
+		was := c.recipeOf(id)
+		lines, err := c.checkLines(input.Lines, keptLines(was))
 		if err != nil {
 			return err
 		}

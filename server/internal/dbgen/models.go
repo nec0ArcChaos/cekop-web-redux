@@ -117,6 +117,21 @@ type Ingredient struct {
 	CreatedAt time.Time
 }
 
+type MenuRecipe struct {
+	VariantID int64
+	Version   int32
+	SavedBy   int64
+	SavedAt   time.Time
+}
+
+type MenuRecipeLine struct {
+	VariantID    int64
+	Position     int16
+	IngredientID *int64
+	BatchID      *int64
+	Quantity     float64
+}
+
 type Product struct {
 	ID         int64
 	CategoryID int64
@@ -250,4 +265,12 @@ type StockPurchase struct {
 	CancelledAt  *time.Time
 	CancelReason *string
 	Version      int32
+}
+
+type StockUsage struct {
+	SaleID        *int64
+	ReservationID *int64
+	VariantID     int64
+	IngredientID  int64
+	Quantity      float64
 }

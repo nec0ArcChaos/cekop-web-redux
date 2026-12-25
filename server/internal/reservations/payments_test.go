@@ -1,6 +1,7 @@
 package reservations_test
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -8,6 +9,7 @@ import (
 
 	"ceritakopi/server/internal/api/apitest"
 	"ceritakopi/server/internal/reservations"
+	"ceritakopi/server/internal/stock"
 )
 
 func (c cafe) trySetPrice(by apitest.Device, reservation reservations.Reservation, price int64) apitest.Response {
@@ -193,4 +195,39 @@ func TestPaidReservationComesBack(t *testing.T) {
 
 	body := map[string]any{"version": waiting.Version, "bartenderId": cafe.bartender("Sari"), "items": cafe.items("Kopi susu")}
 	apitest.Expect(t, cafe.sari.Send(http.MethodPut, path(waiting.ID, "/confirmation"), body), http.StatusOK, `"fee":50000,"price":75000`)
+}
+
+// What a paid reservation has comes out of the stock on the day it was paid,
+// and goes back when the payment is taken back.
+func TestPaymentTakesFromTheStock(t *testing.T) {
+	t.Parallel()
+	cafe := open(t)
+	answer := cafe.dika.Send(http.MethodPost, "/ingredients", stock.IngredientInput{Name: "Susu", Unit: stock.Millilitre})
+	milk := apitest.Read[stock.Ingredient](t, answer)
+	menu := apitest.Read[[]stock.MenuRecipe](t, cafe.dika.Send(http.MethodGet, "/menu-recipes", nil))
+	kopi := menu[slices.IndexFunc(menu, func(item stock.MenuRecipe) bool { return item.Product == "Kopi susu" })]
+	recipe := stock.MenuRecipeEdit{Lines: []stock.RecipeLineInput{{IngredientID: milk.ID, Quantity: 150}}}
+	apitest.Expect(t, cafe.dika.Send(http.MethodPut, fmt.Sprintf("/menu-recipes/%d", kopi.VariantID), recipe), http.StatusOK, "")
+
+	used := func(source string) []string {
+		t.Helper()
+		query := fmt.Sprintf("/stock/usage?from=%s&to=%s&source=%s", day(0), day(0), source)
+		var found []string
+		for _, item := range apitest.Read[stock.StockUsage](t, cafe.dika.Send(http.MethodGet, query, nil)).Ingredients {
+			found = append(found, fmt.Sprintf("%s %v", item.Name, item.Quantity))
+		}
+		return found
+	}
+	paid := apitest.Read[reservations.Reservation](t, cafe.tryPay(cafe.confirm(cafe.add(visit(day(1)))), "cash"))
+	if got := used("reservations"); !slices.Equal(got, []string{"Susu 150"}) {
+		t.Errorf("after paying, reservations used %v", got)
+	}
+	if got := used("cafe"); len(got) != 0 {
+		t.Errorf("the café used %v", got)
+	}
+
+	apitest.Expect(t, cafe.tryCancelPayment(cafe.dika, paid), http.StatusOK, "")
+	if got := used("reservations"); len(got) != 0 {
+		t.Errorf("after taking the payment back, reservations used %v", got)
+	}
 }

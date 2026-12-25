@@ -1,6 +1,5 @@
-.minus,
-.empty,
-.low {
+.error,
+.warning {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -8,11 +7,10 @@
   vertical-align: bottom;
 }
 
-.minus {
+.error {
   color: var(--error);
 }
 
-.empty svg,
-.low svg {
+.warning svg {
   color: var(--chart-below);
 }

@@ -1,10 +1,11 @@
 import type { Finance } from "@cerita-kopi/api";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { PeriodNav } from "../../components/period-nav.tsx";
+import { ViewSwitch } from "../../components/view-switch.tsx";
 import { monthOf } from "../../lib/dates.ts";
 import { useToday } from "../../lib/use-today.ts";
 import { pageOfMonth } from "../expenses/units.ts";
@@ -39,18 +40,14 @@ export function FinancePage() {
       intro="Pemasukan, pengeluaran, dan profit kafe dan reservasi."
     >
       <div className={styles.filters}>
-        <nav className={styles.views} aria-label="Lihat per">
-          {views.map((option) => (
-            <Link
-              key={option}
-              to={pageOf(option)}
-              replace
-              aria-current={option === view ? "page" : undefined}
-            >
-              {viewLabels[option]}
-            </Link>
-          ))}
-        </nav>
+        <ViewSwitch
+          label="Lihat per"
+          views={views.map((option) => ({
+            label: viewLabels[option],
+            to: pageOf(option),
+            current: option === view,
+          }))}
+        />
         <nav className={styles.period} aria-label="Periode">
           <PeriodNav
             title={shown.title}

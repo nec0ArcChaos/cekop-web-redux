@@ -55,7 +55,10 @@ func loadCatalog(ctx context.Context, queries *dbgen.Queries) (catalog, error) {
 	if err != nil {
 		return catalog{}, err
 	}
+	return newCatalog(ingredients, batches, lines), nil
+}
 
+func newCatalog(ingredients []dbgen.Ingredient, batches []dbgen.Batch, lines []dbgen.BatchLine) catalog {
 	c := catalog{
 		ingredients: ingredients,
 		batches:     batches,
@@ -72,7 +75,7 @@ func loadCatalog(ctx context.Context, queries *dbgen.Queries) (catalog, error) {
 	for _, line := range lines {
 		c.lines[line.BatchID] = append(c.lines[line.BatchID], line)
 	}
-	return c, nil
+	return c
 }
 
 // line describes what one line of a recipe uses.
@@ -122,6 +125,16 @@ func (c catalog) reaches(from, target int64) bool {
 
 // lineKey is what a line uses: an ingredient or a batch, the other is 0.
 type lineKey struct{ ingredient, batch int64 }
+
+// keptLines returns what a recipe uses now, which may stay in it when it can no
+// longer be chosen.
+func keptLines(lines []RecipeLineInput) map[lineKey]bool {
+	kept := map[lineKey]bool{}
+	for _, line := range lines {
+		kept[lineKey{line.IngredientID, line.BatchID}] = true
+	}
+	return kept
+}
 
 // lineField is the field of the input that a mistake in a line is about.
 func lineField(i int, line RecipeLineInput) string {

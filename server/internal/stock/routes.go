@@ -9,7 +9,8 @@ import (
 	"ceritakopi/server/internal/auth"
 )
 
-// Register adds the routes for ingredients, batches and what is in stock.
+// Register adds the routes for ingredients, batches, the recipes of the menu,
+// and what is in stock.
 func (s *Service) Register(api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID: "list-ingredients",
@@ -129,6 +130,40 @@ func (s *Service) Register(api huma.API) {
 		Description: "It is kept, with the reason, and no longer counts.",
 		Metadata:    auth.Require(auth.ManageStock),
 	}, s.handleCancelPurchase)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "list-menu-recipes",
+		Method:      http.MethodGet,
+		Path:        "/menu-recipes",
+		Summary:     "List what is on the menu with its recipe, in the order of the menu",
+		Description: "Also what is no longer on the menu but has a recipe.",
+		Metadata:    auth.Require(auth.ManageStock),
+	}, s.handleListMenuRecipes)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "save-menu-recipe",
+		Method:      http.MethodPut,
+		Path:        "/menu-recipes/{variantId}",
+		Summary:     "Give an item on the menu a recipe, or another one",
+		Description: "What was sold before keeps what it took, until those days are counted again.",
+		Metadata:    auth.Require(auth.ManageStock),
+	}, s.handleSaveMenuRecipe)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-stock-usage",
+		Method:      http.MethodGet,
+		Path:        "/stock/usage",
+		Summary:     "Get what was used from one date to another, and what it was worth",
+		Metadata:    auth.Require(auth.ManageStock),
+	}, s.handleUsage)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "recount-stock-usage",
+		Method:      http.MethodPost,
+		Path:        "/stock/usage/recount",
+		Summary:     "Count what was sold from one date to another again, with the recipes as they are now",
+		Metadata:    auth.Require(auth.ManageStock),
+	}, s.handleRecount)
 }
 
 type activeInput struct {
@@ -306,4 +341,63 @@ func (s *Service) handleCancelPurchase(ctx context.Context, input *cancelPurchas
 		return nil, err
 	}
 	return &purchaseOutput{Body: purchase}, nil
+}
+
+type menuRecipesOutput struct {
+	Body []MenuRecipe
+}
+
+func (s *Service) handleListMenuRecipes(ctx context.Context, _ *struct{}) (*menuRecipesOutput, error) {
+	list, err := s.menu(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &menuRecipesOutput{Body: list}, nil
+}
+
+type saveMenuRecipeInput struct {
+	VariantID int64 `path:"variantId"`
+	Body      MenuRecipeEdit
+}
+
+type menuRecipeOutput struct {
+	Body MenuRecipe
+}
+
+func (s *Service) handleSaveMenuRecipe(ctx context.Context, input *saveMenuRecipeInput) (*menuRecipeOutput, error) {
+	saved, err := s.saveMenuRecipe(ctx, auth.CurrentUser(ctx), input.VariantID, input.Body)
+	if err != nil {
+		return nil, err
+	}
+	return &menuRecipeOutput{Body: saved}, nil
+}
+
+type usageInput struct {
+	From   string `query:"from" format:"date" required:"true"`
+	To     string `query:"to" format:"date" required:"true" doc:"The last day"`
+	Source string `query:"source" enum:"cafe,reservations" doc:"Both if it is left out"`
+}
+
+type usageOutput struct {
+	Body StockUsage
+}
+
+func (s *Service) handleUsage(ctx context.Context, input *usageInput) (*usageOutput, error) {
+	usage, err := s.usage(ctx, input.From, input.To, UsageSource(input.Source))
+	if err != nil {
+		return nil, err
+	}
+	return &usageOutput{Body: usage}, nil
+}
+
+type recountOutput struct {
+	Body UsageRecount
+}
+
+func (s *Service) handleRecount(ctx context.Context, input *struct{ Body UsageRecountInput }) (*recountOutput, error) {
+	done, err := s.recount(ctx, auth.CurrentUser(ctx), input.Body)
+	if err != nil {
+		return nil, err
+	}
+	return &recountOutput{Body: done}, nil
 }

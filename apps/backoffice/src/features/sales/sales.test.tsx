@@ -79,6 +79,18 @@ beforeEach(() => {
     body: [total("2026-12-13", 1024, 18_500_000), unrecorded("2026-12-14")],
   });
   answer("GET /api/sales/2026-12-14", { body: empty });
+  // Owners also see which ingredients a day used.
+  answer("GET /api/stock/usage", {
+    body: {
+      from: "2026-12-14",
+      to: "2026-12-14",
+      cost: 0,
+      cafe: 0,
+      reservations: 0,
+      ingredients: [],
+      withoutRecipe: [],
+    },
+  });
 });
 
 afterEach(() => {

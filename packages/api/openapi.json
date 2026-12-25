@@ -72,6 +72,11 @@
             "description": "Whether it can still be chosen for a recipe",
             "type": "boolean"
           },
+          "cost": {
+            "description": "What the ingredients of one batch cost now, in rupiah, at what each cost on average",
+            "format": "int64",
+            "type": "integer"
+          },
           "id": {
             "format": "int64",
             "type": "integer"
@@ -95,6 +100,13 @@
               "porsi"
             ],
             "type": "string"
+          },
+          "unpriced": {
+            "description": "The ingredients it takes that were never bought, which count as Rp0",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "usedIn": {
             "description": "The batches that are still made whose recipe has it",
@@ -122,7 +134,9 @@
           "yield",
           "active",
           "lines",
-          "usedIn"
+          "usedIn",
+          "cost",
+          "unpriced"
         ],
         "type": "object"
       },
@@ -1437,6 +1451,102 @@
         },
         "required": [
           "rows"
+        ],
+        "type": "object"
+      },
+      "MenuRecipe": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "cost": {
+            "description": "What its ingredients cost now, in rupiah, at what each cost on average",
+            "format": "int64",
+            "type": "integer"
+          },
+          "lines": {
+            "description": "In order. Empty while it has no recipe",
+            "items": {
+              "$ref": "#/components/schemas/RecipeLine"
+            },
+            "type": "array"
+          },
+          "onMenu": {
+            "description": "False once it is no longer sold. Its recipe stays for what was sold before",
+            "type": "boolean"
+          },
+          "price": {
+            "description": "What it is sold for now, in rupiah",
+            "format": "int64",
+            "type": "integer"
+          },
+          "product": {
+            "type": "string"
+          },
+          "savedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "savedBy": {
+            "type": "string"
+          },
+          "unpriced": {
+            "description": "The ingredients it takes that were never bought, which count as Rp0",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "variant": {
+            "description": "Empty if the product has only one",
+            "type": "string"
+          },
+          "variantId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "version": {
+            "description": "Goes up with every edit. 0 while it has no recipe. Send it along to save one",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "variantId",
+          "version",
+          "category",
+          "product",
+          "variant",
+          "price",
+          "onMenu",
+          "lines",
+          "cost",
+          "unpriced"
+        ],
+        "type": "object"
+      },
+      "MenuRecipeEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "description": "What goes into one",
+            "items": {
+              "$ref": "#/components/schemas/RecipeLineInput"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "version": {
+            "description": "0 for an item that has no recipe yet",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "lines"
         ],
         "type": "object"
       },
@@ -2793,11 +2903,55 @@
         ],
         "type": "object"
       },
+      "SoldWithoutRecipe": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "hasRecipe": {
+            "description": "It has a recipe now. Counting those days again takes it in",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "cafe",
+              "reservations"
+            ],
+            "type": "string"
+          },
+          "variantId": {
+            "description": "Missing for what is not on the menu",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "code",
+          "name",
+          "quantity",
+          "hasRecipe"
+        ],
+        "type": "object"
+      },
       "StockLevel": {
         "additionalProperties": false,
         "properties": {
           "averagePrice": {
             "description": "What one unit cost, on average, in rupiah. Missing until it is bought",
+            "format": "double",
+            "type": "number"
+          },
+          "daysLeft": {
+            "description": "How many days of selling what is left lasts, going by the last 14 days. Missing when nothing is left or nothing was used",
             "format": "double",
             "type": "number"
           },
@@ -2843,7 +2997,9 @@
           "kind": {
             "enum": [
               "purchase",
-              "opening"
+              "opening",
+              "sale",
+              "reservation"
             ],
             "type": "string"
           },
@@ -2855,6 +3011,14 @@
             "description": "What came in, or what went out as a negative number",
             "format": "double",
             "type": "number"
+          },
+          "reservationId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unpriced": {
+            "description": "It went out before the ingredient was ever bought, so it counts as Rp0",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3083,6 +3247,58 @@
         ],
         "type": "object"
       },
+      "StockUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "cafe": {
+            "description": "What the café used was worth, in rupiah",
+            "format": "int64",
+            "type": "integer"
+          },
+          "cost": {
+            "description": "What all of it was worth, in rupiah",
+            "format": "int64",
+            "type": "integer"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "ingredients": {
+            "description": "The most costly first",
+            "items": {
+              "$ref": "#/components/schemas/UsedIngredient"
+            },
+            "type": "array"
+          },
+          "reservations": {
+            "description": "What reservations used was worth, in rupiah",
+            "format": "int64",
+            "type": "integer"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "withoutRecipe": {
+            "description": "What was sold but took nothing from the stock, the most first",
+            "items": {
+              "$ref": "#/components/schemas/SoldWithoutRecipe"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "cost",
+          "cafe",
+          "reservations",
+          "ingredients",
+          "withoutRecipe"
+        ],
+        "type": "object"
+      },
       "TemporaryLogin": {
         "additionalProperties": false,
         "properties": {
@@ -3101,6 +3317,87 @@
           "name",
           "username",
           "password"
+        ],
+        "type": "object"
+      },
+      "UsageRecount": {
+        "additionalProperties": false,
+        "properties": {
+          "reservations": {
+            "description": "How many paid reservations",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sales": {
+            "description": "How many sales files",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sales",
+          "reservations"
+        ],
+        "type": "object"
+      },
+      "UsageRecountInput": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "to": {
+            "description": "The last day",
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      "UsedIngredient": {
+        "additionalProperties": false,
+        "properties": {
+          "cost": {
+            "description": "In rupiah, at what it cost on average when it was used",
+            "format": "int64",
+            "type": "integer"
+          },
+          "ingredientId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "double",
+            "type": "number"
+          },
+          "unit": {
+            "enum": [
+              "g",
+              "ml",
+              "pcs",
+              "porsi"
+            ],
+            "type": "string"
+          },
+          "unpriced": {
+            "description": "Some of it was used before it was ever bought, which counts as Rp0",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ingredientId",
+          "name",
+          "unit",
+          "quantity",
+          "cost"
         ],
         "type": "object"
       },
@@ -4697,6 +4994,88 @@
         "summary": "Get all products by category"
       }
     },
+    "/menu-recipes": {
+      "get": {
+        "description": "Also what is no longer on the menu but has a recipe.",
+        "operationId": "list-menu-recipes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MenuRecipe"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what is on the menu with its recipe, in the order of the menu"
+      }
+    },
+    "/menu-recipes/{variantId}": {
+      "put": {
+        "description": "What was sold before keeps what it took, until those days are counted again.",
+        "operationId": "save-menu-recipe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "variantId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MenuRecipeEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuRecipe"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Give an item on the menu a recipe, or another one"
+      }
+    },
     "/menu/import": {
       "post": {
         "description": "Products are found by the codes of their variants, or else by name. Variants that are not in the file stay as they are.",
@@ -6232,6 +6611,110 @@
           }
         },
         "summary": "Cancel a purchase that was wrong"
+      }
+    },
+    "/stock/usage": {
+      "get": {
+        "operationId": "get-stock-usage",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day",
+            "explode": false,
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "The last day",
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Both if it is left out",
+            "explode": false,
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "description": "Both if it is left out",
+              "enum": [
+                "cafe",
+                "reservations"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockUsage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get what was used from one date to another, and what it was worth"
+      }
+    },
+    "/stock/usage/recount": {
+      "post": {
+        "operationId": "recount-stock-usage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsageRecountInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageRecount"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Count what was sold from one date to another again, with the recipes as they are now"
       }
     },
     "/variants/{id}/sold-out": {

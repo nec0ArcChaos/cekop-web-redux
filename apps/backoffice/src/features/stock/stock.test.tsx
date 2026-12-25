@@ -1,4 +1,9 @@
-import type { Batch, Ingredient, StockOverview } from "@cerita-kopi/api";
+import type {
+  Batch,
+  Ingredient,
+  MenuRecipe,
+  StockOverview,
+} from "@cerita-kopi/api";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
@@ -55,6 +60,8 @@ const syrup: Batch = {
     },
   ],
   usedIn: [{ id: 11, name: "Base Pacar" }],
+  cost: 0,
+  unpriced: ["Gula aren"],
 };
 const base: Batch = {
   id: 11,
@@ -81,13 +88,57 @@ const base: Batch = {
     },
   ],
   usedIn: [],
+  // 18 g of coffee and 125 ml of milk a portion. The sugar has no price.
+  cost: 54_000,
+  unpriced: ["Gula aren"],
+};
+
+const tubruk: MenuRecipe = {
+  variantId: 21,
+  version: 1,
+  category: "Kopi",
+  product: "Kopi tubruk",
+  variant: "",
+  price: 12_000,
+  onMenu: true,
+  lines: [
+    {
+      ingredientId: 1,
+      name: "Biji kopi",
+      unit: "g",
+      active: true,
+      quantity: 15,
+    },
+  ],
+  cost: 3750,
+  unpriced: [],
+  savedBy: "Tari",
+  savedAt: "2026-12-10T03:00:00Z",
+};
+const latte: MenuRecipe = {
+  variantId: 22,
+  version: 0,
+  category: "Kopi",
+  product: "Latte",
+  variant: "Dingin",
+  price: 22_000,
+  onMenu: true,
+  lines: [],
+  cost: 0,
+  unpriced: [],
 };
 
 const stock: StockOverview = {
   date: "2026-12-14",
   value: 300_000,
   levels: [
-    { ingredientId: 1, quantity: 1200, averagePrice: 250, value: 300_000 },
+    {
+      ingredientId: 1,
+      quantity: 1200,
+      averagePrice: 250,
+      value: 300_000,
+      daysLeft: 6,
+    },
     { ingredientId: 3, quantity: 0, value: 0 },
     { ingredientId: 2, quantity: -500, averagePrice: 18, value: 0 },
   ],
@@ -106,6 +157,7 @@ beforeEach(() => {
   answer("GET /api/ingredients", { body: [coffee, sugar, milk] });
   answer("GET /api/batches", { body: [base, syrup] });
   answer("GET /api/stock", { body: stock });
+  answer("GET /api/menu-recipes", { body: [tubruk, latte] });
   answer("GET /api/ingredients/1/history", {
     body: { before: 0, after: 1200, movements: [] },
   });
@@ -140,11 +192,16 @@ test("keeps the stock from others", async () => {
 
 test("lists what is left, with what has to be bought first", async () => {
   openPage("/stok", tari);
+  await screen.findByText("1 menu belum punya resep");
   expect(await listed("Perlu dibeli")).toEqual([
+    "Pemakaian",
+    "Resep menu1 menu belum punya resep",
+    "Belanja",
+    "Batch",
     "Perlu dibeli",
     "SusuMinus-500 ml",
     "Bahan",
-    "Biji kopiSenilai Rp 300.0001.200 gram",
+    "Biji kopiSenilai Rp 300.000 · ± 6 hari lagi1.200 gram",
     "Tidak dipakai lagi",
     "Gula aren0 gram",
   ]);
@@ -162,7 +219,7 @@ test("warns about what is running low or gone", async () => {
     },
   });
   openPage("/stok", tari);
-  expect(await listed("Perlu dibeli")).toEqual([
+  expect((await listed("Perlu dibeli")).slice(4)).toEqual([
     "Perlu dibeli",
     "Biji kopiMenipisSenilai Rp 124.750499 gram",
     "SusuHabis0 ml",
@@ -208,7 +265,7 @@ test("adds one ingredient after another", async () => {
   expect(field("Nama").value).toBe("");
 });
 
-test("shows an ingredient with the batches that use it", async () => {
+test("shows an ingredient with the batches and the menu that use it", async () => {
   openPage("/stok/bahan/1", tari);
   await heading("Biji kopi");
   await screen.findByText("Rp 250.000 per kg");
@@ -219,8 +276,13 @@ test("shows an ingredient with the batches that use it", async () => {
     "Batas stok menipis",
   );
   expect(
-    screen.getByRole("link", { name: "Base Pacar" }).getAttribute("href"),
+    screen.getByRole("link", { name: /^Base Pacar/ }).getAttribute("href"),
   ).toBe("/stok/batch/11");
+  expect(
+    (await screen.findByRole("link", { name: /^Kopi tubruk/ })).getAttribute(
+      "href",
+    ),
+  ).toBe("/stok/resep/21");
 
   answer("PUT /api/ingredients/1/active", { status: 204 });
   await userEvent.click(await button("Tidak dipakai lagi"));
@@ -255,10 +317,18 @@ test("shows what each portion of a batch takes", async () => {
     "Biji kopi18 gram per porsi144 gram",
     "Susu125 ml per porsi1.000 ml",
     "Gula aren cair15 ml per porsi120 ml",
+    "Perkiraan modal",
     "Dipakai di",
     "Tidak dipakai lagi?",
   ]);
   expect(screen.getByText("1 batch = 8 porsi")).toBeTruthy();
+  expect(screen.getByText("Rp 54.000").previousSibling?.textContent).toBe(
+    "1 batch",
+  );
+  expect(screen.getByText("Rp 6.750 per porsi")).toBeTruthy();
+  expect(
+    screen.getByText("Gula aren, dihitung Rp0 sampai belanjanya dicatat"),
+  ).toBeTruthy();
 });
 
 test("adds a batch with ingredients and another batch in it", async () => {

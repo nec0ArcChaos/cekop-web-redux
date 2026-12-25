@@ -1,4 +1,9 @@
-import type { Ingredient, StockLevel, StockOverview } from "@cerita-kopi/api";
+import type {
+  Ingredient,
+  MenuRecipe,
+  StockLevel,
+  StockOverview,
+} from "@cerita-kopi/api";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
@@ -6,32 +11,30 @@ import { LinkList, LinkRow } from "@cerita-kopi/ui/link-list.tsx";
 import { Loaded } from "@cerita-kopi/ui/loaded.tsx";
 import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { Page, Section } from "../../components/page.tsx";
-import { levelOf, stateOf, type StockState } from "./levels.ts";
+import { formatDaysLeft, levelOf, stateOf, type StockState } from "./levels.ts";
+import {
+  batchesPage,
+  menuRecipesPage,
+  purchasesPage,
+  usagePage,
+} from "./paths.ts";
 import { formatQuantity } from "./quantity.ts";
-import { StockStateLabel } from "./stock-state.tsx";
-import { ingredientsQuery, stockQuery } from "./stock.ts";
-import styles from "./ingredients-page.module.css";
+import { AttentionLabel, StockStateLabel } from "./stock-state.tsx";
+import { ingredientsQuery, menuRecipesQuery, stockQuery } from "./stock.ts";
+import styles from "./summary.module.css";
 
 export function IngredientsPage() {
   const ingredients = useQuery(ingredientsQuery);
   const stock = useQuery(stockQuery);
+  const menu = useQuery(menuRecipesQuery);
 
   return (
     <Page
       title="Stok"
-      intro="Sisa setiap bahan hari ini, dari belanja yang dicatat."
-      actions={
-        <>
-          <ButtonLink look="secondary" to="/stok/batch">
-            Batch
-          </ButtonLink>
-          <ButtonLink look="secondary" to="/stok/belanja">
-            Belanja
-          </ButtonLink>
-          <ButtonLink to="/stok/belanja/baru">Catat belanja</ButtonLink>
-        </>
-      }
+      intro="Sisa setiap bahan hari ini: yang dibeli, dikurangi yang terpakai untuk menu yang terjual."
+      actions={<ButtonLink to="/stok/belanja/baru">Catat belanja</ButtonLink>}
     >
+      <StockPages menu={menu.data} />
       <Loaded query={ingredients}>
         {(all) => (
           <Loaded query={stock}>
@@ -40,6 +43,31 @@ export function IngredientsPage() {
         )}
       </Loaded>
     </Page>
+  );
+}
+
+/** The other pages about the stock, with what needs attention there. */
+function StockPages({ menu = [] }: { menu?: MenuRecipe[] }) {
+  const missing = menu.filter(
+    ({ onMenu, version }) => onMenu && version === 0,
+  ).length;
+  return (
+    <nav aria-label="Catatan stok">
+      <LinkList>
+        <LinkRow to={usagePage("bulan")} title="Pemakaian" />
+        <LinkRow to={menuRecipesPage.to} title="Resep menu">
+          {missing > 0 && (
+            <p>
+              <AttentionLabel look="warning">
+                {missing} menu belum punya resep
+              </AttentionLabel>
+            </p>
+          )}
+        </LinkRow>
+        <LinkRow to={purchasesPage.to} title="Belanja" />
+        <LinkRow to={batchesPage.to} title="Batch" />
+      </LinkList>
+    </nav>
   );
 }
 
@@ -70,7 +98,7 @@ function Ingredients({ ingredients, stock }: IngredientsProps) {
 
   return (
     <>
-      <div className={styles.worth}>
+      <div className={styles.summary}>
         <p>Nilai stok hari ini</p>
         <p className={styles.total}>{formatRupiah(stock.value)}</p>
       </div>
@@ -116,9 +144,19 @@ function IngredientList({ rows }: { rows: Row[] }) {
               <StockStateLabel state={state} />
             </p>
           )}
-          {level.value > 0 && <p>Senilai {formatRupiah(level.value)}</p>}
+          <Worth level={level} active={active} />
         </LinkRow>
       ))}
     </LinkList>
   );
+}
+
+/** What is left is worth, and how long it lasts. */
+function Worth({ level, active }: { level: StockLevel; active: boolean }) {
+  const notes = [
+    level.value > 0 && `Senilai ${formatRupiah(level.value)}`,
+    active && level.daysLeft !== undefined && formatDaysLeft(level.daysLeft),
+  ].filter(Boolean);
+  if (notes.length === 0) return null;
+  return <p>{notes.join(" · ")}</p>;
 }

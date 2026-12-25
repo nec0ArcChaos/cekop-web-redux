@@ -2,7 +2,6 @@ package stock
 
 import (
 	"cmp"
-	"math"
 	"slices"
 	"strings"
 )
@@ -24,7 +23,10 @@ const (
 type movement struct {
 	kind movementKind
 	day  string // such as "2026-12-24"
-	// id is the record's, which keeps the order of one day.
+	// reservation is set for what a reservation used. The café comes first.
+	reservation bool
+	// id is the purchase's, the sales file's or the reservation's, which keeps
+	// the order of one day.
 	id int64
 	// quantity is what came in or went out. It is never negative.
 	quantity float64
@@ -44,7 +46,7 @@ type level struct {
 
 // value is what is left is worth. What is missing is worth nothing.
 func (l level) value() int64 {
-	return int64(math.Round(max(l.quantity, 0) * l.average))
+	return rupiah(max(l.quantity, 0) * l.average)
 }
 
 // step is a movement with what it did to the stock.
@@ -63,7 +65,12 @@ type step struct {
 func replay(movements []movement) []step {
 	sorted := slices.Clone(movements)
 	slices.SortFunc(sorted, func(a, b movement) int {
-		return cmp.Or(strings.Compare(a.day, b.day), cmp.Compare(a.kind, b.kind), cmp.Compare(a.id, b.id))
+		return cmp.Or(
+			strings.Compare(a.day, b.day),
+			cmp.Compare(a.kind, b.kind),
+			cmp.Compare(sourceOrder(a), sourceOrder(b)),
+			cmp.Compare(a.id, b.id),
+		)
 	})
 	// Something used before it was ever bought costs what it cost the first
 	// time it was bought, also when that is written down afterwards.
@@ -98,6 +105,13 @@ func replay(movements []movement) []step {
 		steps[i] = done
 	}
 	return steps
+}
+
+func sourceOrder(m movement) int {
+	if m.reservation {
+		return 1
+	}
+	return 0
 }
 
 // levelOn returns the stock at the end of a day.

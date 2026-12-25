@@ -524,6 +524,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/menu-recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List what is on the menu with its recipe, in the order of the menu
+         * @description Also what is no longer on the menu but has a recipe.
+         */
+        get: operations["list-menu-recipes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/menu-recipes/{variantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give an item on the menu a recipe, or another one
+         * @description What was sold before keeps what it took, until those days are counted again.
+         */
+        put: operations["save-menu-recipe"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/menu/import": {
         parameters: {
             query?: never;
@@ -1103,6 +1143,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stock/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get what was used from one date to another, and what it was worth */
+        get: operations["get-stock-usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/usage/recount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Count what was sold from one date to another again, with the recipes as they are now */
+        post: operations["recount-stock-usage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/variants/{id}/sold-out": {
         parameters: {
             query?: never;
@@ -1144,6 +1218,11 @@ export interface components {
         Batch: {
             /** @description Whether it can still be chosen for a recipe */
             active: boolean;
+            /**
+             * Format: int64
+             * @description What the ingredients of one batch cost now, in rupiah, at what each cost on average
+             */
+            cost: number;
             /** Format: int64 */
             id: number;
             /** @description What goes into one batch, in order */
@@ -1154,6 +1233,8 @@ export interface components {
              * @enum {string}
              */
             unit: "g" | "ml" | "pcs" | "porsi";
+            /** @description The ingredients it takes that were never bought, which count as Rp0 */
+            unpriced: string[];
             /** @description The batches that are still made whose recipe has it */
             usedIn: components["schemas"]["BatchName"][];
             /**
@@ -1668,6 +1749,47 @@ export interface components {
             /** @description Only say what would change, and save nothing */
             dryRun?: boolean;
             rows: components["schemas"]["MenuRow"][];
+        };
+        MenuRecipe: {
+            category: string;
+            /**
+             * Format: int64
+             * @description What its ingredients cost now, in rupiah, at what each cost on average
+             */
+            cost: number;
+            /** @description In order. Empty while it has no recipe */
+            lines: components["schemas"]["RecipeLine"][];
+            /** @description False once it is no longer sold. Its recipe stays for what was sold before */
+            onMenu: boolean;
+            /**
+             * Format: int64
+             * @description What it is sold for now, in rupiah
+             */
+            price: number;
+            product: string;
+            /** Format: date-time */
+            savedAt?: string;
+            savedBy?: string;
+            /** @description The ingredients it takes that were never bought, which count as Rp0 */
+            unpriced: string[];
+            /** @description Empty if the product has only one */
+            variant: string;
+            /** Format: int64 */
+            variantId: number;
+            /**
+             * Format: int32
+             * @description Goes up with every edit. 0 while it has no recipe. Send it along to save one
+             */
+            version: number;
+        };
+        MenuRecipeEdit: {
+            /** @description What goes into one */
+            lines: components["schemas"]["RecipeLineInput"][];
+            /**
+             * Format: int32
+             * @description 0 for an item that has no recipe yet
+             */
+            version: number;
         };
         MenuRow: {
             /** @description The same for every variant of a product */
@@ -2199,12 +2321,32 @@ export interface components {
              */
             variantId?: number;
         };
+        SoldWithoutRecipe: {
+            code: string;
+            /** @description It has a recipe now. Counting those days again takes it in */
+            hasRecipe: boolean;
+            name: string;
+            /** Format: int64 */
+            quantity: number;
+            /** @enum {string} */
+            source: "cafe" | "reservations";
+            /**
+             * Format: int64
+             * @description Missing for what is not on the menu
+             */
+            variantId?: number;
+        };
         StockLevel: {
             /**
              * Format: double
              * @description What one unit cost, on average, in rupiah. Missing until it is bought
              */
             averagePrice?: number;
+            /**
+             * Format: double
+             * @description How many days of selling what is left lasts, going by the last 14 days. Missing when nothing is left or nothing was used
+             */
+            daysLeft?: number;
             /** Format: int64 */
             ingredientId: number;
             /**
@@ -2232,7 +2374,7 @@ export interface components {
             /** Format: date */
             date: string;
             /** @enum {string} */
-            kind: "purchase" | "opening";
+            kind: "purchase" | "opening" | "sale" | "reservation";
             /** Format: int64 */
             purchaseId?: number;
             /**
@@ -2240,6 +2382,10 @@ export interface components {
              * @description What came in, or what went out as a negative number
              */
             quantity: number;
+            /** Format: int64 */
+            reservationId?: number;
+            /** @description It went out before the ingredient was ever bought, so it counts as Rp0 */
+            unpriced?: boolean;
         };
         StockOverview: {
             /** Format: date */
@@ -2330,11 +2476,73 @@ export interface components {
              */
             quantity: number;
         };
+        StockUsage: {
+            /**
+             * Format: int64
+             * @description What the café used was worth, in rupiah
+             */
+            cafe: number;
+            /**
+             * Format: int64
+             * @description What all of it was worth, in rupiah
+             */
+            cost: number;
+            /** Format: date */
+            from: string;
+            /** @description The most costly first */
+            ingredients: components["schemas"]["UsedIngredient"][];
+            /**
+             * Format: int64
+             * @description What reservations used was worth, in rupiah
+             */
+            reservations: number;
+            /** Format: date */
+            to: string;
+            /** @description What was sold but took nothing from the stock, the most first */
+            withoutRecipe: components["schemas"]["SoldWithoutRecipe"][];
+        };
         TemporaryLogin: {
             name: string;
             /** @description Cannot be shown again, because only its hash is stored */
             password: string;
             username: string;
+        };
+        UsageRecount: {
+            /**
+             * Format: int64
+             * @description How many paid reservations
+             */
+            reservations: number;
+            /**
+             * Format: int64
+             * @description How many sales files
+             */
+            sales: number;
+        };
+        UsageRecountInput: {
+            /** Format: date */
+            from: string;
+            /**
+             * Format: date
+             * @description The last day
+             */
+            to: string;
+        };
+        UsedIngredient: {
+            /**
+             * Format: int64
+             * @description In rupiah, at what it cost on average when it was used
+             */
+            cost: number;
+            /** Format: int64 */
+            ingredientId: number;
+            name: string;
+            /** Format: double */
+            quantity: number;
+            /** @enum {string} */
+            unit: "g" | "ml" | "pcs" | "porsi";
+            /** @description Some of it was used before it was ever bought, which counts as Rp0 */
+            unpriced?: boolean;
         };
         User: {
             /** Format: int64 */
@@ -3598,6 +3806,70 @@ export interface operations {
             };
         };
     };
+    "list-menu-recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuRecipe"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "save-menu-recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variantId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuRecipeEdit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuRecipe"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     "import-menu": {
         parameters: {
             query?: never;
@@ -4831,6 +5103,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StockPurchase"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "get-stock-usage": {
+        parameters: {
+            query: {
+                from: string;
+                /** @description The last day */
+                to: string;
+                /** @description Both if it is left out */
+                source?: "cafe" | "reservations";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockUsage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    "recount-stock-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsageRecountInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageRecount"];
                 };
             };
             /** @description Error */

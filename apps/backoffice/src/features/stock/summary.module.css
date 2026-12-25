@@ -1,4 +1,5 @@
-.worth {
+/* What sums up a page, in a card at the top. */
+.summary {
   display: grid;
   gap: 0.25rem;
   padding: 1rem 1.25rem;
@@ -7,7 +8,7 @@
   box-shadow: var(--card-edge);
 }
 
-.worth p:first-child {
+.summary p:first-child {
   color: var(--ink-soft);
 }
 

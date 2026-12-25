@@ -1,7 +1,9 @@
 package stock
 
 import (
+	"fmt"
 	"math"
+	"reflect"
 	"testing"
 )
 
@@ -67,6 +69,21 @@ func TestOrderOfRecords(t *testing.T) {
 		}
 	}
 	expectLevel(t, steps[2].after, 30, 2, 60)
+}
+
+func TestCafeComesBeforeReservations(t *testing.T) {
+	steps := replay([]movement{
+		{kind: kindUsed, day: "2026-12-03", reservation: true, id: 1, quantity: 5},
+		use("2026-12-03", 2, 5),
+		buy("2026-12-03", 3, 10, 100),
+	})
+	var order []string
+	for _, done := range steps {
+		order = append(order, fmt.Sprintf("%d %v %d", done.kind, done.reservation, done.id))
+	}
+	if want := []string{"0 false 3", "1 false 2", "1 true 1"}; !reflect.DeepEqual(order, want) {
+		t.Errorf("went in the order %v, want %v", order, want)
+	}
 }
 
 func TestMoreUsedThanBought(t *testing.T) {

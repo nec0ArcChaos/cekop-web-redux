@@ -9,11 +9,13 @@ import { Page, Section } from "../../components/page.tsx";
 import { IngredientHistory } from "./ingredient-history.tsx";
 import { formatUnitPrice, levelOf, stateOf } from "./levels.ts";
 import { LoadItem } from "./load-item.tsx";
+import { menuRecipePage, menuUsing, nameOf } from "./menu-recipes.ts";
 import { stockPage } from "./paths.ts";
 import { formatQuantity, unitLabels } from "./quantity.ts";
 import { StockStateLabel } from "./stock-state.tsx";
 import {
   ingredientsQuery,
+  menuRecipesQuery,
   stockQuery,
   useSetIngredientActive,
 } from "./stock.ts";
@@ -34,6 +36,8 @@ function ShowIngredient({ ingredient }: { ingredient: Ingredient }) {
   const { id, name, unit, packSize, minimum, active, usedIn } = ingredient;
   const setActive = useSetIngredientActive(id);
   const stock = useQuery(stockQuery);
+  const menu = useQuery(menuRecipesQuery);
+  const onMenu = menuUsing(menu.data ?? [], (line) => line.ingredientId === id);
 
   return (
     <Page
@@ -67,18 +71,29 @@ function ShowIngredient({ ingredient }: { ingredient: Ingredient }) {
         />
       </Section>
       <Section title="Dipakai di">
-        {usedIn.length > 0 ? (
+        {usedIn.length > 0 || onMenu.length > 0 ? (
           <LinkList>
             {usedIn.map((batch) => (
               <LinkRow
                 key={batch.id}
                 to={`/stok/batch/${batch.id}`}
                 title={batch.name}
-              />
+              >
+                <p>Batch</p>
+              </LinkRow>
+            ))}
+            {onMenu.map((item) => (
+              <LinkRow
+                key={item.variantId}
+                to={menuRecipePage(item.variantId)}
+                title={nameOf(item)}
+              >
+                <p>Menu</p>
+              </LinkRow>
             ))}
           </LinkList>
         ) : (
-          <p>Belum ada batch yang memakai bahan ini.</p>
+          <p>Belum ada batch atau menu yang memakai bahan ini.</p>
         )}
       </Section>
       <SwitchSection

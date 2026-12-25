@@ -4,6 +4,7 @@ import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Page, Section } from "../../components/page.tsx";
 import { formatLongDate, formatMoment, monthOf } from "../../lib/dates.ts";
+import { UsedOnDay } from "../stock/used-ingredients.tsx";
 import { CancelSection } from "./cancel-section.tsx";
 import { CancelledSection } from "./cancelled-section.tsx";
 import { LoadDay } from "./load-day.tsx";
@@ -45,6 +46,7 @@ function ShowDay({ day }: { day: DaySales }) {
           <SoldItems sold={sale} />
         </Section>
       )}
+      {sale && user.permissions.includes("stock") && <UsedOnDay date={date} />}
       {!sale && (
         <Section title="Belum diimpor">
           <p>Impor file penjualan dari kasir untuk tanggal ini.</p>

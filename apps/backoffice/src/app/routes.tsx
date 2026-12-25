@@ -41,8 +41,11 @@ import { EditBatchPage } from "../features/stock/edit-batch-page.tsx";
 import { EditIngredientPage } from "../features/stock/edit-ingredient-page.tsx";
 import { IngredientPage } from "../features/stock/ingredient-page.tsx";
 import { IngredientsPage } from "../features/stock/ingredients-page.tsx";
+import { MenuRecipePage } from "../features/stock/menu-recipe-page.tsx";
+import { MenuRecipesPage } from "../features/stock/menu-recipes-page.tsx";
 import { PurchasePage } from "../features/stock/purchase-page.tsx";
 import { PurchasesPage } from "../features/stock/purchases-page.tsx";
+import { UsagePage } from "../features/stock/usage-page.tsx";
 import { Layout } from "./layout.tsx";
 import { MorePage } from "./more-page.tsx";
 import { NotFoundPage } from "./not-found-page.tsx";
@@ -109,6 +112,9 @@ export const routes: RouteObject[] = [
               { path: "/stok/belanja", element: <PurchasesPage /> },
               { path: "/stok/belanja/baru", element: <AddPurchasePage /> },
               { path: "/stok/belanja/:id", element: <PurchasePage /> },
+              { path: "/stok/resep", element: <MenuRecipesPage /> },
+              { path: "/stok/resep/:id", element: <MenuRecipePage /> },
+              { path: "/stok/pemakaian", element: <UsagePage /> },
             ],
           },
           {

@@ -195,7 +195,15 @@ The page **Stok** (`apps/backoffice/src/features/stock`, `server/internal/stock`
 
 **Catat belanja** writes down a receipt: one line per ingredient, with what it cost in total. For an ingredient that comes in packs, the number of packs fills in the amount. **Stok awal** is what was there already when the café started keeping stock: it has a value, but it is not money that went out. **Belanja** shows the purchases of a month, with what was spent on each ingredient, the largest first. A purchase is never changed or deleted: a wrong one is cancelled with a reason, like an expense.
 
-What is left is never saved. It is worked out again from all records each time (`server/internal/stock/ledger.go`), so a purchase that is written down late or cancelled is always counted right. An ingredient costs the average of what it was bought for, weighted by amount. **Stok** shows what is left today and what it is worth, with first what has to be bought: what is gone, below 0, or below the amount where it runs low. The page of an ingredient shows what came in and went out, a month at a time.
+What is left is never saved. It is worked out again from all records each time (`server/internal/stock/ledger.go`), so a purchase that is written down late or cancelled is always counted right. An ingredient costs the average of what it was bought for, weighted by amount. **Stok** shows what is left today and what it is worth, with first what has to be bought: what is gone, below 0, or below the amount where it runs low. It also says about how many days of selling what is left lasts, at what was used on the days something was sold in the last 14 days. The page of an ingredient shows what came in and went out, a month at a time.
+
+**Resep menu** says what one portion of each menu item takes: portions of batches, and ingredients that go straight into the cup, such as a cup, a straw or ice. It shows what one portion costs at today's average prices and what is left of the price. A recipe can be copied from another menu item and changed from there. An ingredient that was never bought counts as Rp0 and is marked until its purchase is written down.
+
+When sales are imported, and when a reservation is marked as paid, the recipes of what was sold are taken apart into ingredients, which then leave the stock (`server/internal/stock/usage.go`). What they took is saved with the recipes of that moment, so changing a recipe later does not change what was sold before. A day whose sales are replaced or cancelled, and a reservation whose payment is cancelled, no longer take anything. A menu item without a recipe takes nothing either.
+
+- **Pemakaian** shows what was used on a day or in a month, by the café and by the reservations, with the ingredient that cost the most first. It lists what was sold without a recipe.
+- **Hitung ulang** takes the sales and paid reservations of that day or month apart again with today's recipes, after a recipe was added or fixed.
+- The page of a sales day shows what the day used, to whoever has the permission **Stok**.
 
 Only owners and whoever has the permission **Stok** open the page. Admins have it from the start. Every change is in the change log.
 

@@ -1,0 +1,24 @@
+.period {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.5rem 0.25rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: var(--card-edge);
+  text-align: center;
+}
+
+.total {
+  font: 600 1.75rem/1.3 var(--font-display);
+}
+
+.lists {
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* These are still the previous period if the chosen one takes a while to load. */
+.loaded[aria-busy="true"] {
+  opacity: 0.4;
+  transition: opacity 0.2s 0.1s;
+}

@@ -88,6 +88,14 @@ export type StockPurchase = Schemas["StockPurchase"];
 export type StockPurchaseInput = Schemas["StockPurchaseInput"];
 export type StockPurchaseLine = Schemas["StockPurchaseLine"];
 export type StockPurchaseCancellation = Schemas["StockPurchaseCancellation"];
+export type MenuRecipe = Schemas["MenuRecipe"];
+export type MenuRecipeEdit = Schemas["MenuRecipeEdit"];
+export type StockUsage = Schemas["StockUsage"];
+export type UsedIngredient = Schemas["UsedIngredient"];
+export type SoldWithoutRecipe = Schemas["SoldWithoutRecipe"];
+export type UsageSource = SoldWithoutRecipe["source"];
+export type UsageRecountInput = Schemas["UsageRecountInput"];
+export type UsageRecount = Schemas["UsageRecount"];
 
 /** Use it through `call`, for example `call(api.GET("/me"))`. */
 export const api = createClient<paths>({ baseUrl: `${location.origin}/api` });

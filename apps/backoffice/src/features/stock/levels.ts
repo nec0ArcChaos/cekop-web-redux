@@ -26,6 +26,10 @@ export function stateOf(
   if (quantity < minimum) return "low";
 }
 
+/** "± 3 hari lagi": how long what is left lasts, going by the last days. */
+export const formatDaysLeft = (days: number) =>
+  days < 1 ? "Kurang dari sehari lagi" : `± ${days} hari lagi`;
+
 /** People know the price of a kilo or a litre, not of a gram. */
 const priceUnits: Record<StockUnit, { per: number; label: string }> = {
   g: { per: 1000, label: "kg" },
