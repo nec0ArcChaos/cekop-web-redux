@@ -1,7 +1,7 @@
 import type { CashRecord } from "../cash/counts.ts";
 import { drawerOf } from "../cash/drawer.ts";
 import { calculate } from "../order/order.ts";
-import type { PaidOrder } from "../payment/payment.ts";
+import type { Cancellation, PaidOrder } from "../payment/payment.ts";
 
 /** How many of a menu item were sold at one price. */
 export type SoldLine = {
@@ -11,6 +11,8 @@ export type SoldLine = {
   price: number;
   quantity: number;
 };
+
+export type CancelledOrder = PaidOrder & { cancellation: Cancellation };
 
 /** All sales of one day, which the daily receipt shows. */
 export type DayReport = {
@@ -26,7 +28,7 @@ export type DayReport = {
   cash: number;
   qris: number;
   /** The oldest first. */
-  cancelled: PaidOrder[];
+  cancelled: CancelledOrder[];
   cancelledTotal: number;
   drawer: ReturnType<typeof drawerOf>;
 };
@@ -55,7 +57,7 @@ export function reportOf(
   );
   for (const paid of oldestFirst) {
     const { subtotal, discount, total } = calculate(paid.order);
-    if (paid.cancellation) {
+    if (isCancelled(paid)) {
       report.cancelled.push(paid);
       report.cancelledTotal += total;
       continue;
@@ -79,3 +81,6 @@ export function reportOf(
   );
   return report;
 }
+
+const isCancelled = (paid: PaidOrder): paid is CancelledOrder =>
+  paid.cancellation !== undefined;

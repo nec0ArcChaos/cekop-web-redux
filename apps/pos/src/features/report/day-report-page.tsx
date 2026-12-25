@@ -1,20 +1,18 @@
 import { xlsxType } from "@cerita-kopi/excel/format.ts";
-import { formatRupiah } from "@cerita-kopi/ui/money.ts";
-import { paymentNames } from "@cerita-kopi/ui/order-names.ts";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Waiting } from "@cerita-kopi/ui/waiting.tsx";
+import { useState } from "react";
 import { Navigate, useParams } from "react-router";
 import { Page, Section } from "../../components/page.tsx";
+import { Segmented } from "../../components/segmented.tsx";
 import { formatDay, isDay, useToday } from "../../lib/day.ts";
-import { formatTime } from "../../lib/moments.ts";
-import { CashSummary } from "../cash/cash-summary.tsx";
 import { ExportButtons } from "../files/export-buttons.tsx";
-import { calculate } from "../order/order.ts";
-import { nameOf } from "../payment/payment.ts";
+import { sheetFile, type SheetFormat } from "../receipt/sheet-file.ts";
+import { SheetView } from "../receipt/sheet-view.tsx";
 import type { DayReport } from "./day-report.ts";
+import { daySheet } from "./day-sheet.ts";
 import { salesFile, salesFileName } from "./sales-file.ts";
 import { useDayReport } from "./use-day-report.ts";
-import styles from "./day-report-page.module.css";
 
 export function DayReportPage() {
   const { day } = useParams();
@@ -34,7 +32,8 @@ function ShowDay({ day }: { day: string }) {
       {empty && <p>Belum ada penjualan di tanggal ini.</p>}
       {report && !empty && (
         <>
-          <Receipt report={report} />
+          <SheetView sheet={daySheet(report)} label="Struk harian" />
+          <SaveReceipt report={report} />
           <Export report={report} />
         </>
       )}
@@ -42,85 +41,37 @@ function ShowDay({ day }: { day: string }) {
   );
 }
 
-function Receipt({ report }: { report: DayReport }) {
-  const { items, cancelled, drawer } = report;
-  const counted = drawer.opening || drawer.closing;
+const formats: { value: SheetFormat; label: string }[] = [
+  { value: "pdf", label: "PDF" },
+  { value: "png", label: "Gambar (PNG)" },
+];
+
+function SaveReceipt({ report }: { report: DayReport }) {
+  const [format, setFormat] = useState<SheetFormat>("pdf");
   return (
-    <section className={styles.receipt} aria-label="Struk harian">
-      <div className={styles.header}>
-        <p>Cerita Kopi</p>
-        <h2>Struk harian</h2>
-        <p className={styles.small}>{formatDay(report.day)}</p>
-      </div>
-      <dl className={styles.rows}>
-        <Row name="Pesanan" value={String(report.orders)} />
-      </dl>
-      {items.length > 0 && (
-        <ul className={styles.items} aria-label="Terjual">
-          {items.map(({ code, name, price, quantity }) => (
-            <li key={`${code} ${price}`}>
-              <div>
-                <p>{name}</p>
-                <p className={styles.small}>
-                  {quantity} × {formatRupiah(price)}
-                </p>
-              </div>
-              <p>{formatRupiah(quantity * price)}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-      <dl className={styles.rows}>
-        {report.discount > 0 && (
-          <>
-            <Row name="Subtotal" value={formatRupiah(report.subtotal)} />
-            <Row name="Diskon" value={`−${formatRupiah(report.discount)}`} />
-          </>
-        )}
-        <Row name="Total" value={formatRupiah(report.total)} strong />
-        <Row name={paymentNames.cash} value={formatRupiah(report.cash)} />
-        <Row name={paymentNames.qris} value={formatRupiah(report.qris)} />
-      </dl>
-      {cancelled.length > 0 && (
-        <div>
-          <h3>Dibatalkan</h3>
-          <ul className={styles.items}>
-            {cancelled.map((paid) => (
-              <li key={paid.id}>
-                <div>
-                  <p>{nameOf(paid)}</p>
-                  <p className={styles.small}>
-                    {paid.cancellation?.reason}, oleh{" "}
-                    {paid.cancellation?.by.name} jam{" "}
-                    {paid.cancellation && formatTime(paid.cancellation.at)}
-                  </p>
-                </div>
-                <p>
-                  <s>{formatRupiah(calculate(paid.order).total)}</s>
-                </p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {counted && (
-        <div>
-          <h3>Kas</h3>
-          <CashSummary cash={drawer} />
-        </div>
-      )}
-    </section>
+    <Section
+      title="Simpan struk"
+      intro="Struk di atas sebagai file, untuk dibagikan atau disimpan."
+    >
+      <Segmented
+        label="Jenis file"
+        options={formats}
+        value={format}
+        onChange={setFormat}
+      />
+      <ExportButtons
+        label="Simpan struk"
+        file={() =>
+          sheetFile(
+            daySheet(report, new Date()),
+            format,
+            `struk-harian-${report.day}`,
+          )
+        }
+      />
+    </Section>
   );
 }
-
-type RowProps = { name: string; value: string; strong?: boolean };
-
-const Row = ({ name, value, strong }: RowProps) => (
-  <div className={strong ? styles.strong : undefined}>
-    <dt>{name}</dt>
-    <dd>{value}</dd>
-  </div>
-);
 
 function Export({ report }: { report: DayReport }) {
   const today = useToday();

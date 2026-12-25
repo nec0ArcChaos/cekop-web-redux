@@ -11,6 +11,11 @@ export default defineConfig({
   plugins: [react()],
   define: { __APP_VERSION__: JSON.stringify(version) },
   server: { port: 5174, strictPort: true },
+  build: {
+    // The app reads its scripts from the tablet, not over the internet, so
+    // a large one still starts fast.
+    chunkSizeWarningLimit: 1_000,
+  },
   test: {
     environment: "jsdom",
     setupFiles: "src/test/setup.ts",

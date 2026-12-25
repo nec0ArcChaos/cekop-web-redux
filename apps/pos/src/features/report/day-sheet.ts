@@ -1,0 +1,74 @@
+import { formatRupiah } from "@cerita-kopi/ui/money.ts";
+import { paymentNames } from "@cerita-kopi/ui/order-names.ts";
+import { formatDay } from "../../lib/day.ts";
+import { formatLongMoment, formatTime } from "../../lib/moments.ts";
+import { cashRows } from "../cash/cash-rows.ts";
+import { calculate } from "../order/order.ts";
+import { nameOf } from "../payment/payment.ts";
+import type {
+  Sheet,
+  SheetItem,
+  SheetPart,
+  SheetRow,
+} from "../receipt/sheet.ts";
+import type { CancelledOrder, DayReport, SoldLine } from "./day-report.ts";
+
+/**
+ * The daily receipt. A file of it also says when it was made, because the
+ * day may not be over yet.
+ */
+export function daySheet(report: DayReport, madeAt?: Date): Sheet {
+  const { items, cancelled, drawer } = report;
+  const parts: SheetPart[] = [
+    { kind: "rows", rows: [{ name: "Pesanan", value: String(report.orders) }] },
+  ];
+  if (items.length > 0)
+    parts.push({ kind: "items", label: "Terjual", items: items.map(soldItem) });
+  parts.push({ kind: "rows", rows: totals(report) });
+  if (cancelled.length > 0) {
+    const items = cancelled.map(cancelledItem);
+    parts.push({ kind: "items", heading: "Dibatalkan", items });
+  }
+  if (drawer.opening || drawer.closing)
+    parts.push({ kind: "rows", heading: "Kas", rows: cashRows(drawer) });
+
+  const sheet: Sheet = {
+    title: "Struk harian",
+    subtitle: formatDay(report.day),
+    parts,
+  };
+  if (madeAt) sheet.closing = `Dibuat ${formatLongMoment(madeAt)}`;
+  return sheet;
+}
+
+const soldItem = ({ name, price, quantity }: SoldLine): SheetItem => ({
+  name,
+  note: `${quantity} × ${formatRupiah(price)}`,
+  value: formatRupiah(quantity * price),
+});
+
+function totals(report: DayReport): SheetRow[] {
+  const discounted: SheetRow[] =
+    report.discount > 0
+      ? [
+          { name: "Subtotal", value: formatRupiah(report.subtotal) },
+          { name: "Diskon", value: `−${formatRupiah(report.discount)}` },
+        ]
+      : [];
+  return [
+    ...discounted,
+    { name: "Total", value: formatRupiah(report.total), strong: true },
+    { name: paymentNames.cash, value: formatRupiah(report.cash) },
+    { name: paymentNames.qris, value: formatRupiah(report.qris) },
+  ];
+}
+
+function cancelledItem(paid: CancelledOrder): SheetItem {
+  const { reason, by, at } = paid.cancellation;
+  return {
+    name: nameOf(paid),
+    note: `${reason}, oleh ${by.name} jam ${formatTime(at)}`,
+    value: formatRupiah(calculate(paid.order).total),
+    struck: true,
+  };
+}

@@ -273,6 +273,8 @@ On the page **Kas**, staff count the money in the drawer before the first sale o
 
 **Harian** lists the days with sales. The receipt of a day has everything of it: what was sold at which price, the discounts, cash and QRIS, the cancelled orders with their reasons, and the cash counts (`apps/pos/src/features/report`).
 
+**Simpan struk** gives out that receipt as a PDF or a PNG picture, to share or to save. The screen and the file show the same lines (`day-sheet.ts`), and the tablet draws the file itself, as wide as a receipt roll of 80 mm (`apps/pos/src/features/receipt`). The PDF holds the same picture (`apps/pos/src/lib/pdf.ts`). The file stays white in dark mode, and says when it was made, because a day that is not over yet can still change.
+
 **Ekspor penjualan** gives out the sales of that day as an Excel file for the back office, with the sheets **Ringkasan** and **Terjual** (`packages/excel/src/sales.ts`). Exporting today before it ends is allowed, and the file of the full day can be exported again later.
 
 The POS signs every file, so the back office can tell when someone changed a number:

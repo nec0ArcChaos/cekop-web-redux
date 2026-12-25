@@ -21,7 +21,8 @@
   font-size: 1rem;
 }
 
-.header {
+.header,
+.closing {
   text-align: center;
 }
 
@@ -50,17 +51,33 @@
 .rows dd {
   margin: 0;
   text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .strong {
   font-weight: 700;
 }
 
+.rows .right,
+.rows .wrong {
+  margin-top: 0.375rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--line);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.rows .wrong dd {
+  color: var(--error);
+}
+
 .items {
   display: grid;
   gap: 0.625rem;
   margin: 0;
-  padding: 0;
+  /* Not at the top, where it is apart from the part above. */
+  padding-inline: 0;
+  padding-bottom: 0;
   list-style: none;
 }
 

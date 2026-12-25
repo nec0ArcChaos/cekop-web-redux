@@ -9,7 +9,7 @@ import {
 } from "@cerita-kopi/excel/sales.ts";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { fromBase64 } from "../../lib/base64.ts";
 import { dayOf } from "../../lib/day.ts";
 import { catchDownloads, type Download } from "../../test/downloads.ts";
@@ -24,7 +24,11 @@ import type { CashRecord } from "../cash/counts.ts";
 import { cashierKey } from "../cashier-key/cashier-key.ts";
 import type { Order } from "../order/order.ts";
 import type { PaidOrder, Payment } from "../payment/payment.ts";
+import { drawSheet } from "../receipt/sheet-picture.ts";
 import { inOneStep } from "../storage/storage.ts";
+
+// jsdom cannot draw, so the picture is only the kind of file it was made for.
+vi.mock("../receipt/sheet-picture.ts", () => ({ drawSheet: vi.fn() }));
 
 const yesterday = dayOf(new Date(Date.now() - 86_400_000));
 const at = (time: string) => new Date(`${yesterday}T${time}:00+07:00`);
@@ -281,8 +285,46 @@ test("says that today is not over yet", async () => {
   expect(screen.getByText(/Hari ini belum selesai/)).toBeTruthy();
 });
 
+test("saves the receipt as a PDF or a picture", async () => {
+  vi.mocked(drawSheet).mockResolvedValue({
+    width: 1080,
+    height: 2160,
+    encode: async (type) => new TextEncoder().encode(type),
+  });
+  const files = catchDownloads();
+  openApp(`/harian/${yesterday}`);
+  const buttons = await screen.findByRole("group", { name: "Simpan struk" });
+  const press = (name: string) =>
+    userEvent.click(within(buttons).getByRole("button", { name }));
+
+  await press("Simpan di tablet");
+  await screen.findByText(`struk-harian-${yesterday}.pdf sudah diunduh.`);
+  await userEvent.click(screen.getByRole("radio", { name: "Gambar (PNG)" }));
+  await press("Bagikan");
+  await screen.findByText(`struk-harian-${yesterday}.png sudah diunduh.`);
+
+  const [pdf, png] = files;
+  expect(pdf.blob.type).toBe("application/pdf");
+  expect(await pdf.blob.text()).toMatch(/^%PDF-1\.4\n[^]*image\/jpeg/);
+  expect(png.blob.type).toBe("image/png");
+  expect(await png.blob.text()).toBe("image/png");
+
+  // What the screen shows, and when the file was made.
+  const [sheet] = vi.mocked(drawSheet).mock.calls[0];
+  expect(sheet.title).toBe("Struk harian");
+  expect(sheet.parts.map((part) => part.heading)).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    "Dibatalkan",
+    "Kas",
+  ]);
+  expect(sheet.closing).toMatch(/^Dibuat \d+ \w+ \d{4} pukul \d\d\.\d\d$/);
+});
+
 test("says so if a day has no sales", async () => {
   openApp("/harian/2026-01-01");
   await screen.findByText("Belum ada penjualan di tanggal ini.");
+  expect(screen.queryByRole("group", { name: "Simpan struk" })).toBeNull();
   expect(screen.queryByRole("group", { name: "Ekspor penjualan" })).toBeNull();
 });
