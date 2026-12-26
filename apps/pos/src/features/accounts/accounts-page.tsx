@@ -5,15 +5,31 @@ import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Page, Section } from "../../components/page.tsx";
 import { renewRecoveryCode, roleNames } from "./accounts.ts";
+import { OwnAccount } from "./own-account.tsx";
 import { RecoveryCode } from "./recovery-code.tsx";
-import { accountsQuery, useAccount } from "./session.ts";
+import { accountsQuery, isAdmin, useAccount } from "./session.ts";
 import styles from "./accounts-page.module.css";
 
 export function AccountsPage() {
+  const admin = isAdmin(useAccount());
+  return (
+    <Page title="Akun">
+      <OwnAccount />
+      {admin && <AllAccounts />}
+      {admin && <RecoverySection />}
+    </Page>
+  );
+}
+
+function AllAccounts() {
   const accounts = useQuery(accountsQuery);
 
   return (
-    <Page title="Akun" intro="Siapa saja yang bisa masuk ke kasir ini.">
+    <>
+      <div>
+        <h2>Semua akun</h2>
+        <p className={styles.intro}>Akun yang bisa masuk ke kasir ini.</p>
+      </div>
       <div>
         <ButtonLink to="/akun/baru">Tambah akun</ButtonLink>
       </div>
@@ -37,8 +53,7 @@ export function AccountsPage() {
           </LinkList>
         )}
       </Loaded>
-      <RecoverySection />
-    </Page>
+    </>
   );
 }
 
@@ -49,7 +64,7 @@ function RecoverySection() {
   return (
     <Section
       title="Kode pemulihan"
-      intro="Untuk admin yang lupa password. Kalau kodenya hilang, buat yang baru. Kode yang lama langsung tidak berlaku."
+      intro="Untuk admin yang lupa password. Jika kode hilang, buat kode baru. Kode lama langsung tidak berlaku."
     >
       {renew.data ? (
         <>

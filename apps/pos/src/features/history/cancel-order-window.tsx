@@ -25,7 +25,7 @@ export function CancelOrderWindow({
   return (
     <Dialog title={`Batalkan pesanan ${number}?`} compact onClose={onClose}>
       <div className={styles.content}>
-        <p>{explanation} Ini tidak bisa dikembalikan.</p>
+        <p>{explanation} Pembatalan ini tidak bisa diurungkan.</p>
         {children}
         <Form<"reason">
           onSubmit={async ({ reason }, form) => {

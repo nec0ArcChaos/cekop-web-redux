@@ -30,7 +30,7 @@ export async function migrate(driver: Driver) {
   );
   if (done > changes.length)
     throw new Refusal(
-      "Data di tablet ini dari versi kasir yang lebih baru. Pasang versi terbaru aplikasinya.",
+      "Data di tablet ini dari versi kasir yang lebih baru. Pasang versi terbaru aplikasi ini.",
     );
 
   for (let number = done + 1; number <= changes.length; number++) {

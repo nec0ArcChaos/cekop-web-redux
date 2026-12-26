@@ -68,23 +68,25 @@ test("takes an order and gives change", async () => {
       service: "takeaway",
     },
     payment: { method: "cash", received: 100_000 },
+    progress: { made: [] },
   });
 
   await tap("Pesanan baru");
-  await screen.findByText("Ketuk menu untuk menambahkannya.");
+  await screen.findByText("Belum ada menu yang dipilih.");
 });
 
 test("keeps the customer's number for the receipt", async () => {
   await openPage();
+  await tap(/^Tubruk/);
   await type("Nama pelanggan", "Rina");
   await type("Nomor HP", "0812-345");
   // Only once someone is done typing.
-  expect(screen.queryByText("Cek lagi nomornya.")).toBeNull();
+  expect(screen.queryByText("Periksa kembali nomor ini.")).toBeNull();
   await tap(/^Tubruk/);
-  expect(screen.getByText("Cek lagi nomornya.")).toBeTruthy();
+  expect(screen.getByText("Periksa kembali nomor ini.")).toBeTruthy();
   await type("Nomor HP", "6-7890");
   await userEvent.tab();
-  expect(screen.queryByText("Cek lagi nomornya.")).toBeNull();
+  expect(screen.queryByText("Periksa kembali nomor ini.")).toBeNull();
 
   await tap("Bayar");
   await tap("Uang pas");
@@ -103,7 +105,29 @@ test("keeps the customer's number for the receipt", async () => {
   });
 
   await tap("Pesanan baru");
+  await tap(/^Tubruk/);
   expect(await screen.findByLabelText("Nomor HP")).toHaveProperty("value", "");
+});
+
+test("asks for a name before paying, once there is an order", async () => {
+  await openPage();
+  // Nothing to fill in yet.
+  expect(screen.queryByLabelText("Nama pelanggan")).toBeNull();
+  expect(screen.queryByLabelText("Nomor HP")).toBeNull();
+  await tap(/^Tubruk/);
+  await tap("Bayar");
+  await screen.findByText("Isi nama terlebih dahulu.");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(screen.getByLabelText("Nama pelanggan"));
+
+  await type("Nama pelanggan", "Rina");
+  expect(screen.queryByText("Isi nama terlebih dahulu.")).toBeNull();
+  // The number is up to the customer.
+  await tap("Bayar");
+  await tap("Uang pas");
+  await tap("Selesai");
+  await screen.findByRole("heading", { name: "Pesanan 1" });
+  expect((await saved()).order).toMatchObject({ customerName: "Rina" });
 });
 
 test("counts taps that come before the screen has changed", async () => {
@@ -200,6 +224,7 @@ test("gives a discount", async () => {
 
   expect(screen.getByText("Diskon 15%")).toBeTruthy();
   expect(screen.getAllByText("Rp 10.600")).toBeTruthy();
+  await type("Nama pelanggan", "Rina");
   await tap("Bayar");
   await choose("QRIS");
   await tap("Uang sudah masuk");
@@ -209,6 +234,7 @@ test("gives a discount", async () => {
   expect(payment).toEqual({ method: "qris" });
   await tap("Pesanan baru");
   await tap(/^Tubruk/);
+  await type("Nama pelanggan", "Rina");
   await tap("Bayar");
   await tap("Uang pas");
   await tap("Selesai");
@@ -227,6 +253,7 @@ test("can be free, and takes a discount off again", async () => {
   await type("Berapa rupiah", "12.500");
   await tap("Pakai");
 
+  await type("Nama pelanggan", "Rina");
   await tap("Bayar");
   await screen.findByText(/Pesanan ini gratis/);
   await tap("Tutup");
@@ -246,6 +273,7 @@ test("does not offer a discount to who may not give it", async () => {
 test("says so if the device cannot save the order", async () => {
   await openPage();
   await tap(/^Tubruk/);
+  await type("Nama pelanggan", "Rina");
   await tap("Bayar");
   await tap("Uang pas");
   breakDatabase();
@@ -265,12 +293,18 @@ test("starts over when the customer changes their mind", async () => {
   expect(
     screen.queryByRole("button", { name: "Kosongkan pesanan" }),
   ).toBeNull();
-  await type("Nama pelanggan", "Rina");
   await tap(/^Tubruk/);
+  await type("Nama pelanggan", "Rina");
+  // The name stays in sight without items, so nobody else gets it.
+  await tap("Hapus Tubruk");
+  expect(screen.getByLabelText("Nama pelanggan")).toHaveProperty(
+    "value",
+    "Rina",
+  );
   await tap("Kosongkan pesanan");
   await tap("Kosongkan");
-  await screen.findByText("Ketuk menu untuk menambahkannya.");
-  expect(screen.getByLabelText("Nama pelanggan")).toHaveProperty("value", "");
+  await screen.findByText("Belum ada menu yang dipilih.");
+  expect(screen.queryByLabelText("Nama pelanggan")).toBeNull();
   expect(
     screen.queryByRole("button", { name: "Kosongkan pesanan" }),
   ).toBeNull();
@@ -309,6 +343,7 @@ test("counts the orders of every day from 1", async () => {
   ]) {
     vi.setSystemTime(new Date(moment));
     await tap(/^Tubruk/);
+    await type("Nama pelanggan", "Rina");
     await tap("Bayar");
     await tap("Uang pas");
     await tap("Selesai");

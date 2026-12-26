@@ -24,7 +24,7 @@ export function ClearButton({ onClear }: { onClear: () => void }) {
           onClose={() => setAsking(false)}
         >
           <div className={styles.content}>
-            <p>Semua yang sudah diisi akan hilang dari pesanan ini.</p>
+            <p>Semua isi pesanan ini akan dihapus.</p>
             <Button
               onClick={(event) => {
                 closeDialog(event);

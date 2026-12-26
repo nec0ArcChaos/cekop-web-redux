@@ -40,31 +40,25 @@
   background: var(--tint);
 }
 
+/* On a narrower tablet, the name at the end would not fit any more. */
+@media (min-width: 60rem) {
+  .pages {
+    margin-left: 1.5rem;
+  }
+}
+
+/* Whose sales these are. */
 .user {
-  display: grid;
   margin-left: auto;
-  padding: 0.25rem 0.5rem;
-  border-radius: var(--radius);
   color: var(--ink);
   line-height: 1.35;
   text-align: right;
-  text-decoration: none;
-}
-
-.user[aria-current] {
-  background: var(--tint);
 }
 
 .role {
+  display: block;
   color: var(--ink-soft);
   font-size: 0.875rem;
-}
-
-@media (hover: hover) {
-  .user:hover span:first-child {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
 }
 
 .content {

@@ -7,7 +7,7 @@ export function RequireAdmin() {
   if (isAdmin(useAccount())) return <Outlet />;
   return (
     <Page title="Khusus admin">
-      <p>Minta admin membuka halaman ini.</p>
+      <p>Halaman ini hanya bisa dibuka oleh admin.</p>
     </Page>
   );
 }

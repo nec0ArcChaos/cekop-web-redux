@@ -20,9 +20,9 @@ export function SetupPage() {
   return (
     <EntryPage title="Siapkan kasir">
       <p>
-        Semua data kasir disimpan di perangkat ini saja, jadi kasir tetap jalan
-        tanpa internet. Mulai dengan akun admin. Admin mengimpor menu dan
-        membuat akun untuk barista.
+        Semua data kasir hanya disimpan di perangkat ini, sehingga kasir tetap
+        bisa dipakai tanpa internet. Buat akun admin terlebih dahulu. Admin
+        mengimpor menu dan membuat akun untuk barista.
       </p>
       <Form<"name" | "username" | "password">
         onSubmit={async ({ name, username, password }) => {
@@ -55,8 +55,8 @@ function RestorePage({ onBack }: { onBack: () => void }) {
   return (
     <EntryPage title="Pulihkan dari cadangan">
       <p>
-        Pilih file cadangan dari kasir sebelumnya. Sesudah dipulihkan, masuk
-        dengan akunmu di cadangan itu.
+        Pilih file cadangan dari kasir sebelumnya. Setelah dipulihkan, masuk
+        dengan akun yang ada di cadangan itu.
       </p>
       <RestoreForm onRestored={refresh} />
       <Button look="secondary" onClick={onBack}>

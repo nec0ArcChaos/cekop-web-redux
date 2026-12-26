@@ -136,7 +136,7 @@ async function use<Result>(work: (driver: Driver) => Promise<Result>) {
     // Opens it again next time, in case Android closed it.
     opened = undefined;
     throw new Refusal(
-      "Penyimpanan di perangkat ini tidak bisa dipakai. Cek apakah masih ada ruang kosong, lalu coba lagi.",
+      "Penyimpanan di perangkat ini tidak bisa dipakai. Periksa apakah masih ada ruang kosong, lalu coba lagi.",
       {},
       { cause },
     );

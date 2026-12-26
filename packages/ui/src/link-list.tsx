@@ -10,7 +10,7 @@ export function LinkList({ children }: { children: ReactNode }) {
 
 type LinkRowProps = {
   to: string;
-  title: string;
+  title: ReactNode;
   /** A short text at the end of the row. */
   value?: ReactNode;
   /** Smaller lines under the title. */

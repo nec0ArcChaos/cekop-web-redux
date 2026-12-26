@@ -1,8 +1,9 @@
 import { Refusal } from "@cerita-kopi/ui/refusal.ts";
 import { queryOptions } from "@tanstack/react-query";
 import { dayOf } from "../../lib/day.ts";
+import { nothingMade } from "../checker/progress.ts";
 import { nextNumber } from "../history/orders.ts";
-import { emptyOrder, type Order } from "../order/order.ts";
+import { emptyOrder } from "../order/order.ts";
 import type { Cancellation, PaidOrder } from "../payment/payment.ts";
 import { inOneStep, withStorage, type Step } from "../storage/storage.ts";
 import { isCancelled, type Bill } from "./bill.ts";
@@ -38,9 +39,11 @@ export const openBill = (opened: Omit<Bill, "number" | "day">) =>
     return bill;
   });
 
-export const changeBill = (id: string, order: Order) =>
+export type BillChange = Required<Pick<Bill, "order" | "progress">>;
+
+export const changeBill = (id: string, change: BillChange) =>
   inOneStep(async (step) =>
-    step.put("bills", { ...(await getOpen(step, id)), order }),
+    step.put("bills", { ...(await getOpen(step, id)), ...change }),
   );
 
 /**
@@ -55,7 +58,8 @@ export const payBill = (
     const bill = await getOpen(step, id);
     const day = dayOf(paid.madeAt);
     const number = day === bill.day ? bill.number : await nextNumber(step, day);
-    const saved: PaidOrder = { ...paid, id, day, number };
+    const { progress = nothingMade } = bill;
+    const saved: PaidOrder = { ...paid, id, day, number, progress };
     await step.add("orders", saved);
     await step.remove("bills", id);
     // This receipt takes the place of the last one, but not of an order.
@@ -72,6 +76,6 @@ export const cancelBill = (id: string, cancellation: Cancellation) =>
 async function getOpen(step: Step, id: string): Promise<Bill> {
   const bill = await step.get("bills", id);
   if (!bill || isCancelled(bill))
-    throw new Refusal("Bill ini sudah dibayar atau dibatalkan.");
+    throw new Refusal("Open bill ini sudah dibayar atau dibatalkan.");
   return bill;
 }

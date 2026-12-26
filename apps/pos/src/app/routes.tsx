@@ -9,7 +9,7 @@ import { RequireAdmin } from "../features/accounts/require-admin.tsx";
 import { DataPage } from "../features/backup/data-page.tsx";
 import { BillPage } from "../features/bills/bill-page.tsx";
 import { CashPage } from "../features/cash/cash-page.tsx";
-import { OrdersPage } from "../features/history/orders-page.tsx";
+import { OrdersPage } from "../features/checker/orders-page.tsx";
 import { PastOrderPage } from "../features/history/past-order-page.tsx";
 import { ImportMenuPage } from "../features/menu/import-menu-page.tsx";
 import { OrderPage } from "../features/order/order-page.tsx";
@@ -34,12 +34,12 @@ export const routes: RouteObject[] = [
       { path: "/harian", element: <DaysPage /> },
       { path: "/harian/:day", element: <DayReportPage /> },
       { path: "/data", element: <DataPage /> },
+      { path: "/akun", element: <AccountsPage /> },
       { path: "/password", element: <PasswordPage /> },
       {
         element: <RequireAdmin />,
         children: [
           { path: "/menu", element: <ImportMenuPage /> },
-          { path: "/akun", element: <AccountsPage /> },
           { path: "/akun/baru", element: <NewAccountPage /> },
           { path: "/akun/:id", element: <AccountPage /> },
         ],

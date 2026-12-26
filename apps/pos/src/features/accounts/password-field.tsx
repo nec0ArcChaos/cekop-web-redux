@@ -8,7 +8,7 @@ export function NewPasswordField({ name, label }: NewPasswordFieldProps) {
     <PasswordField
       label={label}
       name={name}
-      hint={`Minimal ${PASSWORD_LENGTH} karakter. Beberapa kata sekaligus lebih aman dan gampang diingat.`}
+      hint={`Minimal ${PASSWORD_LENGTH} karakter. Gabungan beberapa kata lebih aman dan mudah diingat.`}
       autoComplete="new-password"
       minLength={PASSWORD_LENGTH}
       maxLength={200}

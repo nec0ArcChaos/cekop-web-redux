@@ -10,16 +10,16 @@ type LogOutWindowProps = { onLogOut: () => void; onClose: () => void };
 export function LogOutWindow({ onLogOut, onClose }: LogOutWindowProps) {
   const account = useAccount();
   return (
-    <Dialog title="Keluar dari kasir?" compact onClose={onClose}>
+    <Dialog title="Keluar dari akun ini?" compact onClose={onClose}>
       <div className={styles.content}>
         <p>
-          Untuk masuk lagi, kamu perlu username <b>{account.username}</b> dan
-          password-nya.
+          Untuk masuk lagi, diperlukan username <b>{account.username}</b> dan
+          password akun ini.
         </p>
         <p>
           {isAdmin(account)
-            ? "Kalau password-nya lupa, kamu perlu kode pemulihan. Pastikan kode itu masih kamu simpan."
-            : "Kalau password-nya lupa, hanya admin yang bisa menggantinya."}
+            ? "Jika lupa password, diperlukan kode pemulihan. Pastikan kode itu masih tersimpan."
+            : "Jika lupa password, hanya admin yang bisa menggantinya."}
         </p>
         <div className={styles.buttons}>
           <Button look="secondary" onClick={closeDialog}>

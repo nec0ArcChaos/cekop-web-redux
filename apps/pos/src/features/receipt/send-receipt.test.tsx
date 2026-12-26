@@ -82,14 +82,14 @@ test("opens the customer's chat with the receipt", async () => {
   show(rina);
   await userEvent.type(await field(), "0812-3456-789o");
   await press("Kirim lewat WhatsApp");
-  await screen.findByText("Cek lagi nomornya.");
+  await screen.findByText("Periksa kembali nomor ini.");
   expect(ExportFile.write).not.toHaveBeenCalled();
 
   await userEvent.clear(await field());
   await userEvent.type(await field(), "0812-3456-7890");
   await press("Kirim lewat WhatsApp");
   await screen.findByText(
-    "WhatsApp sudah dibuka dengan struknya. Struk baru terkirim setelah kamu menekan kirim di sana.",
+    "WhatsApp sudah dibuka dan struk sudah dilampirkan. Tekan kirim di chat itu untuk mengirimnya.",
   );
 
   const [{ name, data }] = vi.mocked(ExportFile.write).mock.calls[0];
@@ -99,7 +99,7 @@ test("opens the customer's chat with the receipt", async () => {
     name: file,
     type: "application/pdf",
     number: "6281234567890",
-    text: "Halo Rina, ini struk Pesanan 7 di Cerita Kopi. Terima kasih sudah mampir!",
+    text: "Halo Rina, berikut struk Pesanan 7 dari Cerita Kopi. Terima kasih atas kunjungan Anda.",
     app: "whatsapp",
   });
   const [sheet] = vi.mocked(drawSheet).mock.calls[0];
@@ -111,7 +111,9 @@ test("fills in the number of the order", async () => {
   show({ ...rina, order: { ...rina.order, customerPhone: "0812 3456 7890" } });
   expect(await screen.findByText("Diambil dari pesanan ini.")).toBeTruthy();
   await press("Kirim lewat WhatsApp");
-  await screen.findByText(/^WhatsApp sudah dibuka dengan struknya\./);
+  await screen.findByText(
+    /^WhatsApp sudah dibuka dan struk sudah dilampirkan\./,
+  );
   expect(ExportFile.sendToWhatsApp).toHaveBeenLastCalledWith(
     expect.objectContaining({ number: "6281234567890" }),
   );
@@ -125,11 +127,13 @@ test("has a button for each WhatsApp on the tablet", async () => {
   show(nameless);
   await userEvent.type(await field(), "+65 8123 4567");
   await press("Kirim lewat WhatsApp Business");
-  await screen.findByText(/^WhatsApp Business sudah dibuka dengan struknya\./);
+  await screen.findByText(
+    /^WhatsApp Business sudah dibuka dan struk sudah dilampirkan\./,
+  );
   expect(ExportFile.sendToWhatsApp).toHaveBeenLastCalledWith(
     expect.objectContaining({
       number: "6581234567",
-      text: "Halo, ini struk Pesanan 7 di Cerita Kopi. Terima kasih sudah mampir!",
+      text: "Halo, berikut struk Pesanan 7 dari Cerita Kopi. Terima kasih atas kunjungan Anda.",
       app: "business",
     }),
   );
@@ -146,7 +150,7 @@ test("offers to share the receipt without WhatsApp", async () => {
   inApp();
   vi.mocked(ExportFile.whatsApps).mockResolvedValue({ apps: [] });
   show(rina);
-  await screen.findByText(/^WhatsApp tidak ada di tablet ini\./);
+  await screen.findByText(/^WhatsApp tidak terpasang di tablet ini\./);
   expect(screen.queryByLabelText("Nomor WhatsApp pelanggan")).toBeNull();
 
   await press("Bagikan");
@@ -171,7 +175,7 @@ test("says so when WhatsApp does not open", async () => {
   // By then, someone took it off the tablet.
   vi.mocked(ExportFile.whatsApps).mockResolvedValue({ apps: [] });
   await press("Kirim lewat WhatsApp");
-  await screen.findByText(/^WhatsApp tidak ada di tablet ini\./);
+  await screen.findByText(/^WhatsApp tidak terpasang di tablet ini\./);
 });
 
 test("downloads the receipt in a browser and opens the chat", async () => {
@@ -181,13 +185,13 @@ test("downloads the receipt in a browser and opens the chat", async () => {
   await userEvent.type(await field(), "0812 3456 7890");
   await press("Kirim lewat WhatsApp");
   await screen.findByText(
-    "Struk sudah diunduh, dan chat WhatsApp-nya sudah dibuka. Lampirkan struknya di sana, lalu tekan kirim.",
+    "Struk sudah diunduh dan chat WhatsApp sudah dibuka. Lampirkan struk di chat itu, lalu tekan kirim.",
   );
 
   expect(files.map(({ name }) => name)).toEqual([file]);
   expect(files[0].blob.type).toBe("application/pdf");
   const text =
-    "Halo, ini struk Pesanan 7 di Cerita Kopi. Terima kasih sudah mampir!";
+    "Halo, berikut struk Pesanan 7 dari Cerita Kopi. Terima kasih atas kunjungan Anda.";
   expect(open).toHaveBeenCalledWith(
     `https://wa.me/6281234567890?text=${encodeURIComponent(text)}`,
     "_blank",

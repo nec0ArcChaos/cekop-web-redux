@@ -46,6 +46,11 @@ const bill: Bill = {
     customerName: "Bayu",
     service: "dine_in",
   },
+  progress: {
+    made: [{ code: "M-0021", quantity: 1 }],
+    by: { id: sari.id, name: "Sari" },
+    at: new Date(),
+  },
 };
 
 const addOrders = (...orders: PaidOrder[]) =>
@@ -195,7 +200,7 @@ describe("refuses a file that is not a good backup", async () => {
           accounts: [...accounts, { ...accounts[0], id: "x" }],
         };
       },
-      /username yang dobel/,
+      /username yang ganda/,
     ],
   ])("%s", async (_, change, message) => {
     const changed = change(await good());

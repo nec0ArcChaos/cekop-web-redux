@@ -48,7 +48,7 @@ function ShowAccount({ shown }: { shown: Profile }) {
       {shown.id !== account.id && (
         <Section
           title="Password baru"
-          intro={`Kalau ${shown.name} lupa password-nya. Minta orangnya sendiri mengetik yang baru.`}
+          intro={`Gunakan jika ${shown.name} lupa password. Minta ${shown.name} mengetik sendiri password yang baru.`}
         >
           <Form<"password">
             onSubmit={async ({ password }, form) => {

@@ -17,7 +17,7 @@ export type CashOrder = { total: number; paidAt: Date; cancelledAt?: Date };
 
 export const kindNames: Record<CashKind, string> = {
   opening: "Uang awal",
-  closing: "Waktu tutup",
+  closing: "Uang saat tutup",
 };
 
 /**

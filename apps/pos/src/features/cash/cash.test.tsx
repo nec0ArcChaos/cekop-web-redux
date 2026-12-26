@@ -83,7 +83,7 @@ async function fillIn(amount: string, note = "") {
 test("compares the drawer with what was sold", async () => {
   await seed();
   await openPage();
-  expect(screen.queryByRole("heading", { name: "Waktu tutup" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Uang saat tutup" })).toBeNull();
   await screen.findByText(/^Hari ini sudah ada penjualan tunai/);
   for (const [text, mistake] of [
     ["", "Wajib diisi."],
@@ -94,7 +94,7 @@ test("compares the drawer with what was sold", async () => {
     await screen.findByText(mistake);
   }
   await fillIn("200.000");
-  await screen.findByRole("heading", { name: "Waktu tutup" });
+  await screen.findByRole("heading", { name: "Uang saat tutup" });
   // What it should be would make it tempting not to count.
   expect(screen.queryByText("Seharusnya")).toBeNull();
 
@@ -114,7 +114,7 @@ test("compares the drawer with what was sold", async () => {
   ]);
 
   // The same amount, now with the reason.
-  await tap("Ubah waktu tutup");
+  await tap("Ubah uang saat tutup");
   expect(screen.getByLabelText("Uang di laci")).toHaveProperty(
     "value",
     "245000",
@@ -133,8 +133,8 @@ test("asks for another count once more cash came in", async () => {
   ]);
   await openPage();
   await screen.findByText(/ada penjualan tunai lagi/);
-  expect(row("Selisih")).toBe("Pas");
-  await tap("Hitung lagi waktu tutup");
+  expect(row("Selisih")).toBe("Sesuai");
+  await tap("Hitung lagi uang saat tutup");
   expect(screen.getByLabelText("Uang di laci")).toHaveProperty("value", "");
   await tap("Batal");
   await screen.findByText("Selisih");
@@ -150,7 +150,7 @@ test("does not count the drawer of yesterday", async () => {
     shouldAdvanceTime: true,
   });
   await tap("Simpan");
-  await screen.findByText(/^Harinya sudah berganti/);
+  await screen.findByText(/^Hari sudah berganti/);
   vi.useRealTimers();
   expect(await savedCounts()).toEqual([]);
 });

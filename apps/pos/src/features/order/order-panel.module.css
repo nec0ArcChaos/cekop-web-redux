@@ -1,5 +1,11 @@
-.empty {
+.empty,
+.hint {
   color: var(--ink-soft);
+}
+
+.hint {
+  margin-bottom: -0.5rem;
+  font-size: 0.875rem;
 }
 
 .items {
@@ -21,6 +27,8 @@
 }
 
 .name {
+  display: block;
+  flex: 1 0 100%;
   font-weight: 600;
   line-height: 1.35;
 }

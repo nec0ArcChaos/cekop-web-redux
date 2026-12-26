@@ -4,7 +4,7 @@ import styles from "./waiting.module.css";
 export function Waiting() {
   return (
     <p className={styles.waiting} role="status">
-      Sebentar ya…
+      Memuat…
     </p>
   );
 }

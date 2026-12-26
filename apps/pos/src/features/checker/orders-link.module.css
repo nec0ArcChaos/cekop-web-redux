@@ -1,0 +1,13 @@
+.count {
+  display: inline-block;
+  min-width: 1.5rem;
+  padding-inline: 0.375rem;
+  border-radius: 0.75rem;
+  /* As the status of an order that is not ready, see status.module.css. */
+  background: #ffcd38;
+  color: #0c1a3d;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  text-align: center;
+}

@@ -54,7 +54,7 @@ function SaveReceipt({ report }: { report: DayReport }) {
   return (
     <Section
       title="Simpan struk"
-      intro="Struk di atas sebagai file, untuk dibagikan atau disimpan."
+      intro="Struk di atas dalam bentuk file, untuk dibagikan atau disimpan."
     >
       <Segmented
         label="Jenis file"
@@ -88,19 +88,19 @@ function Export({ report, openBills }: ExportProps) {
   return (
     <Section
       title="Ekspor penjualan"
-      intro="File Excel untuk back office. Kasir menandatanganinya, jadi back office tahu kalau angkanya diubah."
+      intro="File Excel untuk back office. File ini ditandatangani oleh aplikasi kasir, sehingga back office mengetahui jika angkanya diubah."
     >
       {report.day === today && (
         <p>
-          Hari ini belum selesai. Ekspor lagi setelah kafe tutup, supaya semua
-          penjualan ikut.
+          Hari ini belum selesai. Ekspor lagi setelah kafe tutup agar semua
+          penjualan masuk ke file.
         </p>
       )}
       {report.day === today && openBills.length > 0 && (
         <p>
-          Masih ada {openBills.length} open bill, totalnya{" "}
-          <strong>{formatRupiah(unpaid)}</strong>. Penjualannya masuk di hari
-          bill itu dibayar.
+          Masih ada {openBills.length} open bill dengan total{" "}
+          <strong>{formatRupiah(unpaid)}</strong>. Penjualannya dicatat pada
+          hari open bill dibayar.
         </p>
       )}
       <ExportButtons

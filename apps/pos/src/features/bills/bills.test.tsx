@@ -46,8 +46,15 @@ const tap = async (name: string | RegExp) =>
   userEvent.click(await screen.findByRole("button", { name }));
 const follow = async (name: string | RegExp) =>
   userEvent.click(await screen.findByRole("link", { name }));
+/** The link in the menu bar, which can also have a number. */
+const openOrders = () => follow(/^Pesanan( \d+ belum jadi)?$/);
 const textOf = (element: Element) => element.textContent.replace(/\s/g, " ");
-const group = (name: string) => screen.findByRole("region", { name });
+
+/** What is on the page Pesanan, from top to bottom. */
+const rows = () =>
+  within(screen.getByRole("main")).getAllByRole("listitem").map(textOf);
+const nameIt = (name: string) =>
+  userEvent.type(screen.getByLabelText("Nama pelanggan"), name);
 
 async function payCash() {
   await tap("Bayar");
@@ -56,9 +63,12 @@ async function payCash() {
 }
 
 async function cancelIt(reason: string) {
-  await tap("Batalkan");
-  await userEvent.type(screen.getByLabelText("Alasan"), reason);
   await tap("Batalkan pesanan");
+  await userEvent.type(screen.getByLabelText("Alasan"), reason);
+  // The one in the window.
+  await userEvent.click(
+    screen.getAllByRole("button", { name: "Batalkan pesanan" }).at(-1)!,
+  );
 }
 
 test("opens a bill, adds to it and gets paid later", async () => {
@@ -66,37 +76,40 @@ test("opens a bill, adds to it and gets paid later", async () => {
   await tap(/^Latte, Panas/);
   await tap("Open bill");
   // It would be hard to find without a name.
-  await screen.findByText("Isi dulu untuk open bill.");
-  expect(document.activeElement).toBe(screen.getByLabelText("Nama pelanggan"));
+  await screen.findByText("Isi nama terlebih dahulu.");
   expect(await allBills()).toEqual([]);
-  await userEvent.type(screen.getByLabelText("Nama pelanggan"), "Rina");
-  expect(screen.queryByText("Isi dulu untuk open bill.")).toBeNull();
+  await nameIt("Rina");
   await tap("Open bill");
-  await screen.findByText(/^Pesanan 1, Rina jadi open bill\./);
-  expect(screen.getByText("Ketuk menu untuk menambahkannya.")).toBeTruthy();
+  await screen.findByText(/^Pesanan 1, Rina disimpan sebagai open bill\./);
+  expect(screen.getByText("Belum ada menu yang dipilih.")).toBeTruthy();
 
   // The next order gets the next number.
   await tap(/^Tubruk/);
-  expect(screen.queryByText(/jadi open bill/)).toBeNull();
+  expect(screen.queryByText(/sebagai open bill/)).toBeNull();
+  await nameIt("Tono");
   await payCash();
   await heading("Pesanan 2");
 
-  await follow("Pesanan");
-  const open = await group("Open bill");
-  expect(textOf(open)).toMatch(/Pesanan 1, Rina.*Rp 20\.000.*1 × Latte, Panas/);
-  await follow("Buka Pesanan 1, Rina");
+  await openOrders();
+  await heading("Pesanan");
+  // Only what is not paid yet has the mark of an open bill.
+  expect(rows()).toEqual([
+    expect.stringMatching(/^Pesanan 2, Tono Belum jadi ?\d/),
+    expect.stringMatching(
+      /^Pesanan 1, Rina Open bill Belum jadi.*belum dibayar, oleh Sari.*1 × Latte, Panas.*Rp 20\.000/,
+    ),
+  ]);
+  await follow(/^Pesanan 1, Rina/);
   await heading("Pesanan 1");
   await tap(/^Tubruk/);
   await tap("Tambah Latte, Panas");
-  await tap("Bayar nanti");
+  await follow("Kembali");
   await heading("Pesanan");
-  await waitFor(async () =>
-    expect(textOf(await group("Open bill"))).toMatch(
-      /Rp 52\.500.*2 × Latte, Panas.*1 × Tubruk/,
-    ),
+  await waitFor(() =>
+    expect(rows()[1]).toMatch(/2 × Latte, Panas \+ 1 × Tubruk.*Rp 52\.500/),
   );
 
-  await follow("Buka Pesanan 1, Rina");
+  await follow(/^Pesanan 1, Rina/);
   await payCash();
   await heading("Pesanan 1");
   expect(await screen.findByRole("region", { name: "Struk" })).toBeTruthy();
@@ -111,15 +124,15 @@ test("opens a bill, adds to it and gets paid later", async () => {
   // Not the receipt of the order before, which was still on the till.
   await tap("Pesanan baru");
   await heading("Menu");
-  expect(screen.getByText("Ketuk menu untuk menambahkannya.")).toBeTruthy();
+  expect(screen.getByText("Belum ada menu yang dipilih.")).toBeTruthy();
 });
 
 test("keeps every change, and the order on the till", async () => {
   await addBill();
   openApp();
   await tap(/^Tubruk/);
-  await follow("Pesanan");
-  await follow(/^Buka/);
+  await openOrders();
+  await follow(/^Pesanan 1, Rina/);
   await userEvent.click(await screen.findByRole("radio", { name: /Bawa/ }));
   await tap("Kurangi Latte, Panas");
   // Nothing has to be pressed to save it.
@@ -133,6 +146,7 @@ test("keeps every change, and the order on the till", async () => {
         items: [{ ...rina.order.items[0], quantity: 1 }],
         service: "takeaway",
       },
+      progress: { made: [] },
     },
   ]);
   expect((await readState("till"))?.order.items).toMatchObject([
@@ -167,10 +181,10 @@ test("counts a bill for the day that it is paid", async () => {
   });
   openApp("/pesanan");
   // With the date, because it is not from today.
-  expect(textOf(await group("Open bill"))).toMatch(
-    /Open bill sejak \d\d\/\d\d\/\d\d,? \d\d\.\d\d, oleh Dika/,
+  await screen.findByText(
+    /^\d\d\/\d\d\/\d\d,? \d\d\.\d\d, belum dibayar, oleh Dika$/,
   );
-  await follow(/^Buka/);
+  await follow(/^Pesanan 9, Rina/);
   await payCash();
   await heading("Pesanan 1");
   expect(await listOrders(dayOf(yesterday))).toEqual([]);
@@ -183,6 +197,7 @@ test("cancels a bill with a reason, which the daily receipt shows", async () => 
   await addBill();
   openApp();
   await tap(/^Tubruk/);
+  await nameIt("Tono");
   await payCash();
   await heading("Pesanan 2");
   await follow("Harian");
@@ -191,12 +206,13 @@ test("cancels a bill with a reason, which the daily receipt shows", async () => 
     textOf((await screen.findByText(/^Masih ada 1 open bill/))!),
   ).toContain("Rp 40.000");
 
-  await follow("Pesanan");
-  await follow(/^Buka/);
+  await openOrders();
+  await follow(/^Pesanan 1, Rina/);
   await cancelIt("Pelanggan pulang");
-  const cancelled = await group("Open bill dibatalkan");
-  expect(textOf(cancelled)).toMatch(/Rina.*Pelanggan pulang ?Oleh Sari/);
-  expect(textOf(await group("Open bill"))).toContain("Tidak ada open bill.");
+  await follow(/^Pesanan 1, Rina Dibatalkan.*tidak dibayar/);
+  await heading("Pesanan 1, Rina");
+  await screen.findByText("Pelanggan pulang");
+  expect(screen.getByText(/^Oleh Sari/)).toBeTruthy();
   expect(await listOrders(dayOf(new Date()))).toHaveLength(1);
 
   await follow("Harian");
@@ -208,13 +224,28 @@ test("cancels a bill with a reason, which the daily receipt shows", async () => 
   expect(screen.queryByText(/^Masih ada/)).toBeNull();
 });
 
-test("says so when a bill is closed already", async () => {
-  await addBill({
-    ...rina,
-    cancellation: { by: rina.openedBy, at: now, reason: "Salah" },
-  });
+test("says so when there is no such bill any more", async () => {
   openApp(`/pesanan/bill/${rina.id}`);
-  await screen.findByText("Bill ini sudah dibayar atau dibatalkan.");
+  await screen.findByText("Open bill ini sudah dibayar atau dibatalkan.");
+});
+
+test("keeps the name of a bill until there is another one", async () => {
+  await addBill();
+  openApp(`/pesanan/bill/${rina.id}`);
+  await heading("Pesanan 1");
+  await userEvent.clear(screen.getByLabelText("Nama pelanggan"));
+  await tap("Tambah Latte, Panas");
+  await tap("Bayar");
+  await screen.findByText("Isi nama terlebih dahulu.");
+  await waitFor(async () =>
+    expect((await allBills())[0].order).toMatchObject({
+      customerName: "Rina",
+      items: [{ quantity: 3 }],
+    }),
+  );
+  await nameIt("Tono");
+  await follow("Kembali");
+  await screen.findByRole("link", { name: /^Pesanan 1, Tono Open bill/ });
 });
 
 test("says so if a change cannot be saved", async () => {

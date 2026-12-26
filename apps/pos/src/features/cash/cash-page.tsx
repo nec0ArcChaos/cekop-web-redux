@@ -44,8 +44,8 @@ function Drawer({ cash }: { cash: ReturnType<typeof useCash> }) {
             {sold > 0 && (
               <p>
                 Hari ini sudah ada penjualan tunai{" "}
-                <strong>{formatRupiah(sold)}</strong>. Jangan ikut dihitung di
-                sini.
+                <strong>{formatRupiah(sold)}</strong>. Jumlah itu tidak perlu
+                dihitung di sini.
               </p>
             )}
           </>
@@ -57,15 +57,15 @@ function Drawer({ cash }: { cash: ReturnType<typeof useCash> }) {
       </CountSection>
       {opening && (
         <CountSection
-          title="Waktu tutup"
+          title="Uang saat tutup"
           day={day}
           kind="closing"
           count={closing}
           outdated={soldLater !== 0}
           question={
             <p>
-              Hitung semua uang di laci. Setelah disimpan, kamu bisa lihat
-              apakah jumlahnya pas.
+              Hitung semua uang di laci. Setelah disimpan, selisihnya akan
+              ditampilkan.
             </p>
           }
         >
@@ -73,7 +73,7 @@ function Drawer({ cash }: { cash: ReturnType<typeof useCash> }) {
           {closing?.note && <p>Catatan: {closing.note}</p>}
           {soldLater !== 0 ? (
             <p>
-              Sesudah dihitung,{" "}
+              Setelah dihitung,{" "}
               {soldLater > 0
                 ? "ada penjualan tunai lagi"
                 : "ada uang yang dikembalikan"}{" "}
@@ -83,7 +83,9 @@ function Drawer({ cash }: { cash: ReturnType<typeof useCash> }) {
           ) : (
             difference !== 0 &&
             !closing?.note && (
-              <p>Tahu penyebabnya? Ketuk Ubah, lalu tulis di catatan.</p>
+              <p>
+                Jika penyebabnya diketahui, ketuk Ubah, lalu tulis di catatan.
+              </p>
             )
           )}
         </CountSection>

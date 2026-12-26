@@ -3,14 +3,16 @@ import { SoldOut } from "@cerita-kopi/ui/menu/sold-out.tsx";
 import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { serviceNames } from "@cerita-kopi/ui/order-names.ts";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState, type Ref } from "react";
 import { Segmented } from "../../components/segmented.tsx";
+import { ItemCheck, type ItemChecks } from "../checker/item-check.tsx";
 import { Bill } from "./bill.tsx";
 import { CustomerFields } from "./customer-fields.tsx";
 import { DiscountWindow } from "./discount-window.tsx";
 import {
   calculate,
   changeQuantity,
+  isStarted,
   setQuantity,
   type Order,
   type OrderItem,
@@ -26,19 +28,18 @@ const services = (Object.keys(serviceNames) as Service[]).map((value) => ({
 }));
 
 /** The way to keep an order without paying it now. */
-export type PayLater = {
-  label: string;
-  /** Without a name, nobody would find the bill again. */
-  needsName?: boolean;
-  onClick: () => void;
-};
+export type PayLater = { label: string; onClick: () => void };
 
 type OrderPanelProps = {
   order: Order;
   /** The codes of what has run out, which can happen during the order. */
   soldOut: Set<string>;
   mayGiveDiscount: boolean;
-  later: PayLater;
+  /** Whether someone tried to go on without a name. */
+  missesName: boolean;
+  nameField: Ref<HTMLInputElement>;
+  later?: PayLater;
+  checks?: ItemChecks;
   onChange: (update: OrderUpdate) => void;
   onPay: () => void;
 };
@@ -47,55 +48,50 @@ export function OrderPanel({
   order,
   soldOut,
   mayGiveDiscount,
+  missesName,
+  nameField,
   later,
+  checks,
   onChange,
   onPay,
 }: OrderPanelProps) {
   const [choosingDiscount, setChoosingDiscount] = useState(false);
-  const [missesName, setMissesName] = useState(false);
-  const nameField = useRef<HTMLInputElement>(null);
-  const { items, customerName, service, discount } = order;
+  const { items, service, discount } = order;
 
   const set = (part: Partial<Order>) =>
     onChange((latest) => ({ ...latest, ...part }));
   const setItems = (change: (items: OrderItem[]) => OrderItem[]) =>
     onChange((latest) => ({ ...latest, items: change(latest.items) }));
 
-  function keepForLater() {
-    if (later.needsName && !customerName.trim()) {
-      setMissesName(true);
-      nameField.current?.focus();
-    } else later.onClick();
-  }
-
-  const customer = (
+  const customer = isStarted(order) && (
     <CustomerFields
       customer={order}
       missesName={missesName}
       nameField={nameField}
-      onChange={(change) => {
-        setMissesName(false);
-        set(change);
-      }}
+      onChange={set}
     />
   );
   if (items.length === 0) {
     return (
       <>
         {customer}
-        <p className={styles.empty}>Ketuk menu untuk menambahkannya.</p>
+        <p className={styles.empty}>Belum ada menu yang dipilih.</p>
       </>
     );
   }
   return (
     <>
       {customer}
+      {checks && (
+        <p className={styles.hint}>Centang menu yang sudah selesai dibuat.</p>
+      )}
       <ul className={styles.items} aria-label="Isi pesanan">
         {items.map((item) => (
           <ItemRow
             key={item.code}
             item={item}
             soldOut={soldOut.has(item.code)}
+            checks={checks}
             onChange={(change) =>
               setItems((latest) => changeQuantity(latest, item.code, change))
             }
@@ -119,9 +115,11 @@ export function OrderPanel({
               {discount ? "Ubah diskon" : "Beri diskon"}
             </Button>
           )}
-          <Button look="secondary" onClick={keepForLater}>
-            {later.label}
-          </Button>
+          {later && (
+            <Button look="secondary" onClick={later.onClick}>
+              {later.label}
+            </Button>
+          )}
           <Button onClick={onPay}>Bayar</Button>
         </div>
       </div>
@@ -140,23 +138,33 @@ export function OrderPanel({
 type ItemRowProps = {
   item: OrderItem;
   soldOut: boolean;
+  checks: ItemChecks | undefined;
   onChange: (change: 1 | -1) => void;
   onSet: (quantity: number) => void;
 };
 
-function ItemRow({ item, soldOut, onChange, onSet }: ItemRowProps) {
+function ItemRow({ item, soldOut, checks, onChange, onSet }: ItemRowProps) {
   const [typing, setTyping] = useState(false);
   const { name, price, quantity } = item;
   const last = quantity === 1;
   const Less = last ? Trash2 : Minus;
+  const about = (
+    <>
+      <span className={styles.name}>
+        {name} {soldOut && <SoldOut />}
+      </span>{" "}
+      <span className={styles.price}>{formatRupiah(price * quantity)}</span>
+    </>
+  );
   return (
     <li className={styles.item}>
-      <div>
-        <p className={styles.name}>
-          {name} {soldOut && <SoldOut />}
-        </p>
-        <p className={styles.price}>{formatRupiah(price * quantity)}</p>
-      </div>
+      {checks ? (
+        <ItemCheck item={item} {...checks}>
+          {about}
+        </ItemCheck>
+      ) : (
+        <div>{about}</div>
+      )}
       <div className={styles.quantity}>
         <button
           type="button"

@@ -9,13 +9,13 @@ type Customer = Pick<Order, "customerName" | "customerPhone">;
 
 type CustomerFieldsProps = {
   customer: Customer;
-  /** Whether someone tried to go on without a name that is needed. */
+  /** Whether someone tried to go on without a name. */
   missesName: boolean;
   nameField: Ref<HTMLInputElement>;
   onChange: (change: Partial<Customer>) => void;
 };
 
-/** Who the order is for. Only an open bill needs a name. */
+/** Who the order is for. Not everyone wants to give a number. */
 export function CustomerFields({
   customer,
   missesName,
@@ -25,10 +25,10 @@ export function CustomerFields({
   const { customerName, customerPhone = "" } = customer;
   const [typing, setTyping] = useState(false);
   const mistakes: Mistakes = {};
-  if (missesName) mistakes.customerName = "Isi dulu untuk open bill.";
+  if (missesName) mistakes.customerName = "Isi nama terlebih dahulu.";
   // The order can go on: sending the receipt checks the number again.
   if (!typing && customerPhone.trim() && !whatsAppNumber(customerPhone))
-    mistakes.customerPhone = "Cek lagi nomornya.";
+    mistakes.customerPhone = "Periksa kembali nomor ini.";
 
   return (
     <FormContext value={{ busy: false, mistakes, forget: () => {} }}>
@@ -36,7 +36,7 @@ export function CustomerFields({
         <TextField
           label="Nama pelanggan"
           name="customerName"
-          placeholder="Boleh kosong"
+          placeholder="Wajib diisi"
           maxLength={50}
           autoComplete="off"
           value={customerName}
@@ -47,7 +47,7 @@ export function CustomerFields({
           label="Nomor HP"
           name="customerPhone"
           type="tel"
-          placeholder="Boleh kosong"
+          placeholder="Tidak wajib"
           maxLength={30}
           autoComplete="off"
           value={customerPhone}

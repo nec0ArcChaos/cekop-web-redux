@@ -77,7 +77,7 @@ export async function startTill(
   const { code, recovery } = await newRecovery();
   return inOneStep(async (step) => {
     if ((await step.count("accounts")) > 0)
-      throw new Refusal("Kasir ini sudah disiapkan. Masuk dengan akunmu.");
+      throw new Refusal("Kasir ini sudah disiapkan. Masuk dengan akun Anda.");
     await step.add("accounts", account);
     await step.setState("recovery", recovery);
     await step.setState("session", account.id);
@@ -112,7 +112,7 @@ export async function changeAccount(
     // Then there is always an admin left.
     if (id === by.id && (changes.role !== "admin" || !changes.active))
       throw new Refusal(
-        "Peranmu sendiri tidak bisa diubah, dan akunmu sendiri tidak bisa dinonaktifkan. Minta admin lain.",
+        "Anda tidak bisa mengubah peran atau menonaktifkan akun Anda sendiri. Minta bantuan admin lain.",
       );
     const changed = { ...account, ...changes };
     await requireFreeUsername(step, changed);
@@ -160,7 +160,7 @@ export async function logIn(username: string, password: string) {
   failures = 0;
   if (!account.active)
     throw new Refusal(
-      "Akun ini sudah dinonaktifkan. Minta admin mengaktifkannya lagi.",
+      "Akun ini sudah dinonaktifkan. Minta admin untuk mengaktifkannya kembali.",
     );
   await inOneStep((step) => step.setState("session", account.id));
   return toProfile(account);
@@ -245,7 +245,7 @@ function clean(input: AccountInput): AccountInput {
   if (!/^[a-z0-9._-]{3,30}$/.test(username))
     throw refuseField(
       "username",
-      "Pakai 3 sampai 30 huruf kecil atau angka. Titik, strip, dan garis bawah juga boleh.",
+      "Gunakan 3 sampai 30 huruf kecil atau angka. Titik, strip, dan garis bawah diperbolehkan.",
     );
   const admin = input.role === "admin";
   return {
@@ -260,7 +260,7 @@ function clean(input: AccountInput): AccountInput {
 async function requireAdmin(storage: Storage, by: Profile) {
   const account = await storage.get("accounts", by.id);
   if (account?.role !== "admin" || !account.active)
-    throw new Refusal("Cuma admin yang bisa melakukan ini.");
+    throw new Refusal("Hanya admin yang bisa melakukan ini.");
 }
 
 async function requireFreeUsername(
@@ -294,7 +294,9 @@ let pausedUntil = 0;
 
 function waitAfterFailures() {
   if (Date.now() < pausedUntil)
-    throw new Refusal("Terlalu sering salah. Tunggu 30 detik, lalu coba lagi.");
+    throw new Refusal(
+      "Terlalu banyak percobaan yang salah. Tunggu 30 detik, lalu coba lagi.",
+    );
 }
 
 function countFailure() {

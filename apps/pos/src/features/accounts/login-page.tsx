@@ -35,8 +35,8 @@ export function LoginPage() {
       </Form>
       <div className={styles.forgot}>
         <p>
-          Lupa password? Barista minta admin menggantinya. Admin bisa memakai
-          kode pemulihan.
+          Lupa password? Barista dapat meminta admin untuk menggantinya. Admin
+          dapat memakai kode pemulihan.
         </p>
         <Button look="secondary" onClick={() => setRecovering(true)}>
           Pakai kode pemulihan
@@ -53,8 +53,8 @@ function RecoverPage({ onBack }: { onBack: () => void }) {
   return (
     <EntryPage title="Pulihkan akun admin">
       <p>
-        Pakai kode pemulihan yang dicatat waktu kasir ini disiapkan, lalu pilih
-        password baru. Sesudah itu kamu dapat kode pemulihan yang baru.
+        Masukkan kode pemulihan yang dicatat saat kasir ini disiapkan, lalu buat
+        password baru. Setelah itu, kode pemulihan yang baru akan ditampilkan.
       </p>
       <Form<"username" | "code" | "newPassword">
         onSubmit={async ({ username, code, newPassword }) => {

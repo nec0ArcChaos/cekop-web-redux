@@ -28,7 +28,7 @@ export function CrashedPage() {
   return (
     <Problem
       title="Ada yang salah di halaman ini"
-      message="Muat ulang halamannya. Kalau masih sama, kabari yang mengurus sistem."
+      message="Muat ulang halaman ini. Jika masalahnya tetap ada, hubungi pengelola sistem."
       action="Muat ulang"
       onAction={() => window.location.reload()}
     />

@@ -13,7 +13,7 @@ export function NewAccountPage() {
     <Page
       title="Tambah akun"
       parent={{ to: "/akun", label: "Akun" }}
-      intro="Minta orangnya sendiri mengetik password-nya."
+      intro="Minta pemilik akun mengetik sendiri password-nya."
     >
       <Section title="Data akun">
         <AccountForm

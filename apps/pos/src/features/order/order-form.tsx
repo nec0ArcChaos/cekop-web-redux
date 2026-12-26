@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { mayGiveDiscount } from "../accounts/accounts.ts";
 import { useAccount } from "../accounts/session.ts";
+import type { ItemChecks } from "../checker/item-check.tsx";
 import { MenuPanel } from "../menu/menu-panel.tsx";
 import type { ChoiceGroup } from "../menu/menu.ts";
 import { SoldOutButton } from "../menu/sold-out-button.tsx";
@@ -21,6 +22,8 @@ import styles from "./order-form.module.css";
 
 type OrderFormProps = {
   title: string;
+  /** Above the title of the order. */
+  above?: ReactNode;
   /** At the end of the title, such as for starting over. */
   action?: ReactNode;
   /** Between the title and the order. */
@@ -29,7 +32,9 @@ type OrderFormProps = {
   start?: "menu" | "order";
   menu: ChoiceGroup[];
   order: Order;
-  later: PayLater;
+  /** Only if it can be kept without paying now. */
+  later?: PayLater;
+  checks?: ItemChecks;
   onChange: (update: OrderUpdate) => void;
   onPaid: (order: Order, payment: Payment) => void;
 };
@@ -37,22 +42,35 @@ type OrderFormProps = {
 /** The menu with the order next to it. On a phone, they take turns. */
 export function OrderForm({
   title,
+  above,
   action,
   children,
   start = "menu",
   menu,
   order,
   later,
+  checks,
   onChange,
   onPaid,
 }: OrderFormProps) {
   const [showing, setShowing] = useState(start);
   const [paying, setPaying] = useState<Order>();
+  const [missesName, setMissesName] = useState(false);
+  const nameField = useRef<HTMLInputElement>(null);
   const menuTitle = useRef<HTMLHeadingElement>(null);
   const orderTitle = useRef<HTMLHeadingElement>(null);
 
   const mayDiscount = mayGiveDiscount(useAccount());
   const choices = menu.flatMap((category) => category.choices);
+
+  /** Staff call out the name, and search for the order by it. */
+  function withName(next: () => void) {
+    if (order.customerName.trim()) return next();
+    setMissesName(true);
+    nameField.current?.focus();
+  }
+  // The price must not change once the customer has heard it.
+  const startPaying = () => withName(() => setPaying(order));
 
   return (
     <div className={styles.page} data-showing={showing}>
@@ -75,6 +93,7 @@ export function OrderForm({
         />
       </section>
       <section className={styles.order}>
+        {above}
         <div className={styles.title}>
           <h1 ref={orderTitle} tabIndex={-1}>
             {title}
@@ -87,7 +106,7 @@ export function OrderForm({
                 menuTitle.current?.focus();
               }}
             >
-              Kembali ke menu
+              {start === "menu" ? "Kembali ke menu" : "Tambah menu"}
             </Button>
           </div>
           {action}
@@ -101,10 +120,15 @@ export function OrderForm({
             )
           }
           mayGiveDiscount={mayDiscount}
-          later={later}
-          onChange={onChange}
-          // The price must not change once the customer has heard it.
-          onPay={() => setPaying(order)}
+          missesName={missesName}
+          nameField={nameField}
+          later={later && { ...later, onClick: () => withName(later.onClick) }}
+          checks={checks}
+          onChange={(update) => {
+            setMissesName(false);
+            onChange(update);
+          }}
+          onPay={startPaying}
         />
       </section>
       {/* Also there without items, because it would appear under a second tap. */}

@@ -1,3 +1,4 @@
+import type { Progress } from "../checker/progress.ts";
 import { calculate, type Order } from "../order/order.ts";
 
 export type Payment = { method: "cash"; received: number } | { method: "qris" };
@@ -16,6 +17,8 @@ export type PaidOrder = {
   madeAt: Date;
   order: Order;
   payment: Payment;
+  /** Orders from before there was a checker have none. */
+  progress?: Progress;
   cancellation?: Cancellation;
 };
 

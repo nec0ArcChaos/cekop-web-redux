@@ -45,8 +45,8 @@ export function PaymentWindow({ total, onPay, onClose }: PaymentWindowProps) {
             ) : (
               <>
                 <p>
-                  Minta pelanggan scan QRIS dan bayar sejumlah itu. Cek dulu
-                  apakah uangnya sudah masuk.
+                  Minta pelanggan memindai QRIS dan membayar jumlah di atas.
+                  Pastikan uang sudah masuk sebelum melanjutkan.
                 </p>
                 <Button
                   onClick={(event) => {
@@ -61,7 +61,7 @@ export function PaymentWindow({ total, onPay, onClose }: PaymentWindowProps) {
           </>
         ) : (
           <>
-            <p>Pesanan ini gratis, jadi tidak ada yang perlu dibayar.</p>
+            <p>Pesanan ini gratis, sehingga tidak ada yang perlu dibayar.</p>
             <Button
               onClick={(event) => {
                 closeDialog(event);

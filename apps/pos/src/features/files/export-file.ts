@@ -59,7 +59,7 @@ async function share(uri: string) {
   } catch (error) {
     if (error instanceof Error && error.message === "Share canceled") return;
     throw new Refusal(
-      "Menu bagikan tidak bisa dibuka. Coba lagi, atau simpan filenya di tablet.",
+      "Menu bagikan tidak bisa dibuka. Coba lagi, atau simpan file di tablet.",
       {},
       { cause: error },
     );

@@ -71,7 +71,7 @@ function cancelledItem(paid: CancelledOrder | CancelledBill): SheetItem {
   const { reason, by, at } = paid.cancellation;
   return {
     name: nameOf(paid),
-    note: `${reason}, oleh ${by.name} jam ${formatTime(at)}`,
+    note: `${reason}, oleh ${by.name} pukul ${formatTime(at)}`,
     value: formatRupiah(calculate(paid.order).total),
     struck: true,
   };

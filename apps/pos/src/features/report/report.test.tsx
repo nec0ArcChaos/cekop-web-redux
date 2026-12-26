@@ -175,9 +175,9 @@ test("shows all sales of a day on one receipt", async () => {
   expect(row("Tunai")).toBe("TunaiRp 70.500");
   expect(row("QRIS")).toBe("QRISRp 31.000");
   expect(textOf(receipt)).toContain(
-    "Pesanan 3Salah pesan, oleh Sari jam 11.05Rp 15.000",
+    "Pesanan 3Salah pesan, oleh Sari pukul 11.05Rp 15.000",
   );
-  expect(row("Selisih")).toContain("Pas");
+  expect(row("Selisih")).toContain("Sesuai");
 });
 
 async function exportDay(day: string): Promise<Download> {

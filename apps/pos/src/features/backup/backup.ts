@@ -18,6 +18,7 @@ import type { Account } from "../accounts/accounts.ts";
 import type { Secret } from "../accounts/secrets.ts";
 import type { Bill } from "../bills/bill.ts";
 import type { CashRecord } from "../cash/counts.ts";
+import type { Progress } from "../checker/progress.ts";
 import type { Menu, MenuItem } from "../menu/menu.ts";
 import type { Discount, Order, OrderItem } from "../order/order.ts";
 import type { Till } from "../order/till.ts";
@@ -162,7 +163,7 @@ export function readBackup(content: string): Backup {
     throw new Refusal(NOT_A_BACKUP);
   if (version > VERSION)
     throw new Refusal(
-      "Cadangan ini dibuat oleh versi kasir yang lebih baru. Perbarui aplikasinya dulu, lalu coba lagi.",
+      "Cadangan ini dibuat oleh versi kasir yang lebih baru. Perbarui aplikasi ini terlebih dahulu, lalu coba lagi.",
     );
 
   let backup: Backup;
@@ -184,7 +185,7 @@ export function readBackup(content: string): Backup {
     ["hitungan kas", backup.counts.map(({ id }) => id)],
   ] as const) {
     if (new Set(values).size !== values.length)
-      throw new Refusal(`File cadangan ini rusak: ada ${name} yang dobel.`);
+      throw new Refusal(`File cadangan ini rusak: ada ${name} yang ganda.`);
   }
   return backup;
 }
@@ -235,6 +236,12 @@ const cancellation = shape<Cancellation>({
   reason: text,
 });
 
+const progress = shape<Progress>({
+  made: list(shape<Progress["made"][number]>({ code: text, quantity: whole })),
+  by: optional(person),
+  at: optional(moment),
+});
+
 const bill = shape<Bill>({
   id: text,
   number: whole,
@@ -242,6 +249,7 @@ const bill = shape<Bill>({
   openedBy: person,
   openedAt: moment,
   order,
+  progress: optional(progress),
   cancellation: optional(cancellation),
 });
 
@@ -253,6 +261,7 @@ const paidOrder = shape<PaidOrder>({
   madeAt: moment,
   order,
   payment,
+  progress: optional(progress),
   cancellation: optional(cancellation),
 });
 

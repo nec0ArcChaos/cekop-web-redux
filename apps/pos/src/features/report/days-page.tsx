@@ -13,7 +13,7 @@ export function DaysPage() {
   return (
     <Page
       title="Struk harian"
-      intro="Semua penjualan satu hari. Dari sini penjualannya diekspor untuk back office."
+      intro="Ringkasan penjualan setiap hari. File penjualan untuk back office juga dibuat di sini."
     >
       {days.error && <Notice kind="error">{days.error.message}</Notice>}
       {days.isPending && <Waiting />}

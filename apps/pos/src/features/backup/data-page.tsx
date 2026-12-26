@@ -21,7 +21,7 @@ export function DataPage() {
   return (
     <Page
       title="Data"
-      intro="Semua data kasir ada di tablet ini saja. Cadangkan secara rutin supaya tidak hilang."
+      intro="Semua data kasir hanya tersimpan di tablet ini. Cadangkan secara rutin agar tidak hilang."
     >
       <BackupSection />
       {admin && <RestoreSection />}
@@ -39,8 +39,8 @@ function BackupSection() {
     <Section title="Cadangan">
       <p>
         Simpan semua data kasir dalam satu file: akun, menu, pesanan, dan
-        hitungan kas. Bagikan filenya ke tempat lain, misalnya Google Drive atau
-        laptop, supaya tidak hilang kalau tablet rusak. Cadangkan paling lama
+        hitungan kas. Simpan file itu di tempat lain, misalnya Google Drive atau
+        laptop, agar data tidak hilang jika tablet rusak. Cadangkan setidaknya
         setiap 3 hari.
       </p>
       {state.data && (
@@ -74,8 +74,8 @@ function RestoreSection() {
   return (
     <Section title="Pulihkan dari cadangan">
       <p>
-        Ganti semua data di kasir ini dengan isi file cadangan. Sesudah itu,
-        semua orang masuk lagi dengan akun yang ada di cadangan.
+        Ganti semua data di kasir ini dengan isi file cadangan. Setelah itu,
+        semua pengguna perlu masuk lagi dengan akun yang ada di cadangan.
       </p>
       <RestoreForm
         onRestored={async () => {
@@ -92,10 +92,10 @@ function KeySection() {
   return (
     <Section title="Kunci kasir">
       <p>
-        Back office memeriksa file penjualan dari kasir ini dengan kunci ini.
-        Bagikan atau simpan filenya, lalu daftarkan sekali di back office.
-        Tablet lain punya kunci sendiri, jadi daftarkan lagi kalau kasir pindah
-        ke tablet baru.
+        Back office memakai kunci ini untuk memeriksa file penjualan dari kasir
+        ini. Bagikan atau simpan file kunci, lalu daftarkan sekali di back
+        office. Setiap tablet memiliki kunci sendiri, jadi daftarkan lagi jika
+        kasir pindah ke tablet baru.
       </p>
       {key.error && <Notice kind="error">{key.error.message}</Notice>}
       {key.isPending && <Waiting />}

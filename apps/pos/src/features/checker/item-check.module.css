@@ -1,0 +1,16 @@
+.check {
+  composes: choice from "@cerita-kopi/ui/form.module.css";
+  align-items: center;
+  padding-top: 0;
+}
+
+.check input {
+  margin: 0;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+}

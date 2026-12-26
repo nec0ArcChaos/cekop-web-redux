@@ -80,6 +80,10 @@ export const isStarted = ({ items, customerName, customerPhone }: Order) =>
 export const countItems = (items: OrderItem[]) =>
   items.reduce((count, { quantity }) => count + quantity, 0);
 
+/** "2 × Latte, Panas + 1 × Tubruk" */
+export const itemsLine = (items: OrderItem[]) =>
+  items.map(({ name, quantity }) => `${quantity} × ${name}`).join(" + ");
+
 /** The menu can change while someone takes an order. */
 export function withLatestPrices(
   items: OrderItem[],

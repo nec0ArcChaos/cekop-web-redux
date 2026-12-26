@@ -55,7 +55,7 @@ export function CountForm({
         <TextField
           label="Catatan (tidak wajib)"
           name="note"
-          hint="Misalnya uang yang diambil untuk beli es batu."
+          hint="Misalnya uang yang diambil untuk membeli es batu."
           maxLength={200}
           autoComplete="off"
           defaultValue={start?.note}

@@ -10,7 +10,11 @@ export function PasswordPage() {
   const account = useAccount();
 
   return (
-    <Page title="Ganti password" intro={`Untuk akunmu, ${account.username}.`}>
+    <Page
+      title="Ganti password"
+      intro={`Untuk akun ${account.username}.`}
+      parent={{ to: "/akun", label: "Akun" }}
+    >
       <Section title="Password baru">
         <Form<"currentPassword" | "newPassword">
           onSubmit={async ({ currentPassword, newPassword }, form) => {

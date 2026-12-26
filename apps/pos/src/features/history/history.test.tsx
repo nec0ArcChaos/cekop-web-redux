@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { dayOf } from "../../lib/day.ts";
@@ -55,7 +55,9 @@ const tap = async (name: string | RegExp) =>
 const follow = async (name: string | RegExp) =>
   userEvent.click(await screen.findByRole("link", { name }));
 const textOf = (element: Element) => element.textContent.replace(/\s/g, " ");
-const rows = () => screen.queryAllByRole("listitem").map(textOf);
+/** What is on the page Pesanan, from top to bottom. */
+const rows = () =>
+  within(screen.getByRole("main")).getAllByRole("listitem").map(textOf);
 
 async function cancelIt(reason: string) {
   await tap("Batalkan pesanan");
@@ -69,7 +71,8 @@ test("shows today's orders with their receipts, and cancels one", async () => {
   openApp("/pesanan");
   await heading("Pesanan");
   await screen.findByRole("link", { name: /^Pesanan 1/ });
-  expect(rows()).toEqual([expect.stringMatching(/^Pesanan 1, Rina/)]);
+  // It is from before there was a checker.
+  expect(rows()).toEqual([expect.stringMatching(/^Pesanan 1, Rina Selesai/)]);
   await follow(/^Pesanan 1, Rina/);
   await heading("Pesanan 1");
   const receipt = textOf(screen.getByRole("region", { name: "Struk" }));
@@ -78,7 +81,7 @@ test("shows today's orders with their receipts, and cancels one", async () => {
   await heading("Kirim struk");
 
   await tap("Batalkan pesanan");
-  expect(screen.getByText(/^Jangan lupa kembalikan/)).toBeTruthy();
+  expect(screen.getByText(/^Kembalikan uang sebesar/)).toBeTruthy();
   await tap("Tutup");
   await cancelIt("Salah pesan");
   await screen.findByText("Dibatalkan");
@@ -94,21 +97,27 @@ test("shows today's orders with their receipts, and cancels one", async () => {
 
   await follow("Kembali");
   await heading("Pesanan");
-  expect(rows()).toEqual([expect.stringMatching(/Rina.*Dibatalkan/)]);
+  // Neither ready nor waiting any more.
+  expect(rows()).toEqual([
+    expect.stringMatching(/^Pesanan 1, Rina Dibatalkan ?\d/),
+  ]);
 });
 
-test("puts a new order on top", async () => {
+test("puts the latest order on top", async () => {
   openApp();
   await tap(/^Tubruk/);
+  await userEvent.type(screen.getByLabelText("Nama pelanggan"), "Bayu");
   await tap("Bayar");
   await tap("Uang pas");
   await tap("Selesai");
   await heading("Pesanan 2");
-  await follow("Pesanan");
+  await follow(/^Pesanan 1 belum jadi$/);
   await heading("Pesanan");
   expect(rows()).toEqual([
-    expect.stringMatching(/^Pesanan 2.*Tunai, oleh Sari.*1 × Tubruk/),
-    expect.stringMatching(/^Pesanan 1, Rina/),
+    expect.stringMatching(
+      /^Pesanan 2, Bayu Belum jadi.*Tunai, oleh Sari.*1 × Tubruk/,
+    ),
+    expect.stringMatching(/^Pesanan 1, Rina Selesai/),
   ]);
 });
 
@@ -132,7 +141,9 @@ test("does not cancel an order of the day before", async () => {
 
 test("says so if the order is not from today", async () => {
   openApp(`/pesanan/${earlier.id}`);
-  await screen.findByText("Pesanan ini tidak ada di pesanan hari ini.");
+  await screen.findByText(
+    "Pesanan ini tidak ditemukan di daftar pesanan hari ini.",
+  );
 });
 
 test("marks what has run out, until there is more", async () => {

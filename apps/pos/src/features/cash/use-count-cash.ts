@@ -16,7 +16,7 @@ export function useCountCash(day: string) {
       // The page can stay open past the end of the day.
       if (dayOf(at) !== day) {
         throw new Refusal(
-          "Harinya sudah berganti, jadi kas kemarin tidak bisa dihitung lagi.",
+          "Hari sudah berganti, jadi kas kemarin tidak bisa dihitung lagi.",
         );
       }
       await saveCount({

@@ -57,7 +57,7 @@ export function AccountForm({ account, submit, onSubmit }: AccountFormProps) {
         name="role"
         hint={
           self
-            ? "Kamu tidak bisa mengubah peranmu sendiri."
+            ? "Anda tidak bisa mengubah peran Anda sendiri."
             : "Admin juga mengimpor menu dan mengatur akun."
         }
         defaultValue={account?.role ?? "barista"}
@@ -89,7 +89,7 @@ export function AccountForm({ account, submit, onSubmit }: AccountFormProps) {
             {
               value: "active",
               label: "Aktif",
-              hint: "Akun yang tidak aktif tidak bisa masuk. Pesanannya tetap tersimpan.",
+              hint: "Akun yang tidak aktif tidak bisa masuk. Pesanan dari akun itu tetap tersimpan.",
             },
           ]}
           defaultValue={account.active ? ["active"] : []}

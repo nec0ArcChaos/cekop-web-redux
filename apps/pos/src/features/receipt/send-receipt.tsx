@@ -31,8 +31,8 @@ export function SendReceipt({ paid }: { paid: PaidOrder }) {
     return (
       <Section title="Kirim struk">
         <p>
-          WhatsApp tidak ada di tablet ini. Bagikan struknya lewat aplikasi
-          lain, atau simpan dulu di tablet.
+          WhatsApp tidak terpasang di tablet ini. Bagikan struk lewat aplikasi
+          lain, atau simpan di tablet.
         </p>
         <ExportButtons label="Kirim struk" file={() => receiptFile(paid)} />
       </Section>
@@ -41,7 +41,7 @@ export function SendReceipt({ paid }: { paid: PaidOrder }) {
   return (
     <Section
       title="Kirim struk"
-      intro="Sebagai PDF, langsung ke chat WhatsApp pelanggan."
+      intro="Struk dikirim sebagai PDF ke chat WhatsApp pelanggan."
     >
       <SendForm paid={paid} apps={apps} />
     </Section>
@@ -59,7 +59,7 @@ function SendForm({ paid, apps }: SendFormProps) {
   async function send(values: Record<"whatsapp" | "app", string>) {
     const number = whatsAppNumber(values.whatsapp);
     // The hint has an example.
-    if (!number) throw refuseField("whatsapp", "Cek lagi nomornya.");
+    if (!number) throw refuseField("whatsapp", "Periksa kembali nomor ini.");
     // Enter in the field presses the first button.
     const app = apps.find((one) => one === values.app) ?? apps[0];
     setSendingWith(app);
@@ -68,8 +68,8 @@ function SendForm({ paid, apps }: SendFormProps) {
       const text = messageFor(paid);
       const outcome = await sendToWhatsApp(file, { number, text, app });
       return outcome === "opened"
-        ? `${whatsAppNames[app]} sudah dibuka dengan struknya. Struk baru terkirim setelah kamu menekan kirim di sana.`
-        : "Struk sudah diunduh, dan chat WhatsApp-nya sudah dibuka. Lampirkan struknya di sana, lalu tekan kirim.";
+        ? `${whatsAppNames[app]} sudah dibuka dan struk sudah dilampirkan. Tekan kirim di chat itu untuk mengirimnya.`
+        : "Struk sudah diunduh dan chat WhatsApp sudah dibuka. Lampirkan struk di chat itu, lalu tekan kirim.";
     } catch (error) {
       // The app may be gone, and then the other ways show instead.
       void queryClient.invalidateQueries({ queryKey: whatsApps.queryKey });
@@ -86,7 +86,7 @@ function SendForm({ paid, apps }: SendFormProps) {
         hint={
           phone
             ? "Diambil dari pesanan ini."
-            : "Misalnya 0812-3456-7890. Nomornya tidak disimpan."
+            : "Misalnya 0812-3456-7890. Nomor ini tidak disimpan."
         }
         defaultValue={phone}
         maxLength={30}
@@ -134,5 +134,5 @@ const receiptFile = (paid: PaidOrder) =>
 /** What goes with the file in the chat. */
 function messageFor({ number, order }: PaidOrder): string {
   const customer = order.customerName.trim();
-  return `Halo${customer && ` ${customer}`}, ini struk Pesanan ${number} di Cerita Kopi. Terima kasih sudah mampir!`;
+  return `Halo${customer && ` ${customer}`}, berikut struk Pesanan ${number} dari Cerita Kopi. Terima kasih atas kunjungan Anda.`;
 }

@@ -26,6 +26,6 @@ const money = (name: string, amount: number): SheetRow => ({
 });
 
 function nameOfDifference(difference: number): string {
-  if (difference === 0) return "Pas";
+  if (difference === 0) return "Sesuai";
   return `${difference < 0 ? "Kurang" : "Lebih"} ${formatRupiah(Math.abs(difference))}`;
 }

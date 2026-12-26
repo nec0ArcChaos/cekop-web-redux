@@ -36,7 +36,7 @@ export function orderSheet(paid: PaidOrder): Sheet {
     title: `Pesanan ${number}`,
     subtitle: formatLongMoment(madeAt),
     parts,
-    closing: "Terima kasih sudah mampir!",
+    closing: "Terima kasih atas kunjungan Anda.",
   };
 }
 

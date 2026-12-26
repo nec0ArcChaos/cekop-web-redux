@@ -1,3 +1,7 @@
+.intro {
+  color: var(--ink-soft);
+}
+
 .inactive {
   color: var(--error);
   font-weight: 600;

@@ -63,7 +63,7 @@ test("has what the customer bought and paid", () => {
         ],
       },
     ],
-    closing: "Terima kasih sudah mampir!",
+    closing: "Terima kasih atas kunjungan Anda.",
   });
 });
 

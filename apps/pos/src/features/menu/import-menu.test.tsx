@@ -107,11 +107,11 @@ test("shows what changes, and keeps what has run out", async () => {
   ]);
   expect(group("Baru")).toEqual(["Es teh, di Teh"]);
   expect(group("Harga berubah")).toEqual([
-    "Latte, Panas: Rp 20.000 jadi Rp 21.000",
-    "Pisang goreng: Belum ada harga jadi Rp 10.000",
+    "Latte, Panas: Rp 20.000 menjadi Rp 21.000",
+    "Pisang goreng: Belum ada harga menjadi Rp 10.000",
   ]);
   expect(group("Nama atau kategori berubah")).toEqual([
-    "Latte, Es: dulu Latte, Dingin",
+    "Latte, Es: sebelumnya Latte, Dingin",
     "Tubruk: pindah dari Kopi ke Kopi tubruk",
   ]);
   expect(group("Tidak dijual lagi")).toEqual(["Roti bakar"]);

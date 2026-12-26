@@ -98,8 +98,8 @@ test("gives someone a new password", async () => {
 
 test("changes the own password", async () => {
   await seedAccounts([dika, sari], sari);
-  openApp();
-  await follow(/^Sari/);
+  openApp("/akun");
+  await follow("Ganti password");
   await heading("Ganti password");
   await type("Password sekarang", "salah sekali");
   await type("Password baru", "kopi tubruk manis");

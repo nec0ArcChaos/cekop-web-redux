@@ -39,7 +39,7 @@ export function ImportMenuPage() {
   return (
     <Page
       title="Menu"
-      intro="Menu dan harga ditentukan di back office, lalu dibawa ke sini dengan file Excel."
+      intro="Menu dan harga diatur di back office, lalu diimpor ke sini dengan file Excel."
     >
       <Section title="Menu sekarang">
         {menu.isPending && <Waiting />}
@@ -50,9 +50,9 @@ export function ImportMenuPage() {
 
       <Section title="Impor menu">
         <p>
-          Di back office, buka halaman Produk dan pilih <b>Unduh menu</b>. Lalu
-          pilih file itu di sini. Menu di kasir diganti seluruhnya dengan isi
-          file, kecuali yang ditandai habis.
+          Di back office, buka halaman Produk dan pilih <b>Unduh menu</b>.
+          Setelah itu, pilih file tersebut di sini. Menu di kasir akan diganti
+          seluruhnya dengan isi file. Tanda habis tidak berubah.
         </p>
         <div>
           <label className={`${buttonStyles.primary} ${styles.picker}`}>
@@ -138,7 +138,7 @@ function Mistakes({ mistakes }: { mistakes: string[] }) {
   return (
     <>
       <Notice kind="error">
-        Menu kasir belum diganti. Perbaiki filenya, lalu pilih lagi.
+        Menu kasir belum diganti. Perbaiki file itu, lalu pilih lagi.
       </Notice>
       <ul className={styles.list}>
         {mistakes.map((mistake) => (

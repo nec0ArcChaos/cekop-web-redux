@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { readSession } from "../features/accounts/accounts.ts";
@@ -18,8 +18,11 @@ const tap = async (name: string | RegExp) =>
   userEvent.click(await screen.findByRole("button", { name }));
 const type = async (label: string | RegExp, text: string) =>
   userEvent.type(await screen.findByLabelText(label), text);
+const openAccount = async () =>
+  userEvent.click(await screen.findByRole("link", { name: "Akun" }));
 async function logOut() {
-  await tap("Keluar");
+  await openAccount();
+  await tap("Keluar akun");
   await tap("Ya, keluar");
 }
 
@@ -67,8 +70,8 @@ test("logs in and out", async () => {
   await tap("Masuk");
   await heading("Menu");
   expect(screen.getByText("Barista")).toBeTruthy();
-  // Only for admins.
-  expect(screen.queryByRole("link", { name: "Akun" })).toBeNull();
+  // Not next to what staff tap all day.
+  expect(screen.queryByRole("button", { name: /^(Keluar|Mode)/ })).toBeNull();
 
   await logOut();
   await heading("Masuk ke kasir");
@@ -80,21 +83,22 @@ test("asks before it logs out", async () => {
   await seedMenu();
   openApp();
   await heading("Menu");
-  await tap("Keluar");
-  await heading("Keluar dari kasir?");
+  await openAccount();
+  await tap("Keluar akun");
+  await heading("Keluar dari akun ini?");
   expect(screen.getByText("sari")).toBeTruthy();
   expect(screen.getByText(/hanya admin yang bisa menggantinya/)).toBeTruthy();
   await tap("Batal");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect((await readSession()).account).toMatchObject({ username: "sari" });
-  expect(screen.getByRole("heading", { name: "Menu" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Akun" })).toBeTruthy();
 });
 
 test("reminds an admin of the recovery code when logging out", async () => {
   await seedAccounts([dika, sari], dika);
-  openApp();
-  await tap("Keluar");
-  await screen.findByText(/kamu perlu kode pemulihan/);
+  openApp("/akun");
+  await tap("Keluar akun");
+  await screen.findByText(/diperlukan kode pemulihan/);
 });
 
 test("starts the next one on the till", async () => {
@@ -126,7 +130,7 @@ test("waits after too many wrong passwords", async () => {
   }
   await type("Password", PASSWORD);
   await tap("Masuk");
-  await screen.findByText(/^Terlalu sering salah/);
+  await screen.findByText(/^Terlalu banyak percobaan yang salah/);
 });
 
 test("does not let in an account that was switched off", async () => {
@@ -192,9 +196,14 @@ test("tells a barista to ask for a menu", async () => {
 
 test("keeps the admin pages for admins", async () => {
   await seedAccounts([dika, sari], sari);
-  openApp("/akun");
-  await heading("Khusus admin");
-  await waitFor(() =>
-    expect(screen.queryByRole("link", { name: "Menu" })).toBeNull(),
-  );
+  const router = openApp("/akun");
+  await screen.findByRole("button", { name: "Mode gelap" });
+  // The own account, and nothing about the others.
+  expect(screen.queryByRole("link", { name: "Menu" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Tambah akun" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Kode pemulihan" })).toBeNull();
+  for (const path of ["/menu", "/akun/baru", `/akun/${dika.id}`]) {
+    await act(() => router.navigate(path));
+    await heading("Khusus admin");
+  }
 });

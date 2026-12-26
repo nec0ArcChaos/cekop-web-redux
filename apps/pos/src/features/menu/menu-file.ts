@@ -22,7 +22,7 @@ export function readMenu(bytes: Uint8Array) {
     const before = lines.get(code);
     if (!code) {
       mistakes.push(
-        `${at} Wajib diisi. Impor menunya dulu di back office, lalu unduh lagi supaya semua menu punya kode.`,
+        `${at} Wajib diisi. Impor file ini di back office terlebih dahulu, lalu unduh lagi agar semua menu memiliki kode.`,
       );
     } else if (!/^M-\d{4,}$/.test(code)) {
       mistakes.push(`${at} Bukan kode dari back office, seperti M-0012.`);
@@ -85,14 +85,14 @@ export function compareMenus(
       continue;
     }
     const oldName = itemName(was.product, was.variant);
-    if (oldName !== name) changes.moved.push(`${name}: dulu ${oldName}`);
+    if (oldName !== name) changes.moved.push(`${name}: sebelumnya ${oldName}`);
     if (was.category !== item.category)
       changes.moved.push(
         `${name}: pindah dari ${was.category} ke ${item.category}`,
       );
     if (was.price !== item.price)
       changes.repriced.push(
-        `${name}: ${formatPrice(was.price)} jadi ${formatPrice(item.price)}`,
+        `${name}: ${formatPrice(was.price)} menjadi ${formatPrice(item.price)}`,
       );
   }
   return changes;

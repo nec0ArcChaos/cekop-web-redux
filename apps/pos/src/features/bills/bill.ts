@@ -1,5 +1,6 @@
+import type { Progress } from "../checker/progress.ts";
 import type { Order } from "../order/order.ts";
-import type { Cancellation, Person } from "../payment/payment.ts";
+import type { Cancellation, PaidOrder, Person } from "../payment/payment.ts";
 
 /**
  * An order that the customer pays later, and that can still change. Once it is
@@ -14,11 +15,17 @@ export type Bill = {
   openedBy: Person;
   openedAt: Date;
   order: Order;
+  /** Nothing is ready yet without it. */
+  progress?: Progress;
   /** Closed without paying. */
   cancellation?: Cancellation;
 };
 
 export type CancelledBill = Bill & { cancellation: Cancellation };
+
+/** Paying a bill makes it a paid order. */
+export const isBill = (shown: Bill | PaidOrder): shown is Bill =>
+  "openedAt" in shown;
 
 export const isCancelled = (bill: Bill): bill is CancelledBill =>
   bill.cancellation !== undefined;

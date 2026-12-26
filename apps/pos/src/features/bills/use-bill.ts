@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dayOf } from "../../lib/day.ts";
 import { useAccount } from "../accounts/session.ts";
+import { useRefreshOrders } from "../history/use-refresh-orders.ts";
 import type { Order } from "../order/order.ts";
 import type { Payment } from "../payment/payment.ts";
 import { isCancelled } from "./bill.ts";
@@ -10,6 +11,7 @@ import {
   changeBill,
   openBill,
   payBill,
+  type BillChange,
 } from "./bills.ts";
 
 /** All that are still to be paid, and what was cancelled on a day. */
@@ -27,17 +29,8 @@ export function useBills(day: string) {
 
 /** Whoever does it, and the pages to read again after it. */
 function useStaff() {
-  const queryClient = useQueryClient();
   const { id, name } = useAccount();
-  return {
-    me: { id, name },
-    refresh: () =>
-      Promise.all(
-        [["bills"], ["orders"]].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
-        ),
-      ),
-  };
+  return { me: { id, name }, refresh: useRefreshOrders() };
 }
 
 export function useOpenBill() {
@@ -54,11 +47,12 @@ export function useOpenBill() {
   });
 }
 
+/** Also runs while someone types, so it only reads the bills again. */
 export function useChangeBill(id: string) {
-  const { refresh } = useStaff();
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (order: Order) => changeBill(id, order),
-    onSuccess: refresh,
+    mutationFn: (change: BillChange) => changeBill(id, change),
+    onSuccess: () => queryClient.invalidateQueries(billsQuery),
   });
 }
 

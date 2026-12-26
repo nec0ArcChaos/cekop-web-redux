@@ -35,7 +35,7 @@ function SoldOutWindow({ menu, onClose }: SoldOutWindowProps) {
   const categories = searchMenu(menu, search);
 
   return (
-    <Dialog title="Centang yang habis" onClose={onClose}>
+    <Dialog title="Centang menu yang habis" onClose={onClose}>
       <div className={list.search}>
         <SearchField label="Cari menu" value={search} onChange={setSearch} />
       </div>

@@ -238,11 +238,11 @@ That installs **Kasir (dev)**, which sits next to the real app with data of its 
 
 The first time the POS opens, it asks for an admin account and shows a recovery code once. The accounts of the POS have nothing to do with those of the back office (`apps/pos/src/features/accounts`).
 
-- **Admin** imports the menu, manages the accounts on **Akun**, and restores backups. **Barista** takes orders, and gives discounts when an admin allows it.
+- **Admin** imports the menu, manages all accounts on **Akun**, and restores backups. **Barista** takes orders, and gives discounts when an admin allows it.
 - Passwords and the recovery code are kept as PBKDF2 hashes (SHA-256, 600,000 iterations). Five wrong passwords in a row pause the login for 30 seconds.
 - An admin who forgot their password logs in again with the recovery code, which then gets replaced. An admin can also make a new code. A barista who forgot gets a new password from an admin.
 - An admin cannot change their own role or switch off their own account, so there is always an admin.
-- **Keluar** asks first, and says which username and password it takes to log in again. Installing a new version logs nobody out.
+- Everyone has their own account on **Akun**, with **Ganti password**, dark mode and **Keluar akun**. Logging out asks first, and says which username and password it takes to log in again. Installing a new version logs nobody out.
 - Someone who gets at the files of the app, for example on a rooted tablet, can still read and change the data. The login keeps colleagues apart. It does not protect against that.
 
 #### Menu
@@ -253,21 +253,28 @@ The back office decides the menu and the prices. An admin downloads the menu fil
 
 Customers pay when they order or, with an open bill, later. They pay in cash or with the QRIS sticker. The POS cannot see whether a QRIS payment arrived, so staff check that themselves before they tap **Uang sudah masuk**. The café prints no receipts: staff send them to the customer's WhatsApp instead.
 
-- An order can have the customer's name and phone number. The number is for sending the receipt. It stays with the order on this tablet and in its backups, and is neither on the receipt nor in the sales file.
+- Every order needs the customer's name before it can be paid or kept open. The phone number is up to the customer. Both fields appear with the first item. The number is for sending the receipt. It stays with the order on this tablet and in its backups, and is neither on the receipt nor in the sales file.
 - Staff tap the number of an item to type how many, up to 999. Of something that has run out, there can only be fewer.
 - A discount is an amount or a percentage off the whole order. A percentage is rounded up to a whole Rp 100.
 - Each item keeps its code, name and the price that the customer paid.
 - Order numbers start at 1 every day, and open bills take one too. A day ends at 04.00, because sessions can last until after midnight (`apps/pos/src/lib/day.ts`).
 - A paid order is saved, and leaves the screen, in one step, so it cannot be paid twice if the app closes halfway.
 
-**Open bill** keeps an order that the customer pays later (`apps/pos/src/features/bills`). It needs a name, so that staff find it again.
+**Open bill** keeps an order that the customer pays later (`apps/pos/src/features/bills`).
 
-- **Pesanan** lists the open bills. Staff open one to add or take off items, and every change is saved right away.
+- Staff open a bill on **Pesanan** to add or take off items, and every change is saved right away.
 - The items keep the price they had when the customer ordered, also after a new menu. A discount stays when someone else, who may not give any, takes the payment.
 - The sale counts for the day that the bill is paid, not the day it was opened. When that is a later day, the order gets the next number of that day. Until then the bill is in no report, and the page of today under **Harian** says how much is still open.
 - Cancelling a bill takes a reason. The daily receipt lists it, but it was never a sale, so it is not in the sales file.
 
-**Pesanan** also lists the paid orders of today with their receipts. Anyone can cancel one there, with a reason, until the day ends. A cancelled order stays on record and keeps its number, but no longer counts. **Tandai habis** marks what has run out until someone takes the mark off.
+**Pesanan** lists the open bills and the orders of today, the latest first, and finds them by the customer's name (`apps/pos/src/features/checker`). Next to the name:
+
+- **Open bill** (green): not paid yet. Paid orders have no such mark.
+- **Belum jadi** (yellow) or **Selesai** (blue): whether the order is ready.
+
+On an open bill, staff tick off each item that is ready. When the customer adds something later, only that is still to be made. Paying closes the bill, and does not change what is ready. A paid order has one button for everything on it, **Tandai selesai** or **Tandai belum jadi**. The number in the menu bar says how many orders still have something to be made. Orders from before the POS had this count as ready.
+
+The page of a paid order has its receipt. Anyone can cancel the order there, with a reason, until the day ends. A cancelled order stays on record and keeps its number, but no longer counts. **Tandai habis** marks what has run out until someone takes the mark off.
 
 **Kirim struk**, after paying and on a paid order in **Pesanan**, sends the receipt as a PDF (`apps/pos/src/features/receipt/send-receipt.tsx`):
 

@@ -54,7 +54,7 @@ function NoMenu() {
       <h1>Belum ada menu</h1>
       {admin ? (
         <>
-          <p>Impor file menu dari back office dulu.</p>
+          <p>Impor file menu dari back office terlebih dahulu.</p>
           <div>
             <ButtonLink to="/menu">Impor menu</ButtonLink>
           </div>
@@ -114,7 +114,6 @@ function TillPage({ saved, menu }: TillPageProps) {
       order={order}
       later={{
         label: "Open bill",
-        needsName: true,
         onClick: () => {
           if (open.isPending) return;
           open.mutate(order, {
@@ -138,7 +137,8 @@ function TillPage({ saved, menu }: TillPageProps) {
       {problem && <Notice kind="error">{problem.message}</Notice>}
       {open.data && (
         <Notice kind="success">
-          {nameOf(open.data)} jadi open bill. Bukanya lagi di halaman Pesanan.
+          {nameOf(open.data)} disimpan sebagai open bill. Lihat di halaman
+          Pesanan.
         </Notice>
       )}
     </OrderForm>

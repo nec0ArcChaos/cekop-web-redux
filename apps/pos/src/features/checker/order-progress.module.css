@@ -1,0 +1,17 @@
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
+/* Next to the button, also when the note is long. */
+.progress > div {
+  flex: 1 1 10rem;
+}
+
+.note {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
