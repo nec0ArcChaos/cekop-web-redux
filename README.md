@@ -253,6 +253,7 @@ The back office decides the menu and the prices. An admin downloads the menu fil
 
 Customers pay when they order, in cash or with the QRIS sticker. The POS cannot see whether a QRIS payment arrived, so staff check that themselves before they tap **Uang sudah masuk**. The café prints no receipts: staff send them to the customer's WhatsApp instead.
 
+- An order can have the customer's name and phone number. The number is for sending the receipt. It stays with the order on this tablet and in its backups, and is neither on the receipt nor in the sales file.
 - Staff tap the number of an item to type how many, up to 999. Of something that has run out, there can only be fewer.
 - A discount is an amount or a percentage off the whole order. A percentage is rounded up to a whole Rp 100.
 - Each item keeps its code, name and the price that the customer paid.
@@ -263,7 +264,7 @@ Customers pay when they order, in cash or with the QRIS sticker. The POS cannot 
 
 **Kirim struk**, after paying and on an order in **Riwayat**, sends the receipt as a PDF (`apps/pos/src/features/receipt/send-receipt.tsx`):
 
-- Staff type the customer's number as 0812…, +62… or 62…, by the same rules as reservations. WhatsApp opens that chat with the file and a short message, and nothing is sent until they press send there. The POS does not keep the number.
+- Staff type the customer's number as 0812…, +62… or 62…, by the same rules as reservations. WhatsApp opens that chat with the file and a short message, and nothing is sent until they press send there. The number of the order is filled in already. The POS does not keep another number that is typed here.
 - With both WhatsApp and WhatsApp Business on the tablet, there is a button for each. Without either, the receipt can still be shared or saved.
 - WhatsApp finds the chat through `jid`, an extra that it does not document (`ExportFilePlugin.java`). If that stops working, WhatsApp still opens with the file and asks whom to send it to.
 - A cancelled order has no **Kirim struk**.

@@ -199,6 +199,7 @@ const order = shape<Order>({
     shape<OrderItem>({ code: text, name: text, price: whole, quantity: whole }),
   ),
   customerName: text,
+  customerPhone: optional(text),
   service: oneOf("dine_in", "takeaway"),
   discount: optional(
     shape<Discount>({ kind: oneOf("percent", "amount"), value: whole }),

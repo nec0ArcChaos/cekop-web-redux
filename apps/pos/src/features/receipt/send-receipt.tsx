@@ -50,10 +50,11 @@ export function SendReceipt({ paid }: { paid: PaidOrder }) {
 
 type SendFormProps = { paid: PaidOrder; apps: WhatsApp[] };
 
-/** The number stays in this form only, and is gone with the page. */
+/** Another number than that of the order stays in this form only. */
 function SendForm({ paid, apps }: SendFormProps) {
   const [sendingWith, setSendingWith] = useState(apps[0]);
   const queryClient = useQueryClient();
+  const phone = paid.order.customerPhone;
 
   async function send(values: Record<"whatsapp" | "app", string>) {
     const number = whatsAppNumber(values.whatsapp);
@@ -82,7 +83,12 @@ function SendForm({ paid, apps }: SendFormProps) {
         label="Nomor WhatsApp pelanggan"
         name="whatsapp"
         type="tel"
-        hint="Misalnya 0812-3456-7890. Nomornya tidak disimpan."
+        hint={
+          phone
+            ? "Diambil dari pesanan ini."
+            : "Misalnya 0812-3456-7890. Nomornya tidak disimpan."
+        }
+        defaultValue={phone}
         maxLength={30}
         autoComplete="off"
         required

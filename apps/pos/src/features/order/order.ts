@@ -16,6 +16,8 @@ export type OrderItem = {
 export type Order = {
   items: OrderItem[];
   customerName: string;
+  /** As staff typed it, for sending the receipt. */
+  customerPhone?: string;
   service: Service;
   discount?: Discount;
 };
@@ -70,6 +72,10 @@ function withQuantity(
     )
     .filter(({ quantity }) => quantity > 0);
 }
+
+/** Whether there is anything on the screen to lose. */
+export const isStarted = ({ items, customerName, customerPhone }: Order) =>
+  items.length > 0 || Boolean(customerName || customerPhone);
 
 export const countItems = (items: OrderItem[]) =>
   items.reduce((count, { quantity }) => count + quantity, 0);

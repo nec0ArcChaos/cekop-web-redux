@@ -27,6 +27,7 @@ const paid = (number: number, madeAt: Date): PaidOrder => ({
   order: {
     items: [{ code: "M-0021", name: "Tubruk", price: 12_500, quantity: 2 }],
     customerName: "Rina",
+    customerPhone: "0812-3456-7890",
     service: "takeaway",
     discount: { kind: "amount", value: 5_000 },
   },

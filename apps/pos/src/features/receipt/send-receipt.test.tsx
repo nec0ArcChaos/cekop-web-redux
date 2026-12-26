@@ -106,6 +106,17 @@ test("opens the customer's chat with the receipt", async () => {
   expect(sheet.title).toBe("Pesanan 7");
 });
 
+test("fills in the number of the order", async () => {
+  inApp();
+  show({ ...rina, order: { ...rina.order, customerPhone: "0812 3456 7890" } });
+  expect(await screen.findByText("Diambil dari pesanan ini.")).toBeTruthy();
+  await press("Kirim lewat WhatsApp");
+  await screen.findByText(/^WhatsApp sudah dibuka dengan struknya\./);
+  expect(ExportFile.sendToWhatsApp).toHaveBeenLastCalledWith(
+    expect.objectContaining({ number: "6281234567890" }),
+  );
+});
+
 test("has a button for each WhatsApp on the tablet", async () => {
   inApp();
   vi.mocked(ExportFile.whatsApps).mockResolvedValue({

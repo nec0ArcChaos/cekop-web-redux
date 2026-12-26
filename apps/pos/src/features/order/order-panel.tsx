@@ -2,11 +2,11 @@ import { Button } from "@cerita-kopi/ui/button.tsx";
 import { SoldOut } from "@cerita-kopi/ui/menu/sold-out.tsx";
 import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { serviceNames } from "@cerita-kopi/ui/order-names.ts";
-import { TextField } from "@cerita-kopi/ui/text-field.tsx";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Segmented } from "../../components/segmented.tsx";
 import { Bill } from "./bill.tsx";
+import { CustomerFields } from "./customer-fields.tsx";
 import { DiscountWindow } from "./discount-window.tsx";
 import {
   calculate,
@@ -42,18 +42,25 @@ export function OrderPanel({
   onPay,
 }: OrderPanelProps) {
   const [choosingDiscount, setChoosingDiscount] = useState(false);
-  const { items, customerName, service, discount } = order;
+  const { items, service, discount } = order;
 
   const set = (part: Partial<Order>) =>
     onChange((latest) => ({ ...latest, ...part }));
   const setItems = (change: (items: OrderItem[]) => OrderItem[]) =>
     onChange((latest) => ({ ...latest, items: change(latest.items) }));
 
+  const customer = <CustomerFields customer={order} onChange={set} />;
   if (items.length === 0) {
-    return <p className={styles.empty}>Ketuk menu untuk menambahkannya.</p>;
+    return (
+      <>
+        {customer}
+        <p className={styles.empty}>Ketuk menu untuk menambahkannya.</p>
+      </>
+    );
   }
   return (
     <>
+      {customer}
       <ul className={styles.items} aria-label="Isi pesanan">
         {items.map((item) => (
           <ItemRow
@@ -70,15 +77,6 @@ export function OrderPanel({
         ))}
       </ul>
       <div className={styles.details}>
-        <TextField
-          label="Nama pelanggan"
-          name="customerName"
-          placeholder="Boleh kosong"
-          maxLength={50}
-          autoComplete="off"
-          value={customerName}
-          onChange={(event) => set({ customerName: event.target.value })}
-        />
         <Segmented
           label="Makan di sini atau bawa pulang"
           options={services}

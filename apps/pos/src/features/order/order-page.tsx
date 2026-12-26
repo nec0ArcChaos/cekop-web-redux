@@ -27,6 +27,7 @@ import {
   calculate,
   countItems,
   emptyOrder,
+  isStarted,
   withLatestPrices,
   type Order,
   type OrderUpdate,
@@ -184,7 +185,7 @@ function OrderForm({
               Kembali ke menu
             </Button>
           </div>
-          {items.length > 0 && (
+          {isStarted(order) && (
             <ClearButton onClear={() => onChange(() => emptyOrder)} />
           )}
         </div>

@@ -74,6 +74,38 @@ test("takes an order and gives change", async () => {
   await screen.findByText("Ketuk menu untuk menambahkannya.");
 });
 
+test("keeps the customer's number for the receipt", async () => {
+  await openPage();
+  await type("Nama pelanggan", "Rina");
+  await type("Nomor HP", "0812-345");
+  // Only once someone is done typing.
+  expect(screen.queryByText("Cek lagi nomornya.")).toBeNull();
+  await tap(/^Tubruk/);
+  expect(screen.getByText("Cek lagi nomornya.")).toBeTruthy();
+  await type("Nomor HP", "6-7890");
+  await userEvent.tab();
+  expect(screen.queryByText("Cek lagi nomornya.")).toBeNull();
+
+  await tap("Bayar");
+  await tap("Uang pas");
+  await tap("Selesai");
+  await screen.findByRole("heading", { name: "Pesanan 1" });
+  expect(await screen.findByLabelText(/^Nomor WhatsApp/)).toHaveProperty(
+    "value",
+    "0812-3456-7890",
+  );
+  // It is not on the receipt, which people pass on.
+  const receipt = screen.getByRole("region", { name: "Struk" });
+  expect(receipt.textContent).not.toContain("0812");
+  expect((await saved()).order).toMatchObject({
+    customerName: "Rina",
+    customerPhone: "0812-3456-7890",
+  });
+
+  await tap("Pesanan baru");
+  expect(await screen.findByLabelText("Nomor HP")).toHaveProperty("value", "");
+});
+
 test("counts taps that come before the screen has changed", async () => {
   await openPage();
   act(() => {
@@ -233,13 +265,15 @@ test("starts over when the customer changes their mind", async () => {
   expect(
     screen.queryByRole("button", { name: "Kosongkan pesanan" }),
   ).toBeNull();
-  await tap(/^Tubruk/);
   await type("Nama pelanggan", "Rina");
+  await tap(/^Tubruk/);
   await tap("Kosongkan pesanan");
   await tap("Kosongkan");
   await screen.findByText("Ketuk menu untuk menambahkannya.");
-  await tap(/^Tubruk/);
   expect(screen.getByLabelText("Nama pelanggan")).toHaveProperty("value", "");
+  expect(
+    screen.queryByRole("button", { name: "Kosongkan pesanan" }),
+  ).toBeNull();
 });
 
 test("takes off a discount of whoever was logged in before", async () => {

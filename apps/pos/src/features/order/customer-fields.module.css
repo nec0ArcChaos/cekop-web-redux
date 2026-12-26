@@ -1,0 +1,8 @@
+/* Under each other where a label would not fit on one line. */
+.customer {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  align-items: start;
+  gap: 0.875rem 0.75rem;
+}
