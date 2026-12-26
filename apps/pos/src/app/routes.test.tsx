@@ -18,6 +18,10 @@ const tap = async (name: string | RegExp) =>
   userEvent.click(await screen.findByRole("button", { name }));
 const type = async (label: string | RegExp, text: string) =>
   userEvent.type(await screen.findByLabelText(label), text);
+async function logOut() {
+  await tap("Keluar");
+  await tap("Ya, keluar");
+}
 
 test("starts with an admin account and a recovery code", async () => {
   openApp();
@@ -66,9 +70,31 @@ test("logs in and out", async () => {
   // Only for admins.
   expect(screen.queryByRole("link", { name: "Akun" })).toBeNull();
 
-  await tap("Keluar");
+  await logOut();
   await heading("Masuk ke kasir");
   expect((await readSession()).account).toBeNull();
+});
+
+test("asks before it logs out", async () => {
+  await seedAccounts([dika, sari], sari);
+  await seedMenu();
+  openApp();
+  await heading("Menu");
+  await tap("Keluar");
+  await heading("Keluar dari kasir?");
+  expect(screen.getByText("sari")).toBeTruthy();
+  expect(screen.getByText(/hanya admin yang bisa menggantinya/)).toBeTruthy();
+  await tap("Batal");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect((await readSession()).account).toMatchObject({ username: "sari" });
+  expect(screen.getByRole("heading", { name: "Menu" })).toBeTruthy();
+});
+
+test("reminds an admin of the recovery code when logging out", async () => {
+  await seedAccounts([dika, sari], dika);
+  openApp();
+  await tap("Keluar");
+  await screen.findByText(/kamu perlu kode pemulihan/);
 });
 
 test("starts the next one on the till", async () => {
@@ -76,7 +102,7 @@ test("starts the next one on the till", async () => {
   await seedMenu();
   const router = openApp("/akun");
   await heading("Akun");
-  await tap("Keluar");
+  await logOut();
   await heading("Masuk ke kasir");
   expect(router.state.location.pathname).toBe("/");
 });
@@ -121,7 +147,7 @@ test("lets an admin in again with the recovery code", async () => {
   await heading("Simpan kode pemulihan");
   const code = screen.getByLabelText(/^Kode pemulihan/).textContent;
   await tap("Sudah saya simpan");
-  await tap("Keluar");
+  await logOut();
 
   await tap("Pakai kode pemulihan");
   await heading("Pulihkan akun admin");
@@ -142,12 +168,12 @@ test("lets an admin in again with the recovery code", async () => {
   await heading("Belum ada menu");
 
   // The new password works, and the old code no longer does.
-  await tap("Keluar");
+  await logOut();
   await type("Username", "dika");
   await type("Password", "password yang baru");
   await tap("Masuk");
   await heading("Belum ada menu");
-  await tap("Keluar");
+  await logOut();
   await tap("Pakai kode pemulihan");
   await type("Username", "dika");
   await type("Kode pemulihan", code);

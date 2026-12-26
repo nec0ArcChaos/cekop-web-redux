@@ -242,6 +242,7 @@ The first time the POS opens, it asks for an admin account and shows a recovery 
 - Passwords and the recovery code are kept as PBKDF2 hashes (SHA-256, 600,000 iterations). Five wrong passwords in a row pause the login for 30 seconds.
 - An admin who forgot their password logs in again with the recovery code, which then gets replaced. An admin can also make a new code. A barista who forgot gets a new password from an admin.
 - An admin cannot change their own role or switch off their own account, so there is always an admin.
+- **Keluar** asks first, and says which username and password it takes to log in again. Installing a new version logs nobody out.
 - Someone who gets at the files of the app, for example on a rooted tablet, can still read and change the data. The login keeps colleagues apart. It does not protect against that.
 
 #### Menu

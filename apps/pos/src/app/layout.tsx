@@ -2,15 +2,16 @@ import { ActionButton } from "@cerita-kopi/ui/action-button.tsx";
 import { Logo } from "@cerita-kopi/ui/logo.tsx";
 import { ThemeButton } from "@cerita-kopi/ui/theme-button.tsx";
 import { LogOut } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { roleNames } from "../features/accounts/accounts.ts";
-import { BackupReminder } from "../features/backup/backup-reminder.tsx";
+import { LogOutWindow } from "../features/accounts/log-out-window.tsx";
 import {
   isAdmin,
   useAccount,
   useLogOut,
 } from "../features/accounts/session.ts";
+import { BackupReminder } from "../features/backup/backup-reminder.tsx";
 import styles from "./layout.module.css";
 import { DarkTop } from "./system-bar-icons.tsx";
 
@@ -18,6 +19,7 @@ export function Layout() {
   const account = useAccount();
   const navigate = useNavigate();
   const logOut = useLogOut(() => void navigate("/", { replace: true }));
+  const [leaving, setLeaving] = useState(false);
   const { pathname } = useLocation();
 
   // Every page starts at the top. This is for a phone, the key below for a
@@ -52,7 +54,7 @@ export function Layout() {
           </span>
         </Link>
         <ThemeButton />
-        <ActionButton action={logOut} onClick={() => logOut.mutate()}>
+        <ActionButton action={logOut} onClick={() => setLeaving(true)}>
           <LogOut size={18} aria-hidden="true" />
           Keluar
         </ActionButton>
@@ -61,6 +63,13 @@ export function Layout() {
       <main key={pathname} className={styles.content}>
         <Outlet />
       </main>
+      {/* Not in the bar, which is always dark. */}
+      {leaving && (
+        <LogOutWindow
+          onLogOut={() => logOut.mutate()}
+          onClose={() => setLeaving(false)}
+        />
+      )}
     </div>
   );
 }
