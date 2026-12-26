@@ -11,9 +11,3 @@
   justify-content: space-between;
   gap: 0.75rem;
 }
-
-.by {
-  display: block;
-  color: var(--ink-soft);
-  font-size: 0.875rem;
-}

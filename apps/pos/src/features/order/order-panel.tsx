@@ -3,7 +3,7 @@ import { SoldOut } from "@cerita-kopi/ui/menu/sold-out.tsx";
 import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { serviceNames } from "@cerita-kopi/ui/order-names.ts";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Segmented } from "../../components/segmented.tsx";
 import { Bill } from "./bill.tsx";
 import { CustomerFields } from "./customer-fields.tsx";
@@ -25,11 +25,20 @@ const services = (Object.keys(serviceNames) as Service[]).map((value) => ({
   label: serviceNames[value],
 }));
 
+/** The way to keep an order without paying it now. */
+export type PayLater = {
+  label: string;
+  /** Without a name, nobody would find the bill again. */
+  needsName?: boolean;
+  onClick: () => void;
+};
+
 type OrderPanelProps = {
   order: Order;
   /** The codes of what has run out, which can happen during the order. */
   soldOut: Set<string>;
   mayGiveDiscount: boolean;
+  later: PayLater;
   onChange: (update: OrderUpdate) => void;
   onPay: () => void;
 };
@@ -38,18 +47,38 @@ export function OrderPanel({
   order,
   soldOut,
   mayGiveDiscount,
+  later,
   onChange,
   onPay,
 }: OrderPanelProps) {
   const [choosingDiscount, setChoosingDiscount] = useState(false);
-  const { items, service, discount } = order;
+  const [missesName, setMissesName] = useState(false);
+  const nameField = useRef<HTMLInputElement>(null);
+  const { items, customerName, service, discount } = order;
 
   const set = (part: Partial<Order>) =>
     onChange((latest) => ({ ...latest, ...part }));
   const setItems = (change: (items: OrderItem[]) => OrderItem[]) =>
     onChange((latest) => ({ ...latest, items: change(latest.items) }));
 
-  const customer = <CustomerFields customer={order} onChange={set} />;
+  function keepForLater() {
+    if (later.needsName && !customerName.trim()) {
+      setMissesName(true);
+      nameField.current?.focus();
+    } else later.onClick();
+  }
+
+  const customer = (
+    <CustomerFields
+      customer={order}
+      missesName={missesName}
+      nameField={nameField}
+      onChange={(change) => {
+        setMissesName(false);
+        set(change);
+      }}
+    />
+  );
   if (items.length === 0) {
     return (
       <>
@@ -90,6 +119,9 @@ export function OrderPanel({
               {discount ? "Ubah diskon" : "Beri diskon"}
             </Button>
           )}
+          <Button look="secondary" onClick={keepForLater}>
+            {later.label}
+          </Button>
           <Button onClick={onPay}>Bayar</Button>
         </div>
       </div>

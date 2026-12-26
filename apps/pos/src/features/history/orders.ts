@@ -3,7 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { dayOf } from "../../lib/day.ts";
 import { emptyOrder } from "../order/order.ts";
 import type { Cancellation, PaidOrder } from "../payment/payment.ts";
-import { inOneStep, withStorage } from "../storage/storage.ts";
+import { inOneStep, withStorage, type Step } from "../storage/storage.ts";
 
 /** The orders of a day, the latest first. */
 export const ordersQuery = (day: string) =>
@@ -19,6 +19,15 @@ export const listOrders = (day: string) =>
     ),
   );
 
+/** Open bills and paid orders share the numbers of a day, which start at 1. */
+export async function nextNumber(step: Step, day: string): Promise<number> {
+  const numbers = [
+    ...(await step.where("orders", "day", day)),
+    ...(await step.where("bills", "day", day)),
+  ].map(({ number }) => number);
+  return 1 + Math.max(0, ...numbers);
+}
+
 /**
  * Keeps a paid order, with the next number of its day. The order leaves the
  * screen in the same step, so it cannot be paid twice if the app closes halfway.
@@ -26,14 +35,8 @@ export const listOrders = (day: string) =>
 export const savePaid = (paid: Omit<PaidOrder, "number" | "day">) =>
   inOneStep(async (step) => {
     const day = dayOf(paid.madeAt);
-    const numbers = (await step.where("orders", "day", day)).map(
-      ({ number }) => number,
-    );
-    const saved: PaidOrder = {
-      ...paid,
-      day,
-      number: 1 + Math.max(0, ...numbers),
-    };
+    const number = await nextNumber(step, day);
+    const saved: PaidOrder = { ...paid, day, number };
     await step.add("orders", saved);
     await step.setState("till", { order: emptyOrder, paid: saved });
     return saved;

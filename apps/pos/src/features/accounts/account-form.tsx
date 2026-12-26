@@ -89,7 +89,7 @@ export function AccountForm({ account, submit, onSubmit }: AccountFormProps) {
             {
               value: "active",
               label: "Aktif",
-              hint: "Akun yang tidak aktif tidak bisa masuk. Pesanannya tetap ada di riwayat.",
+              hint: "Akun yang tidak aktif tidak bisa masuk. Pesanannya tetap tersimpan.",
             },
           ]}
           defaultValue={account.active ? ["active"] : []}

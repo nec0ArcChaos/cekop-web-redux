@@ -1,6 +1,7 @@
 import { Refusal } from "@cerita-kopi/ui/refusal.ts";
 import type { Account } from "../accounts/accounts.ts";
 import type { Secret } from "../accounts/secrets.ts";
+import type { Bill } from "../bills/bill.ts";
 import type { CashRecord } from "../cash/counts.ts";
 import type { CashierKey } from "../cashier-key/cashier-key.ts";
 import type { Menu } from "../menu/menu.ts";
@@ -28,12 +29,19 @@ export type State = {
 };
 
 /** The rows of each table, by their id. */
-type Rows = { accounts: Account; orders: PaidOrder; counts: CashRecord };
+type Rows = {
+  accounts: Account;
+  /** Not paid yet, or cancelled before that. */
+  bills: Bill;
+  orders: PaidOrder;
+  counts: CashRecord;
+};
 type Table = keyof Rows;
 
 /** Each table has one more column to look rows up by. */
 const searchable = {
   accounts: "username",
+  bills: "day",
   orders: "day",
   counts: "day",
 } as const satisfies Record<Table, string>;
@@ -69,6 +77,7 @@ export type Step = Storage & {
   add<T extends Table>(table: T, row: Rows[T]): Promise<void>;
   addAll<T extends Table>(table: T, rows: Rows[T][]): Promise<void>;
   put<T extends Table>(table: T, row: Rows[T]): Promise<void>;
+  remove(table: Table, id: string): Promise<void>;
   clear(table: Table): Promise<void>;
 };
 
@@ -260,6 +269,8 @@ function tables(driver: Driver): Step {
         [row],
         ` ON CONFLICT (id) DO UPDATE SET ${searchable[table]} = excluded.${searchable[table]}, value = excluded.value`,
       ),
+    remove: (table, id) =>
+      driver.run(`DELETE FROM ${table} WHERE id = ?`, [id]),
     clear: (table) => driver.run(`DELETE FROM ${table}`),
   };
 }

@@ -1,0 +1,44 @@
+.card {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: var(--card-edge);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 600;
+}
+
+.head h3 {
+  margin: 0;
+  font: 600 1.125rem/1.3 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.head p {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.about {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  line-height: 1.45;
+  list-style: none;
+}
+
+.items b {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,3 +1,4 @@
+import type { CancelledBill } from "../bills/bill.ts";
 import type { CashRecord } from "../cash/counts.ts";
 import { drawerOf } from "../cash/drawer.ts";
 import { calculate } from "../order/order.ts";
@@ -30,6 +31,8 @@ export type DayReport = {
   /** The oldest first. */
   cancelled: CancelledOrder[];
   cancelledTotal: number;
+  /** Closed without paying, so they were never a sale. */
+  cancelledBills: CancelledBill[];
   drawer: ReturnType<typeof drawerOf>;
 };
 
@@ -37,6 +40,7 @@ export function reportOf(
   day: string,
   orders: PaidOrder[],
   counts: CashRecord[],
+  cancelledBills: CancelledBill[] = [],
 ): DayReport {
   const report: DayReport = {
     day,
@@ -49,6 +53,7 @@ export function reportOf(
     qris: 0,
     cancelled: [],
     cancelledTotal: 0,
+    cancelledBills,
     drawer: drawerOf(counts, orders),
   };
   const lines = new Map<string, SoldLine>();

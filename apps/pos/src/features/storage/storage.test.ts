@@ -25,13 +25,28 @@ test("makes the tables once", async () => {
   );
   expect(tables.map(({ name }) => name)).toEqual([
     "accounts",
+    "bills",
     "counts",
     "orders",
     "schema_changes",
     "state",
   ]);
   const done = await driver.all("SELECT number FROM schema_changes");
-  expect(done).toHaveLength(1);
+  expect(done).toHaveLength(2);
+});
+
+test("adds what a new version needs, and keeps the data", async () => {
+  const driver = memoryDriver();
+  await migrate(driver);
+  // As version 0.2.2 left it.
+  await driver.execute("DROP TABLE bills");
+  await driver.run("DELETE FROM schema_changes WHERE number > 1");
+  await driver.run("INSERT INTO state (key, value) VALUES ('session', 'dika')");
+  await migrate(driver);
+  expect(await driver.all("SELECT value FROM state")).toMatchObject([
+    { value: "dika" },
+  ]);
+  expect(await driver.all("SELECT id FROM bills")).toEqual([]);
 });
 
 test("refuses data of a newer version of the app", async () => {

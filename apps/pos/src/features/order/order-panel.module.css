@@ -91,6 +91,11 @@
   gap: 0.75rem;
 }
 
+/* Three of them fit next to each other. */
+.buttons button {
+  padding-inline: 0.5rem;
+}
+
 /* On a tablet, only the items scroll, so the total stays in sight. */
 @media (min-width: 44rem) and (min-height: 38rem) {
   .items {

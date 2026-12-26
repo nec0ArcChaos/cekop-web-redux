@@ -7,6 +7,8 @@ import styles from "./cancel-order-window.module.css";
 
 type CancelOrderWindowProps = {
   number: number;
+  /** What it means for the order. */
+  explanation: string;
   onCancel: (reason: string) => Promise<void>;
   onClose: () => void;
   /** What else whoever cancels it should know. */
@@ -15,6 +17,7 @@ type CancelOrderWindowProps = {
 
 export function CancelOrderWindow({
   number,
+  explanation,
   onCancel,
   onClose,
   children,
@@ -22,10 +25,7 @@ export function CancelOrderWindow({
   return (
     <Dialog title={`Batalkan pesanan ${number}?`} compact onClose={onClose}>
       <div className={styles.content}>
-        <p>
-          Pesanannya tidak dihitung lagi di penjualan, tapi catatannya tetap
-          ada. Ini tidak bisa dikembalikan.
-        </p>
+        <p>{explanation} Ini tidak bisa dikembalikan.</p>
         {children}
         <Form<"reason">
           onSubmit={async ({ reason }, form) => {

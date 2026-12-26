@@ -14,6 +14,10 @@ const changes: string[][] = [
     "CREATE TABLE counts (id TEXT PRIMARY KEY, day TEXT NOT NULL, value TEXT NOT NULL)",
     "CREATE INDEX counts_day ON counts (day)",
   ],
+  [
+    "CREATE TABLE bills (id TEXT PRIMARY KEY, day TEXT NOT NULL, value TEXT NOT NULL)",
+    "CREATE INDEX bills_day ON bills (day)",
+  ],
 ];
 
 /** Brings the tables up to date, one change after the other. */

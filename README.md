@@ -251,18 +251,25 @@ The back office decides the menu and the prices. An admin downloads the menu fil
 
 #### Orders
 
-Customers pay when they order, in cash or with the QRIS sticker. The POS cannot see whether a QRIS payment arrived, so staff check that themselves before they tap **Uang sudah masuk**. The café prints no receipts: staff send them to the customer's WhatsApp instead.
+Customers pay when they order or, with an open bill, later. They pay in cash or with the QRIS sticker. The POS cannot see whether a QRIS payment arrived, so staff check that themselves before they tap **Uang sudah masuk**. The café prints no receipts: staff send them to the customer's WhatsApp instead.
 
 - An order can have the customer's name and phone number. The number is for sending the receipt. It stays with the order on this tablet and in its backups, and is neither on the receipt nor in the sales file.
 - Staff tap the number of an item to type how many, up to 999. Of something that has run out, there can only be fewer.
 - A discount is an amount or a percentage off the whole order. A percentage is rounded up to a whole Rp 100.
 - Each item keeps its code, name and the price that the customer paid.
-- Order numbers start at 1 every day. A day ends at 04.00, because sessions can last until after midnight (`apps/pos/src/lib/day.ts`).
+- Order numbers start at 1 every day, and open bills take one too. A day ends at 04.00, because sessions can last until after midnight (`apps/pos/src/lib/day.ts`).
 - A paid order is saved, and leaves the screen, in one step, so it cannot be paid twice if the app closes halfway.
 
-**Riwayat** lists the orders of today with their receipts. Anyone can cancel one there, with a reason, until the day ends. A cancelled order stays on record and keeps its number, but no longer counts. **Tandai habis** marks what has run out until someone takes the mark off.
+**Open bill** keeps an order that the customer pays later (`apps/pos/src/features/bills`). It needs a name, so that staff find it again.
 
-**Kirim struk**, after paying and on an order in **Riwayat**, sends the receipt as a PDF (`apps/pos/src/features/receipt/send-receipt.tsx`):
+- **Pesanan** lists the open bills. Staff open one to add or take off items, and every change is saved right away.
+- The items keep the price they had when the customer ordered, also after a new menu. A discount stays when someone else, who may not give any, takes the payment.
+- The sale counts for the day that the bill is paid, not the day it was opened. When that is a later day, the order gets the next number of that day. Until then the bill is in no report, and the page of today under **Harian** says how much is still open.
+- Cancelling a bill takes a reason. The daily receipt lists it, but it was never a sale, so it is not in the sales file.
+
+**Pesanan** also lists the paid orders of today with their receipts. Anyone can cancel one there, with a reason, until the day ends. A cancelled order stays on record and keeps its number, but no longer counts. **Tandai habis** marks what has run out until someone takes the mark off.
+
+**Kirim struk**, after paying and on a paid order in **Pesanan**, sends the receipt as a PDF (`apps/pos/src/features/receipt/send-receipt.tsx`):
 
 - Staff type the customer's number as 0812…, +62… or 62…, by the same rules as reservations. WhatsApp opens that chat with the file and a short message, and nothing is sent until they press send there. The number of the order is filled in already. The POS does not keep another number that is typed here.
 - With both WhatsApp and WhatsApp Business on the tablet, there is a button for each. Without either, the receipt can still be shared or saved.
@@ -295,7 +302,7 @@ The POS signs every file, so the back office can tell when someone changed a num
 
 #### Backup
 
-All data is on the tablet only, so **Data** > **Cadangan** gives it out as one JSON file: accounts with their password hashes, the recovery code's hash, the menu, the orders and the cash counts. Everyone can make a backup. It counts once the file was shared or saved, not when the share menu or the save window is closed without it. When the last one is more than 3 days old, every page says so.
+All data is on the tablet only, so **Data** > **Cadangan** gives it out as one JSON file: accounts with their password hashes, the recovery code's hash, the menu, the open bills, the orders and the cash counts. Everyone can make a backup. It counts once the file was shared or saved, not when the share menu or the save window is closed without it. When the last one is more than 3 days old, every page says so.
 
 Restoring replaces everything with the file and logs everyone out. It is on the first screen of a new tablet, and for admins on **Data**. Before anything changes, the POS checks the whole file (`apps/pos/src/lib/check.ts`), shows what is in it, and says how many orders on this tablet are not in it and would be lost.
 

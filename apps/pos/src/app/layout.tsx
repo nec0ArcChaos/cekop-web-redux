@@ -35,7 +35,7 @@ export function Layout() {
         <Logo />
         <nav className={styles.pages} aria-label="Halaman">
           <NavLink to="/">Kasir</NavLink>
-          <NavLink to="/riwayat">Riwayat</NavLink>
+          <NavLink to="/pesanan">Pesanan</NavLink>
           <NavLink to="/kas">Kas</NavLink>
           <NavLink to="/harian">Harian</NavLink>
           <NavLink to="/data">Data</NavLink>

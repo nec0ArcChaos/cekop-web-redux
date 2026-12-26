@@ -23,7 +23,10 @@ export type PaidOrder = {
 export type Cancellation = { by: Person; at: Date; reason: string };
 
 /** "Pesanan 7, Rina" */
-export function nameOf({ number, order }: PaidOrder): string {
+export function nameOf({
+  number,
+  order,
+}: Pick<PaidOrder, "number" | "order">): string {
   const customer = order.customerName.trim();
   return `Pesanan ${number}${customer && `, ${customer}`}`;
 }

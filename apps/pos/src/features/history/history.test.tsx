@@ -66,8 +66,8 @@ async function cancelIt(reason: string) {
 }
 
 test("shows today's orders with their receipts, and cancels one", async () => {
-  openApp("/riwayat");
-  await heading("Riwayat");
+  openApp("/pesanan");
+  await heading("Pesanan");
   await screen.findByRole("link", { name: /^Pesanan 1/ });
   expect(rows()).toEqual([expect.stringMatching(/^Pesanan 1, Rina/)]);
   await follow(/^Pesanan 1, Rina/);
@@ -93,7 +93,7 @@ test("shows today's orders with their receipts, and cancels one", async () => {
   });
 
   await follow("Kembali");
-  await heading("Riwayat");
+  await heading("Pesanan");
   expect(rows()).toEqual([expect.stringMatching(/Rina.*Dibatalkan/)]);
 });
 
@@ -104,8 +104,8 @@ test("puts a new order on top", async () => {
   await tap("Uang pas");
   await tap("Selesai");
   await heading("Pesanan 2");
-  await follow("Riwayat");
-  await heading("Riwayat");
+  await follow("Pesanan");
+  await heading("Pesanan");
   expect(rows()).toEqual([
     expect.stringMatching(/^Pesanan 2.*Tunai, oleh Sari.*1 × Tubruk/),
     expect.stringMatching(/^Pesanan 1, Rina/),
@@ -113,7 +113,7 @@ test("puts a new order on top", async () => {
 });
 
 test("does not cancel an order of the day before", async () => {
-  openApp(`/riwayat/${rina.id}`);
+  openApp(`/pesanan/${rina.id}`);
   await heading("Pesanan 1");
   await tap("Batalkan pesanan");
   await userEvent.type(screen.getByLabelText("Alasan"), "Salah");
@@ -131,8 +131,8 @@ test("does not cancel an order of the day before", async () => {
 });
 
 test("says so if the order is not from today", async () => {
-  openApp(`/riwayat/${earlier.id}`);
-  await screen.findByText("Pesanan ini tidak ada di riwayat hari ini.");
+  openApp(`/pesanan/${earlier.id}`);
+  await screen.findByText("Pesanan ini tidak ada di pesanan hari ini.");
 });
 
 test("marks what has run out, until there is more", async () => {
@@ -164,8 +164,8 @@ test("keeps the order while someone looks at the others", async () => {
   openApp();
   await tap(/^Tubruk/);
   await userEvent.type(screen.getByLabelText("Nama pelanggan"), "Rina");
-  await follow("Riwayat");
-  await heading("Riwayat");
+  await follow("Pesanan");
+  await heading("Pesanan");
   await follow("Kasir");
   expect(await screen.findByLabelText("Nama pelanggan")).toHaveProperty(
     "value",

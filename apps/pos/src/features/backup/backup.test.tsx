@@ -10,11 +10,12 @@ import {
   seedAccounts,
   seedMenu,
 } from "../../test/seed.tsx";
+import type { Bill } from "../bills/bill.ts";
 import { cashierKey } from "../cashier-key/cashier-key.ts";
 import type { PaidOrder } from "../payment/payment.ts";
 import { inOneStep, settled, withStorage } from "../storage/storage.ts";
 import { emptyDatabase } from "../../test/memory-database.ts";
-import { makeBackup, readBackup } from "./backup.ts";
+import { countLost, makeBackup, readBackup, restore } from "./backup.ts";
 
 const DAY = 86_400_000;
 
@@ -34,6 +35,19 @@ const paid = (number: number, madeAt: Date): PaidOrder => ({
   payment: { method: "cash", received: 20_000 },
 });
 
+const bill: Bill = {
+  id: "0193e1a0-0000-7000-8000-000000000301",
+  number: 8,
+  day: dayOf(new Date()),
+  openedBy: { id: sari.id, name: "Sari" },
+  openedAt: new Date(),
+  order: {
+    items: [{ code: "M-0021", name: "Tubruk", price: 12_500, quantity: 1 }],
+    customerName: "Bayu",
+    service: "dine_in",
+  },
+};
+
 const addOrders = (...orders: PaidOrder[]) =>
   inOneStep(async (step) => {
     for (const order of orders) await step.put("orders", order);
@@ -42,6 +56,7 @@ const addOrders = (...orders: PaidOrder[]) =>
 const everything = () =>
   withStorage(async (storage) => ({
     accounts: await storage.all("accounts"),
+    bills: await storage.all("bills"),
     orders: await storage.all("orders"),
     menu: await storage.state("menu"),
   }));
@@ -76,6 +91,7 @@ beforeEach(async () => {
 
 test("backs up everything and puts it on a new tablet", async () => {
   const files = catchDownloads();
+  await inOneStep((step) => step.put("bills", bill));
   const before = await everything();
   openApp("/data");
   expect(await screen.findByText("Belum pernah dicadangkan.")).toBeTruthy();
@@ -97,6 +113,7 @@ test("backs up everything and puts it on a new tablet", async () => {
   await choose(content);
   expect(await screen.findByText("2 akun")).toBeTruthy();
   expect(screen.getByText(/^1 pesanan, tanggal \d+ \w+ \d{4}$/)).toBeTruthy();
+  expect(screen.getByText("1 open bill")).toBeTruthy();
   expect(screen.getByText("5 menu")).toBeTruthy();
   await tap("Pulihkan");
 
@@ -124,6 +141,17 @@ test("lets an admin replace the data, after saying what gets lost", async () => 
   expect((await cashierKey()).id).toBe(key.id);
 });
 
+test("reads a backup from before there were open bills", async () => {
+  const data = JSON.parse((await makeBackup()).content);
+  delete data.bills;
+  const old = readBackup(JSON.stringify({ ...data, version: 1 }));
+  await inOneStep((step) => step.put("bills", bill));
+  expect(await countLost(old)).toBe(1);
+  await restore(old);
+  expect((await everything()).bills).toEqual([]);
+  expect((await everything()).orders).toHaveLength(1);
+});
+
 describe("refuses a file that is not a good backup", async () => {
   const good = async () =>
     JSON.parse((await makeBackup()).content) as Record<string, unknown>;
@@ -137,7 +165,7 @@ describe("refuses a file that is not a good backup", async () => {
     ],
     [
       "from a newer app",
-      (data) => ({ ...data, version: 2 }),
+      (data) => ({ ...data, version: 3 }),
       /versi kasir yang lebih baru/,
     ],
     [
@@ -180,7 +208,7 @@ describe("refuses a file that is not a good backup", async () => {
 test("reminds everyone when there is no backup of 3 days", async () => {
   await addOrders(paid(3, new Date(Date.now() - 4 * DAY)));
   catchDownloads();
-  openApp("/riwayat");
+  openApp("/pesanan");
   await screen.findByText(/Data kasir belum dicadangkan sejak/);
   await userEvent.click(
     screen.getByRole("link", { name: "Cadangkan sekarang" }),
@@ -188,14 +216,14 @@ test("reminds everyone when there is no backup of 3 days", async () => {
   await give("Cadangkan", "Simpan di tablet");
   await screen.findByText(/sudah diunduh/);
 
-  await userEvent.click(screen.getByRole("link", { name: "Riwayat" }));
-  await screen.findByRole("heading", { name: "Riwayat" });
+  await userEvent.click(screen.getByRole("link", { name: "Pesanan" }));
+  await screen.findByRole("heading", { name: "Pesanan" });
   expect(screen.queryByText(/belum dicadangkan/)).toBeNull();
 });
 
 test("does not remind about data of the last 3 days", async () => {
-  openApp("/riwayat");
-  await screen.findByRole("heading", { name: "Riwayat" });
+  openApp("/pesanan");
+  await screen.findByRole("heading", { name: "Pesanan" });
   await settled();
   expect(screen.queryByText(/belum dicadangkan/)).toBeNull();
 });

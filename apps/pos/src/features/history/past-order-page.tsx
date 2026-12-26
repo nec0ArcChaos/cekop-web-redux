@@ -5,13 +5,13 @@ import { usePageTitle } from "@cerita-kopi/ui/use-page-title.ts";
 import { Waiting } from "@cerita-kopi/ui/waiting.tsx";
 import { useState } from "react";
 import { useParams } from "react-router";
-import { formatTime } from "../../lib/moments.ts";
 import { calculate } from "../order/order.ts";
 import type { PaidOrder } from "../payment/payment.ts";
 import { orderSheet } from "../receipt/order-sheet.ts";
 import { SendReceipt } from "../receipt/send-receipt.tsx";
 import { SheetView } from "../receipt/sheet-view.tsx";
 import { CancelOrderWindow } from "./cancel-order-window.tsx";
+import { CancelledBecause } from "./cancelled-because.tsx";
 import { OrderStatus } from "./order-status.tsx";
 import { useCancelOrder } from "./use-cancel-order.ts";
 import { useHistory } from "./use-history.ts";
@@ -21,7 +21,7 @@ export function PastOrderPage() {
   const { id } = useParams();
   const { orders, isPending } = useHistory();
   const order = orders.find((one) => one.id === id);
-  usePageTitle("Riwayat");
+  usePageTitle("Pesanan");
 
   if (!order && isPending) return <Waiting />;
   return (
@@ -33,7 +33,7 @@ export function PastOrderPage() {
           <div>
             <BackLink />
           </div>
-          <p>Pesanan ini tidak ada di riwayat hari ini.</p>
+          <p>Pesanan ini tidak ada di pesanan hari ini.</p>
         </>
       )}
     </div>
@@ -41,7 +41,7 @@ export function PastOrderPage() {
 }
 
 const BackLink = () => (
-  <ButtonLink look="secondary" to="/riwayat">
+  <ButtonLink look="secondary" to="/pesanan">
     Kembali
   </ButtonLink>
 );
@@ -64,19 +64,13 @@ function ShowOrder({ order }: { order: PaidOrder }) {
       </div>
       {cancel.error && <Notice kind="error">{cancel.error.message}</Notice>}
       <OrderStatus order={order} />
-      {cancellation && (
-        <p>
-          {cancellation.reason}
-          <span className={styles.by}>
-            Oleh {cancellation.by.name}, {formatTime(cancellation.at)}
-          </span>
-        </p>
-      )}
+      {cancellation && <CancelledBecause cancellation={cancellation} />}
       <SheetView sheet={orderSheet(order)} label="Struk" main />
       {!cancellation && <SendReceipt paid={order} />}
       {asking && (
         <CancelOrderWindow
           number={order.number}
+          explanation="Pesanannya tidak dihitung lagi di penjualan, tapi catatannya tetap ada."
           // If it fails, the page shows why.
           onCancel={(reason) => cancel.mutateAsync(reason).catch(() => {})}
           onClose={() => setAsking(false)}

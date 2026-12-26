@@ -16,6 +16,7 @@ import {
 import { isDay } from "../../lib/day.ts";
 import type { Account } from "../accounts/accounts.ts";
 import type { Secret } from "../accounts/secrets.ts";
+import type { Bill } from "../bills/bill.ts";
 import type { CashRecord } from "../cash/counts.ts";
 import type { Menu, MenuItem } from "../menu/menu.ts";
 import type { Discount, Order, OrderItem } from "../order/order.ts";
@@ -39,12 +40,15 @@ export type Backup = {
   menu?: Menu;
   soldOut: string[];
   till?: Till;
+  /** Backups from before there were open bills have none. */
+  bills?: Bill[];
   orders: PaidOrder[];
   counts: CashRecord[];
 };
 
 const TYPE = "cerita-kopi/cadangan-kasir";
-const VERSION = 1;
+/** 2 since there are open bills, which an older version would leave out. */
+const VERSION = 2;
 
 /** Reminds staff when the last backup is older than this. */
 const REMIND_AFTER = 3 * 86_400_000;
@@ -80,6 +84,7 @@ export async function makeBackup() {
     menu: await storage.state("menu"),
     soldOut: (await storage.state("soldOut")) ?? [],
     till: await storage.state("till"),
+    bills: await storage.all("bills"),
     orders: await storage.all("orders"),
     counts: await storage.all("counts"),
   }));
@@ -109,9 +114,11 @@ export const markBackedUp = (madeAt: Date) =>
 export const restore = (backup: Backup) =>
   inOneStep(async (step) => {
     await step.clear("accounts");
+    await step.clear("bills");
     await step.clear("orders");
     await step.clear("counts");
     await step.addAll("accounts", backup.accounts);
+    await step.addAll("bills", backup.bills ?? []);
     await step.addAll("orders", backup.orders);
     await step.addAll("counts", backup.counts);
     const keep = async <Key extends "recovery" | "menu" | "till">(
@@ -126,11 +133,16 @@ export const restore = (backup: Backup) =>
     await step.removeState("session");
   });
 
-/** How many orders on this tablet a restore would lose. */
+/** How many orders on this tablet a restore would lose, paid or not. */
 export const countLost = (backup: Backup) =>
   withStorage(async (storage) => {
-    const kept = new Set(backup.orders.map(({ id }) => id));
-    const here = await storage.ids("orders");
+    const { orders, bills = [] } = backup;
+    // A bill keeps its id when it is paid.
+    const kept = new Set([...orders, ...bills].map(({ id }) => id));
+    const here = [
+      ...(await storage.ids("orders")),
+      ...(await storage.ids("bills")),
+    ];
     return here.filter((id) => !kept.has(id)).length;
   });
 
@@ -165,7 +177,10 @@ export function readBackup(content: string): Backup {
   for (const [name, values] of [
     ["akun", backup.accounts.map(({ id }) => id)],
     ["username", backup.accounts.map(({ username }) => username)],
-    ["pesanan", backup.orders.map(({ id }) => id)],
+    [
+      "pesanan",
+      [...backup.orders, ...(backup.bills ?? [])].map(({ id }) => id),
+    ],
     ["hitungan kas", backup.counts.map(({ id }) => id)],
   ] as const) {
     if (new Set(values).size !== values.length)
@@ -214,6 +229,22 @@ const payment = byKind<Payment>("method", {
   qris: shape<Extract<Payment, { method: "qris" }>>({ method: oneOf("qris") }),
 });
 
+const cancellation = shape<Cancellation>({
+  by: person,
+  at: moment,
+  reason: text,
+});
+
+const bill = shape<Bill>({
+  id: text,
+  number: whole,
+  day,
+  openedBy: person,
+  openedAt: moment,
+  order,
+  cancellation: optional(cancellation),
+});
+
 const paidOrder = shape<PaidOrder>({
   id: text,
   number: whole,
@@ -222,9 +253,7 @@ const paidOrder = shape<PaidOrder>({
   madeAt: moment,
   order,
   payment,
-  cancellation: optional(
-    shape<Cancellation>({ by: person, at: moment, reason: text }),
-  ),
+  cancellation: optional(cancellation),
 });
 
 const count = shape<CashRecord>({
@@ -259,6 +288,7 @@ const readFields = shape<Backup>({
   menu: optional(menu),
   soldOut: list(text),
   till: optional(shape<Till>({ order, paid: optional(paidOrder) })),
+  bills: optional(list(bill)),
   orders: list(paidOrder),
   counts: list(count),
 });

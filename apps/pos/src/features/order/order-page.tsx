@@ -1,36 +1,28 @@
-import { Button, ButtonLink } from "@cerita-kopi/ui/button.tsx";
-import { formatRupiah } from "@cerita-kopi/ui/money.ts";
+import { ButtonLink } from "@cerita-kopi/ui/button.tsx";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { usePageTitle } from "@cerita-kopi/ui/use-page-title.ts";
 import { Waiting } from "@cerita-kopi/ui/waiting.tsx";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useEffect, useState } from "react";
 import { mayGiveDiscount } from "../accounts/accounts.ts";
 import { isAdmin, useAccount } from "../accounts/session.ts";
-import { MenuPanel } from "../menu/menu-panel.tsx";
+import { useOpenBill } from "../bills/use-bill.ts";
 import {
   listChoices,
   menuQuery,
   soldOutQuery,
   type ChoiceGroup,
 } from "../menu/menu.ts";
-import { SoldOutButton } from "../menu/sold-out-button.tsx";
-import { PaymentWindow } from "../payment/payment-window.tsx";
-import type { Payment } from "../payment/payment.ts";
+import { nameOf } from "../payment/payment.ts";
 import { usePay } from "../payment/use-pay.ts";
 import { PaidPage } from "../receipt/paid-page.tsx";
 import { ClearButton } from "./clear-button.tsx";
-import { OrderPanel } from "./order-panel.tsx";
+import { OrderForm } from "./order-form.tsx";
 import {
-  addItem,
-  calculate,
-  countItems,
   emptyOrder,
   isStarted,
   withLatestPrices,
   type Order,
-  type OrderUpdate,
 } from "./order.ts";
 import { saveTill, tillQuery, type Till } from "./till.ts";
 import styles from "./order-page.module.css";
@@ -81,14 +73,16 @@ type TillPageProps = {
 };
 
 function TillPage({ saved, menu }: TillPageProps) {
-  const [{ order, paid }, setTill] = useState(saved);
+  const [{ order: chosen, paid }, setTill] = useState(saved);
+  const account = useAccount();
   const pay = usePay();
+  const open = useOpenBill();
 
   useEffect(() => {
     // Without it, the order is still on the screen. Paying does need it, and
     // says so when it fails.
-    saveTill({ order, paid }).catch(() => {});
-  }, [order, paid]);
+    saveTill({ order: chosen, paid }).catch(() => {});
+  }, [chosen, paid]);
 
   if (paid) {
     return (
@@ -96,135 +90,57 @@ function TillPage({ saved, menu }: TillPageProps) {
     );
   }
   if (pay.isPending) return <Waiting />;
+
+  const order: Order = {
+    ...chosen,
+    items: withLatestPrices(
+      chosen.items,
+      menu.flatMap((category) => category.choices),
+    ),
+    // It can be from whoever was logged in before.
+    discount: mayGiveDiscount(account) ? chosen.discount : undefined,
+  };
+  const problem = pay.error ?? open.error;
   return (
     <OrderForm
+      title="Pesanan"
+      action={
+        isStarted(order) && (
+          <ClearButton onClear={() => setTill({ order: emptyOrder })} />
+        )
+      }
+      start={problem ? "order" : "menu"}
       menu={menu}
       order={order}
-      problem={pay.error?.message}
+      later={{
+        label: "Open bill",
+        needsName: true,
+        onClick: () => {
+          if (open.isPending) return;
+          open.mutate(order, {
+            onSuccess: () => setTill({ order: emptyOrder }),
+          });
+        },
+      }}
       onChange={(update) => {
         if (pay.isError) pay.reset();
+        if (!open.isIdle) open.reset();
         setTill((latest) => ({ order: update(latest.order) }));
       }}
-      onPaid={(paidOrder, payment) =>
+      onPaid={(paidOrder, payment) => {
+        open.reset();
         pay.mutate(
           { order: paidOrder, payment },
           { onSuccess: (saved) => setTill({ order: emptyOrder, paid: saved }) },
-        )
-      }
-    />
-  );
-}
-
-type OrderFormProps = {
-  menu: ChoiceGroup[];
-  order: Order;
-  problem: string | undefined;
-  onChange: (update: OrderUpdate) => void;
-  onPaid: (order: Order, payment: Payment) => void;
-};
-
-/** On a phone, the menu and the order take turns. */
-function OrderForm({
-  menu,
-  order: chosen,
-  problem,
-  onChange,
-  onPaid,
-}: OrderFormProps) {
-  const account = useAccount();
-  const [showing, setShowing] = useState<"menu" | "order">(
-    problem ? "order" : "menu",
-  );
-  const [paying, setPaying] = useState<Order>();
-  const menuTitle = useRef<HTMLHeadingElement>(null);
-  const orderTitle = useRef<HTMLHeadingElement>(null);
-
-  const choices = menu.flatMap((category) => category.choices);
-  const mayDiscount = mayGiveDiscount(account);
-  const order = {
-    ...chosen,
-    items: withLatestPrices(chosen.items, choices),
-    // It can be from whoever was logged in before.
-    discount: mayDiscount ? chosen.discount : undefined,
-  };
-  const { items } = order;
-
-  return (
-    <div className={styles.page} data-showing={showing}>
-      <section className={styles.menu}>
-        <div className={styles.title}>
-          <h1 ref={menuTitle} tabIndex={-1}>
-            Menu
-          </h1>
-          <SoldOutButton menu={menu} />
-        </div>
-        <MenuPanel
-          menu={menu}
-          items={items}
-          onAdd={(choice) =>
-            onChange((latest) => ({
-              ...latest,
-              items: addItem(latest.items, choice),
-            }))
-          }
-        />
-      </section>
-      <section className={styles.order}>
-        <div className={styles.title}>
-          <h1 ref={orderTitle} tabIndex={-1}>
-            Pesanan
-          </h1>
-          <div className={styles.back}>
-            <Button
-              look="secondary"
-              onClick={() => {
-                flushSync(() => setShowing("menu"));
-                menuTitle.current?.focus();
-              }}
-            >
-              Kembali ke menu
-            </Button>
-          </div>
-          {isStarted(order) && (
-            <ClearButton onClear={() => onChange(() => emptyOrder)} />
-          )}
-        </div>
-        {problem && <Notice kind="error">{problem}</Notice>}
-        <OrderPanel
-          order={order}
-          soldOut={
-            new Set(
-              choices.filter(({ soldOut }) => soldOut).map(({ code }) => code),
-            )
-          }
-          mayGiveDiscount={mayDiscount}
-          onChange={onChange}
-          // The price must not change once the customer has heard it.
-          onPay={() => setPaying(order)}
-        />
-      </section>
-      {/* Also there without items, because it would appear under a second tap. */}
-      <div className={styles.bar}>
-        <p>
-          {countItems(items)} item
-          <strong>{formatRupiah(calculate(order).total)}</strong>
-        </p>
-        <Button
-          onClick={() => {
-            flushSync(() => setShowing("order"));
-            orderTitle.current?.focus();
-          }}
-        >
-          Lihat pesanan
-        </Button>
-      </div>
-      {paying && (
-        <PaymentWindow
-          total={calculate(paying).total}
-          onPay={(payment) => onPaid(paying, payment)}
-          onClose={() => setPaying(undefined)}
-        />
+        );
+      }}
+    >
+      {problem && <Notice kind="error">{problem.message}</Notice>}
+      {open.data && (
+        <Notice kind="success">
+          {nameOf(open.data)} jadi open bill. Bukanya lagi di halaman Pesanan.
+        </Notice>
       )}
-    </div>
+    </OrderForm>
   );
 }

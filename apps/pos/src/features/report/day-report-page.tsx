@@ -1,4 +1,5 @@
 import { xlsxType } from "@cerita-kopi/excel/format.ts";
+import { formatRupiah } from "@cerita-kopi/ui/money.ts";
 import { Notice } from "@cerita-kopi/ui/notice.tsx";
 import { Waiting } from "@cerita-kopi/ui/waiting.tsx";
 import { useState } from "react";
@@ -6,7 +7,9 @@ import { Navigate, useParams } from "react-router";
 import { Page, Section } from "../../components/page.tsx";
 import { Segmented } from "../../components/segmented.tsx";
 import { formatDay, isDay, useToday } from "../../lib/day.ts";
+import type { Bill } from "../bills/bill.ts";
 import { ExportButtons } from "../files/export-buttons.tsx";
+import { calculate } from "../order/order.ts";
 import { sheetFile, type SheetFormat } from "../receipt/sheet-file.ts";
 import { SheetView } from "../receipt/sheet-view.tsx";
 import type { DayReport } from "./day-report.ts";
@@ -21,7 +24,7 @@ export function DayReportPage() {
 }
 
 function ShowDay({ day }: { day: string }) {
-  const { report, empty, error } = useDayReport(day);
+  const { report, openBills, empty, error } = useDayReport(day);
   return (
     <Page
       title={formatDay(day)}
@@ -34,7 +37,7 @@ function ShowDay({ day }: { day: string }) {
         <>
           <SheetView sheet={daySheet(report)} label="Struk harian" />
           <SaveReceipt report={report} />
-          <Export report={report} />
+          <Export report={report} openBills={openBills} />
         </>
       )}
     </Page>
@@ -73,8 +76,14 @@ function SaveReceipt({ report }: { report: DayReport }) {
   );
 }
 
-function Export({ report }: { report: DayReport }) {
+type ExportProps = { report: DayReport; openBills: Bill[] };
+
+function Export({ report, openBills }: ExportProps) {
   const today = useToday();
+  const unpaid = openBills.reduce(
+    (sum, { order }) => sum + calculate(order).total,
+    0,
+  );
 
   return (
     <Section
@@ -85,6 +94,13 @@ function Export({ report }: { report: DayReport }) {
         <p>
           Hari ini belum selesai. Ekspor lagi setelah kafe tutup, supaya semua
           penjualan ikut.
+        </p>
+      )}
+      {report.day === today && openBills.length > 0 && (
+        <p>
+          Masih ada {openBills.length} open bill, totalnya{" "}
+          <strong>{formatRupiah(unpaid)}</strong>. Penjualannya masuk di hari
+          bill itu dibayar.
         </p>
       )}
       <ExportButtons

@@ -6,6 +6,7 @@ import { Upload } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
 import { formatShortDay } from "../../lib/day.ts";
 import { formatLongMoment } from "../../lib/moments.ts";
+import { isCancelled } from "../bills/bill.ts";
 import { countLost, readBackup, restore, type Backup } from "./backup.ts";
 import styles from "./backup.module.css";
 
@@ -91,7 +92,8 @@ export function RestoreForm({ onRestored }: RestoreFormProps) {
 }
 
 function Contents({ backup }: { backup: Backup }) {
-  const { madeAt, accounts, orders, menu } = backup;
+  const { madeAt, accounts, bills = [], orders, menu } = backup;
+  const open = bills.filter((bill) => !isCancelled(bill)).length;
   const days = orders.map(({ day }) => day).sort();
   const first = days.at(0);
   const last = days.at(-1);
@@ -107,6 +109,7 @@ function Contents({ backup }: { backup: Backup }) {
             ? `, tanggal ${formatShortDay(first)}`
             : `, dari ${formatShortDay(first)} sampai ${formatShortDay(last)}`)}
       </li>
+      {open > 0 && <li>{open} open bill</li>}
       <li>{menu ? `${menu.items.length} menu` : "Belum ada menu"}</li>
     </ul>
   );

@@ -7,8 +7,9 @@ import { PasswordPage } from "../features/accounts/password-page.tsx";
 import { RequireAccount } from "../features/accounts/require-account.tsx";
 import { RequireAdmin } from "../features/accounts/require-admin.tsx";
 import { DataPage } from "../features/backup/data-page.tsx";
+import { BillPage } from "../features/bills/bill-page.tsx";
 import { CashPage } from "../features/cash/cash-page.tsx";
-import { HistoryPage } from "../features/history/history-page.tsx";
+import { OrdersPage } from "../features/history/orders-page.tsx";
 import { PastOrderPage } from "../features/history/past-order-page.tsx";
 import { ImportMenuPage } from "../features/menu/import-menu-page.tsx";
 import { OrderPage } from "../features/order/order-page.tsx";
@@ -26,8 +27,9 @@ export const routes: RouteObject[] = [
     ),
     children: [
       { path: "/", element: <OrderPage /> },
-      { path: "/riwayat", element: <HistoryPage /> },
-      { path: "/riwayat/:id", element: <PastOrderPage /> },
+      { path: "/pesanan", element: <OrdersPage /> },
+      { path: "/pesanan/:id", element: <PastOrderPage /> },
+      { path: "/pesanan/bill/:id", element: <BillPage /> },
       { path: "/kas", element: <CashPage /> },
       { path: "/harian", element: <DaysPage /> },
       { path: "/harian/:day", element: <DayReportPage /> },
